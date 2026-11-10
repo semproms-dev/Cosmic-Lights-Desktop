@@ -1,0 +1,13 @@
+.tabs {
+  min-height: 540px;
+}
+
+.list {
+  width: 115px;
+  flex: 0 0 115px;
+}
+
+.panel {
+  flex: 1;
+  padding-left: var(--mantine-spacing-md);
+}

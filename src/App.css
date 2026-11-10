@@ -1,0 +1,64 @@
+:root {
+  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+}
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.editor-layout {
+  display: flex;
+  flex: 1;
+  min-height: calc(100vh - 6.75rem);
+}
+
+.editor-placeholder {
+  flex: 1;
+}
+
+
+.settings-modal-body {
+  padding-top: 0;
+}
+
+html[data-reduce-motion] *,
+html[data-reduce-motion] *::before,
+html[data-reduce-motion] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
+
+html[data-focus-ring='always'] :focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+html[data-focus-ring='never'] :focus-visible {
+  outline: none;
+}
+
+html[data-high-contrast='on'] {
+  --mantine-color-dimmed: var(--mantine-color-text);
+}
