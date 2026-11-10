@@ -13,14 +13,15 @@ import {
 import classes from '../styles/TopNavBar.module.css'
 
 interface TopNavBarProps {
+  onOpenImage: () => void
   onOpenSettings: () => void
   menuPosition: 'left' | 'right'
   navBarPosition: 'top' | 'bottom'
 }
 
-export function TopNavBar({ onOpenSettings, menuPosition, navBarPosition }: TopNavBarProps) {
+export function TopNavBar({ onOpenImage, onOpenSettings, menuPosition, navBarPosition }: TopNavBarProps) {
   const items = [
-    { label: 'Abrir imagen', icon: IconFolderOpen, onClick: undefined },
+    { label: 'Abrir imagen', icon: IconFolderOpen, onClick: onOpenImage },
     { label: 'Explorar carpeta', icon: IconFolderSearch, onClick: undefined },
     { label: 'Pantalla completa', icon: IconMaximize, onClick: undefined },
     { label: 'Mostrar original', icon: IconViewfinder, onClick: undefined },

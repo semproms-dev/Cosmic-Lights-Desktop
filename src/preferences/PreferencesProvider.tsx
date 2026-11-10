@@ -6,6 +6,7 @@ import {
   MIN_FONT_SIZE,
   PREFERENCES_STORAGE_KEY,
 } from './preferences'
+import i18n from '../i18n'
 import type {
   Appearance,
   FocusRing,
@@ -68,6 +69,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     root.setAttribute('data-focus-ring', preferences.focusRing)
     root.setAttribute('data-theme', preferences.theme)
     root.toggleAttribute('data-reduce-motion', preferences.reduceMotion)
+    void i18n.changeLanguage(preferences.language)
   }, [preferences])
 
   const value = useMemo<PreferencesContextValue>(() => ({
