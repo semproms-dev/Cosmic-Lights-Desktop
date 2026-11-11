@@ -6,7 +6,7 @@ import { IconInfoCircle } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { usePreferences } from '../../../preferences/PreferencesProvider';
 import { roundAccurate } from '../../../utils';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 
 interface ControlSliderProps {
   label: string;
@@ -26,6 +26,12 @@ interface ControlSliderProps {
    * that resets nothing is better than one that resets the wrong thing.
    */
   onReset?: () => void;
+  /**
+   * Optional CSS gradient painted on the slider's track (the white-balance
+   * pair's blue<->yellow and green<->magenta axes). Purely cosmetic: the value
+   * is still a plain number.
+   */
+  trackGradient?: string;
 }
 
 /**
@@ -45,6 +51,7 @@ export function ControlSlider({
   onChange,
   onChangeEnd,
   onReset,
+  trackGradient,
 }: ControlSliderProps) {
   const { hovered, ref } = useHover();
   const { image } = useEditor();
@@ -247,6 +254,21 @@ export function ControlSlider({
         step={step}
         label={null}
         thumbLabel={label}
+        styles={
+          trackGradient !== undefined && image !== null
+            ? {
+                // Mantine paints the track through an opaque ::before that
+                // reads `--track-bg`, with the solid filled bar above both, so
+                // a plain `background` on the track never shows. Hand the
+                // pseudo-element a transparent colour through the variable it
+                // reads, hide the bar, and put the gradient on the track
+                // itself. Only while an image is open: disabled has to keep
+                // Mantine's own disabled track and bar colours.
+                track: { backgroundImage: trackGradient, '--track-bg': 'transparent' } as CSSProperties,
+                bar: { backgroundColor: 'transparent' },
+              }
+            : undefined
+        }
       />
     </Stack>
   );

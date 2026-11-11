@@ -23,6 +23,9 @@
     "grainSize": "How big each grain particle is, as a fraction of the frame",
     "grainRoughness": "How clumped and irregular the grain is, instead of even",
     "gradeLum": "Brightens or darkens only this tonal zone, leaving its tint alone",
+    "mixHue": "Shifts this color channel's hue toward its neighbouring channels",
+    "mixSat": "Increases or decreases the intensity of this color channel only",
+    "mixLum": "Brightens or darkens this color channel only",
     "hue": "Allows us to differentiate one color from another",
     "luminosity": "The amount of light a color has, how far or close it is from black or white"
   },
@@ -117,7 +120,19 @@
     "gradeHigh": "Highlights",
     "gradeLum": "Luminance",
     "luminance": "Luminance",
-    "colorMixer": "Color Mixer"
+    "colorMixer": "Color Mixer",
+    "colorGrading": "Color grading",
+    "mixRed": "Reds",
+    "mixOrange": "Oranges",
+    "mixYellow": "Yellows",
+    "mixGreen": "Greens",
+    "mixCyan": "Cyans",
+    "mixBlue": "Blues",
+    "mixPurple": "Purples",
+    "mixMagenta": "Magentas",
+    "mixHue": "Hue",
+    "mixSat": "Saturation",
+    "mixLum": "Luminance"
   },
   "settings": {
     "general": "General",
@@ -268,6 +283,7 @@
   },
   "templates": {
     "title": "Classic templates",
+    "color": "Color",
     "bw": "Black and White",
     "sepia": "Sepia"
   },

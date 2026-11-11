@@ -23,6 +23,9 @@
     "grainSize": "Cómo de grande es cada partícula de grano, en proporción al encuadre",
     "grainRoughness": "Cómo de apelmazado e irregular es el grano, en vez de uniforme",
     "gradeLum": "Aclara u oscurece solo esta zona de tonos, sin tocar su tinte",
+    "mixHue": "Desplaza el matiz de este canal de color hacia los canales vecinos",
+    "mixSat": "Aumenta o disminuye la intensidad de solo este canal de color",
+    "mixLum": "Aclara u oscurece solo este canal de color",
     "hue": "Nos permite diferenciar un color de otro",
     "luminosity": "Cantidad de luz que tiene el color, como de lejos o cerca está del negro o del blanco"
   },
@@ -116,7 +119,19 @@
     "gradeHigh": "Luces altas",
     "gradeLum": "Luminosidad",
     "luminance": "Luminancia",
-    "colorMixer": "Mezclador de color"
+    "colorMixer": "Mezclador de color",
+    "colorGrading": "Gradación de color",
+    "mixRed": "Rojos",
+    "mixOrange": "Naranjas",
+    "mixYellow": "Amarillos",
+    "mixGreen": "Verdes",
+    "mixCyan": "Cianes",
+    "mixBlue": "Azules",
+    "mixPurple": "Púrpuras",
+    "mixMagenta": "Magentas",
+    "mixHue": "Tono",
+    "mixSat": "Saturación",
+    "mixLum": "Luminancia"
   },
   "settings": {
     "general": "General",
@@ -267,6 +282,7 @@
   },
   "templates": {
     "title": "Plantillas clásicas",
+    "color": "Color",
     "bw": "Blanco y negro",
     "sepia": "Sepia"
   },

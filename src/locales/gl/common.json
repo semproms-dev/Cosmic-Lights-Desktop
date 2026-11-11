@@ -23,6 +23,9 @@
     "grainSize": "Canto grande é cada partícula de gran, como fracción do cadro",
     "grainRoughness": "Canto aglomerado e irregular é o gran, en vez de uniforme",
     "gradeLum": "Aclara ou escurece só esta zona tonal, deixando intacto o seu matiz",
+    "mixHue": "Despraza o matiz desta canle de cor cara as canles veciñas",
+    "mixSat": "Aumenta ou diminúe a intensidade só desta canle de cor",
+    "mixLum": "Aclara ou escurece só esta canle de cor",
     "hue": "Permítenos diferenciar un cor doutro",
     "luminosity": "A cantidade de luz que ten o cor, como de lonxe ou preto está do negro ou do branco"
   },
@@ -116,7 +119,19 @@
     "gradeHigh": "Luces",
     "gradeLum": "Luminancia",
     "luminance": "Luminancia",
-    "colorMixer": "Mesturador de cor"
+    "colorMixer": "Mesturador de cor",
+    "colorGrading": "Gradación de cor",
+    "mixRed": "Vermellos",
+    "mixOrange": "Laranxas",
+    "mixYellow": "Amarelos",
+    "mixGreen": "Verdes",
+    "mixCyan": "Cianes",
+    "mixBlue": "Azuis",
+    "mixPurple": "Púrpuras",
+    "mixMagenta": "Maxentas",
+    "mixHue": "Matiz",
+    "mixSat": "Saturación",
+    "mixLum": "Luminancia"
   },
   "settings": {
     "general": "Xeral",
@@ -267,6 +282,7 @@
   },
   "templates": {
     "title": "Modelos clásicos",
+    "color": "Cor",
     "bw": "Branco e negro",
     "sepia": "Sepia"
   },
