@@ -12,6 +12,7 @@ import {
 
 import { BasicAdjustments } from '../../components/sliders/elements/BasicAsjustmants'
 import { ColorAdjustments } from '../../components/sliders/elements/ColorAdjustments'
+import { DetailsAdjustments } from '../../components/sliders/elements/DetailsAdjustments'
 
 interface SliderSpec {
   key: string
@@ -30,10 +31,9 @@ const BASIC: SliderSpec[] = [
   { key: 'blacks', label: 'Negros', min: -100, max: 100 },
 ]
 
-const DETAILS: SliderSpec[] = [
-  { key: 'clarity', label: 'Claridad', min: -5, max: 5, step: 0.1 },
-  { key: 'dehaze', label: 'Borrar neblina', min: -5, max: 5, step: 0.1 },
-  { key: 'texture', label: 'Textura', min: -5, max: 5, step: 0.1 },
+// Noise reduction only. The local-contrast rows (clarity, dehaze, texture) are
+// store-backed now — see `DetailsAdjustments` — and are rendered from there.
+const NOISE: SliderSpec[] = [
   { key: 'colorNoise', label: 'Color', min: 0, max: 100 },
   { key: 'luminanceNoise', label: 'Luminancia', min: 0, max: 100 },
   { key: 'luminanceDetail', label: 'Detalle', min: 0, max: 100 },
@@ -48,7 +48,7 @@ const EFFECTS: SliderSpec[] = [
   { key: 'grainRoughness', label: 'Rugosidad', min: 0, max: 100 },
 ]
 
-const ALL_SLIDERS = [...BASIC, ...DETAILS, ...EFFECTS]
+const ALL_SLIDERS = [...BASIC, ...NOISE, ...EFFECTS]
 const DEFAULTS = Object.fromEntries([
   ...ALL_SLIDERS.map(({ key }) => [key, key === 'vignetteMidpoint' || key === 'vignetteFeather' || key === 'grainSize' || key === 'grainRoughness' ? 50 : 0]),
 ]) as Record<string, number>
@@ -110,16 +110,13 @@ export function AdjustmentsPanel() {
         <Accordion.Control><Text fw={700}>Detalle</Text></Accordion.Control>
         <Accordion.Panel>
           <Stack gap="md">
-            <Stack gap="xs">
-              <Text fw={500} size="sm">Contraste local</Text>
-              {DETAILS.slice(0, 3).map((spec) => slider(spec))}
-            </Stack>
+            <DetailsAdjustments />
             <Stack gap="xs">
               <Group justify="space-between">
                 <Text fw={500} size="sm">Reducción de ruido</Text>
                 <Button size="compact-xs" variant="subtle" disabled title="Disponible al conectar el editor de imagen">Auto</Button>
               </Group>
-              {DETAILS.slice(3).map((spec) => slider(spec))}
+              {NOISE.map((spec) => slider(spec))}
             </Stack>
           </Stack>
         </Accordion.Panel>

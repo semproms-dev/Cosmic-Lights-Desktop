@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useEditor } from './editorContext'
+import { useEditor, useView } from './editorContext'
 import { EMPTY_OBJECT_PROMPT, withoutPromptPoint } from './masks'
 import type { MaskPoint, NormalizedPoint } from './masks'
 import { imagePointToPointer } from './crop'
@@ -30,7 +30,8 @@ const PIN_HIT_RADIUS = 14
  * unconditionally — gating it on `size > 0` would deadlock the ResizeObserver.
  */
 export function ObjectPromptOverlay({ maskId }: ObjectPromptOverlayProps) {
-  const { image, masks, cropRegion, setObjectPrompt, commit, view, orientation, geometry } = useEditor()
+  const { image, masks, cropRegion, setObjectPrompt, commit, orientation, geometry } = useEditor()
+  const { view } = useView()
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
 

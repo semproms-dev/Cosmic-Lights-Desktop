@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useEditor } from './editorContext'
+import { useEditor, useView } from './editorContext'
 import type { MaskPoint } from './masks'
 import { imagePointToPointer, pointerToImagePoint } from './crop'
 
@@ -53,7 +53,8 @@ function unrotate(v: MaskPoint, deg: number): MaskPoint {
  * ResizeObserver can mount; only its `<svg>` content is gated on a shape + size.
  */
 export function RadialOverlay({ maskId }: RadialOverlayProps) {
-  const { image, masks, cropRegion, setMaskRadial, commit, view, orientation, geometry } = useEditor()
+  const { image, masks, cropRegion, setMaskRadial, commit, orientation, geometry } = useEditor()
+  const { view } = useView()
   const ref = useRef<HTMLDivElement>(null)
   const dragRef = useRef<Drag | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })

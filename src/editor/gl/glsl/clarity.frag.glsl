@@ -3,8 +3,10 @@ precision highp float;
 /*
  * Composite pass (final blit to the canvas): combines the developed image with
  * its large blur to apply the local-contrast effects that all need that blur —
- * clarity and dehaze (texture will join later). The letterbox lives in the
- * shared vertex shader's `uScale`. Every slider is the identity at 0.
+ * clarity, dehaze and texture (see `applyLocalContrast` below). The letterbox
+ * lives in the shared vertex shader's `uScale`. Every slider is the identity at
+ * 0, and the effect maths itself is a stub carrying its contract for a manual
+ * reimplementation.
  *
  * - Clarity: large-radius unsharp mask on luma, biased to the midtones.
  * - Texture: the same USM with a small-radius blur, so it lifts fine detail
@@ -50,6 +52,7 @@ uniform float uGrain;           // 0..100; film-grain amount (0 = off)
 uniform float uGrainSize;       // 0..100; grain cell size (0 = fine, 100 = chunky)
 uniform float uGrainRoughness;  // 0..100; how clumped/irregular the grain is
 
+//The luma (Y′) is the weighted sum of R′G′B′ REC. 709
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 /**
@@ -78,6 +81,41 @@ float valueNoise(vec2 p) {
   float c = hash21(i + vec2(0.0, 1.0));
   float d = hash21(i + vec2(1.0, 1.0));
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+/**
+ * Local contrast (clarity + texture) and dehaze, applied to the developed colour.
+ *
+ * Contract (the reference implementation this stub replaced is in git history,
+ * `git show HEAD:src/editor/gl/glsl/clarity.frag.glsl`):
+ * - `clarity`, `dehaze` and `textureAmount` are the panel sliders (-5..5); each
+ *   is an EXACT identity at 0, so the untouched photo survives bit for bit.
+ * - Clarity and dehaze ride the LARGE blur (uBlur) — mid-sized structure;
+ *   texture rides the SMALL blur (uBlurSmall) — fine detail. Sample both at
+ *   `uv`, the same coordinate the base colour was read from.
+ * - `textureAmount` arrives ALREADY RESOLVED: the per-pixel amount map (a mask's
+ *   own amount plus the global slider) is folded in by the caller, so this
+ *   function only ever sees a plain -5..5 number and needs to know nothing about
+ *   masks.
+ * - Local contrast is a luma-domain unsharp mask (rescale rgb by newLuma/oldLuma
+ *   so the hue survives), biased toward the midtones — 0 at black and white, 1
+ *   at mid grey.
+ * - Dehaze lowers the black point, adds local contrast, restores saturation and
+ *   warms the tint; a negative dehaze adds haze instead (each term reversed).
+ * - TODO: reimplement. Identity stub, so the app runs without the colour maths.
+ */
+vec3 applyLocalContrast(vec3 rgb, vec2 uv, float clarity, float dehaze, float textureAmount) {
+  if(dehaze == 0.0) {
+    return rgb;
+  }
+
+  if(dehaze > 0.0) {
+    float pixel_dark = min(rgb.r, (min(rgb.g, rgb.b)));
+
+  }
+
+
+  return rgb;
 }
 
 void main() {
@@ -122,34 +160,17 @@ void main() {
     return;
   }
   vec3 rgb = base.rgb;
-  float clarityAmt = uClarity * 0.2;              // slider → strength (k, tunable)
+  float clarityAmt = uClarity * 0.2;
   // Texture's amount is per-pixel whenever a mask carries one: the map holds the
   // global slider plus each mask's own, split by sign across .r/.g (see
   // AMOUNT_MAP_FRAGMENT_SHADER). With no such mask the map is not even built and
-  // this falls back to the plain uniform, so the common path is unchanged.
+  // this falls back to the plain uniform, so the common path is unchanged. This
+  // is wiring, not effect maths: `applyLocalContrast` only ever sees a plain
+  // -5..5 number.
   float textureSlider = uUseAmountMap > 0.5
     ? (texture(uAmountMap, uv).r - texture(uAmountMap, uv).g) * uAmountRange
     : uTexture;
-  float textureAmt = textureSlider * 0.2;         // slider → strength (k, tunable)
-  float d = uDehaze * 0.15;                        // slider → strength (k, tunable)
-
-  // Local contrast in two frequency bands: clarity/dehaze on the large blur,
-  // texture on the small blur. One midtone-weighted rescale folds them together.
-  float L = dot(rgb, LUMA);                        // developed luma
-  float B = dot(texture(uBlur, uv).rgb, LUMA);    // large-blur luma
-  float Bs = dot(texture(uBlurSmall, uv).rgb, LUMA); // small-blur luma
-  float D = L - B;                                 // mid-frequency microcontrast
-  float Ds = L - Bs;                               // fine-frequency detail
-  float w = 1.0 - pow(2.0 * L - 1.0, 2.0);         // midtone mask: 0 at black/white, 1 at mid
-  float Lp = L + w * ((clarityAmt + d) * D + textureAmt * Ds);
-  rgb *= Lp / max(L, 1e-4);                        // rescale RGB → preserve hue
-
-  // Dehaze tone/colour (option B). Each term is the identity when d = 0.
-  float bl = d * 0.5;                              // black-point lift (gentler than d)
-  rgb = (rgb - bl) / (1.0 - bl);                   // recover haze-lifted blacks
-  float Ld = dot(rgb, LUMA);
-  rgb = mix(vec3(Ld), rgb, 1.0 + d);               // restore saturation lost to haze
-  rgb += d * 0.05 * vec3(1.0, 0.0, -1.0);          // warm the tint against the cool haze
+  rgb = applyLocalContrast(rgb, uv, uClarity, uDehaze, textureSlider);
 
   vec3 outRgb = clamp(rgb, 0.0, 1.0);
 

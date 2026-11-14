@@ -79,7 +79,31 @@ float applyCurve(float v, float row) {
  *   classic SVG/CSS sepia matrix at 75% strength (Lightroom's preset force).
  */
 vec3 applyTemplate(vec3 rgb, float mode) {
-  // TODO: reimplement. Identity stub, so the app runs without the colour maths.
+  vec3 sepia;
+
+  //we check 0.5, 1.5 because we are dealing with float and it is norrmally not a good idea to compare float in strict way
+  //color
+  if(mode < 0.5) {
+    return rgb;
+  }
+
+  //b&w
+  if(mode < 1.5) {
+    return vec3(dot(rgb, LUMA));
+  }
+
+  //sepia
+  if(mode < 2.5) {
+    sepia.r = dot(rgb, vec3(0.393, 0.769, 0.189)); //standard W3C values for red, green and blue for sepia
+    sepia.g = dot(rgb, vec3(0.349, 0.686, 0.168)); //same for green
+    sepia.b = dot(rgb, vec3(0.272, 0.534, 0.131)); //same for blue
+
+    //final_color = (original * 0.25) + (sepia * 0.75)
+    return mix(rgb, sepia, 0.75);
+  }
+
+  // Unknown mode: stay close to the original rather than not returning a value,
+  // which GLSL treats as a compile error.
   return rgb;
 }
 

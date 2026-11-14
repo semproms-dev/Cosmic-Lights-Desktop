@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useEditor } from '../../editor/editorContext'
+import { useEditor, useView } from '../../editor/editorContext'
 import { buildDefaultCurves } from '../../editor/curves'
 import { compileCurveTexture } from '../../editor/curvesMath'
 import { buildInitialAdjustments } from '../../editor/editorReducer'
@@ -129,8 +129,6 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     setMaskRadial,
     setObjectPrompt,
     commit,
-    view,
-    setView,
     orientation,
     rotationSpin,
     resetOrientation,
@@ -139,6 +137,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     geometry,
     resetGeometry,
   } = useEditor()
+  const { view, setView } = useView()
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Wrapper that plays the quarter-turn spin. Rotated only during the animation.
@@ -150,6 +149,13 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   const colorScheme = useComputedColorScheme('dark')
   // Holds the last pointer position while panning; null when not dragging.
   const panRef = useRef<{ x: number; y: number } | null>(null)
+  // Pan movement accumulated since the last animation frame. A high-polling-rate
+  // mouse fires pointermove far more often than the display refreshes; applying
+  // every event straight to React state re-rendered the whole editor dozens of
+  // times per frame and was what made panning feel sluggish. Coalesce the deltas
+  // and flush them once per frame instead.
+  const panPendingRef = useRef<{ dx: number; dy: number } | null>(null)
+  const panFrameRef = useRef(0)
   // Set to true by the pan/zoom handlers to signal that the next draw only
   // changes the view transform (pan/zoom) and can skip the full GPU pipeline
   // (denoise, develop, mask stacking, blurs) — only the composite pass needs
@@ -158,6 +164,10 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   // Redraws the scene on demand (set by the render effect). Live brush painting
   // calls this after each stamp, since it changes no React state to react to.
   const drawRef = useRef<() => void>(() => {})
+  // Coalesces a redraw into the next frame (set by the render effect). The
+  // resize observer lives for the canvas' whole lifetime, so it needs a stable
+  // way to ask for a frame without recreating the observer itself.
+  const scheduleRef = useRef<() => void>(() => {})
   // Active brush stroke while painting: the accumulated points (image px), the
   // last one, and the brush it was started with — frozen at pointer-down so
   // resizing mid-drag can't make the committed stroke differ from the strokes
@@ -245,8 +255,11 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       const dpr = window.devicePixelRatio || 1
       const width = Math.round(canvas.offsetWidth * dpr)
       const height = Math.round(canvas.offsetHeight * dpr)
-      canvas.width = width
-      canvas.height = height
+      // Assigning width/height reallocates and clears the drawing buffer even
+      // when the value is unchanged, which a pan does every frame. Only touch
+      // them when the size actually moved.
+      if (canvas.width !== width) canvas.width = width
+      if (canvas.height !== height) canvas.height = height
       // Consume and reset the view-only flag. When the pan/zoom handler set it,
       // passes 0-3 (denoise, develop, mask stacking, blurs) are skipped and only
       // the composite re-runs with the updated view transform — cutting the GPU
@@ -291,12 +304,10 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
         frame = requestAnimationFrame(draw)
       }
     }
+    scheduleRef.current = schedule
 
     schedule()
-    const observer = new ResizeObserver(schedule)
-    observer.observe(canvas)
     return () => {
-      observer.disconnect()
       if (frame !== 0) {
         cancelAnimationFrame(frame)
       }
@@ -304,6 +315,30 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     // `maskAlphas` is a stable ref-backed Map, so it never fires this effect on
     // its own: `masks` (via each mask's `version`) is what signals a new alpha.
   }, [image, adjustments, curves, masks, maskAlphas, cropRegion, view, cropping, overlayMaskId, orientation, showOriginal, geometry])
+
+  // One ResizeObserver for the canvas' whole lifetime. Re-creating it inside the
+  // draw effect above meant every pan/zoom produced a fresh observation, whose
+  // mandatory initial callback scheduled an extra frame — doubling the composite
+  // work during a drag. The draw effect already schedules whenever the view
+  // changes, so the observer only has to nudge a redraw on a real layout resize.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (canvas === null) {
+      return
+    }
+    const observer = new ResizeObserver(() => scheduleRef.current())
+    observer.observe(canvas)
+    return () => observer.disconnect()
+  }, [])
+
+  // Drop a pan frame still queued when the canvas goes away, so the callback
+  // cannot touch state after unmount.
+  useEffect(() => () => {
+    if (panFrameRef.current !== 0) {
+      cancelAnimationFrame(panFrameRef.current)
+      panFrameRef.current = 0
+    }
+  }, [])
 
   // Backdrop for the corners a free-angle rotation uncovers: whatever is painted
   // behind the canvas (the Mantine body colour) so the letterbox reads as a mat,
@@ -506,6 +541,22 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     })
   }
 
+  // Applies all the pan accumulated since the last frame in one React update.
+  // Cancels a scheduled frame first, so the pointerup path can flush the tail
+  // synchronously instead of leaving the last few pixels for a frame that would
+  // run after the drag has ended.
+  const flushPan = () => {
+    if (panFrameRef.current !== 0) {
+      cancelAnimationFrame(panFrameRef.current)
+      panFrameRef.current = 0
+    }
+    const pending = panPendingRef.current
+    panPendingRef.current = null
+    if (pending === null || (pending.dx === 0 && pending.dy === 0)) return
+    viewOnlyRef.current = true
+    setView(v => ({ ...v, offsetX: v.offsetX + pending.dx, offsetY: v.offsetY + pending.dy }))
+  }
+
   // Drag paints the active brush mask, defines the active gradient, or pans.
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (brushMaskId !== null && image !== null) {
@@ -618,8 +669,13 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     const dx = ((e.clientX - start.x) / rect.width) * 2
     const dy = -((e.clientY - start.y) / rect.height) * 2
     panRef.current = { x: e.clientX, y: e.clientY }
-    viewOnlyRef.current = true
-    setView(v => ({ ...v, offsetX: v.offsetX + dx, offsetY: v.offsetY + dy }))
+    const pending = panPendingRef.current ?? { dx: 0, dy: 0 }
+    pending.dx += dx
+    pending.dy += dy
+    panPendingRef.current = pending
+    if (panFrameRef.current === 0) {
+      panFrameRef.current = requestAnimationFrame(flushPan)
+    }
   }
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -676,6 +732,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       commit()
       return
     }
+    flushPan()
     panRef.current = null
     e.currentTarget.releasePointerCapture(e.pointerId)
   }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { useEditor } from "./editorContext"
+import { useEditor, useView } from "./editorContext"
 import type { CropOverlayType } from "./editorContext"
 import type { CropRegion } from "./image"
 import {
@@ -185,7 +185,8 @@ interface CropOverlayProps {
  * store and calls `onDone`, `Escape` discards it.
  */
 export function CropOverlay({ onDone }: CropOverlayProps) {
-  const { image, cropRegion, setCrop, cropRatio, cropOrientation, commit, view, setView, cropOverlay, setCropOverlay, orientation, geometry } = useEditor();
+  const { image, cropRegion, setCrop, cropRatio, cropOrientation, commit, cropOverlay, setCropOverlay, orientation, geometry } = useEditor();
+  const { view, setView } = useView()
   const overlay = cropOverlay || 'thirds';
   setCropOverlay(overlay);
   const ref = useRef<HTMLDivElement>(null)

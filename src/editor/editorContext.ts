@@ -202,16 +202,6 @@ export interface EditorState {
   modelProgress: number | null
   /** Re-runs the segmentation of a failed AI mask. */
   retryMask: (id: string) => void
-  /**
-   * The canvas' interactive zoom/pan. Transient view state, never undoable.
-   *
-   * It lives here rather than inside `Canvas` because anything drawn *over* the
-   * canvas (the crop overlay) has to undo the same transform to know which image
-   * pixel is under the pointer.
-   */
-  view: CanvasView
-  /** Replaces the zoom/pan. Accepts an updater, like `useState`. */
-  setView: Dispatch<SetStateAction<CanvasView>>
   /** Giros de 90° y volteos aplicados a la imagen. */
   orientation: Orientation
   /** Gira la imagen 90° en sentido horario. */
@@ -247,6 +237,36 @@ export interface EditorState {
 }
 
 export const EditorContext = createContext<EditorState | null>(null)
+
+/**
+ * Interactive zoom/pan, kept in its own context instead of {@link EditorState}.
+ *
+ * A pan mutates this on every animation frame while the mouse moves. Folding it
+ * into the main store made every consumer — panels, sliders, nav bars — re-render
+ * at that rate, which is what made dragging the image feel slow. Here only the
+ * canvas and the overlays drawn on top of it subscribe.
+ */
+export interface ViewState {
+  /** The canvas' interactive zoom/pan. Transient, never undoable. */
+  view: CanvasView
+  /** Replaces the zoom/pan. Accepts an updater, like `useState`. */
+  setView: Dispatch<SetStateAction<CanvasView>>
+}
+
+export const ViewContext = createContext<ViewState | null>(null)
+
+/**
+ * Accesses the canvas view (zoom/pan). Must be called inside the editor tree.
+ *
+ * @throws if used outside of the provider.
+ */
+export function useView(): ViewState {
+  const context = use(ViewContext)
+  if (context === null) {
+    throw new Error('useView must be used within an EditorProvider')
+  }
+  return context
+}
 
 /**
  * Accesses the editor store. Must be called inside an `EditorProvider`.

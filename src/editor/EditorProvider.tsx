@@ -1,11 +1,11 @@
-import { useReducer, useRef, useState } from 'react'
+import { useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { buildDefaultCurves } from './curves'
 import type { ChannelId, CurvePoint } from './curves'
 import type { CropRegion } from './image'
 import { DEFAULT_CROP_ORIENTATION, IDENTITY_VIEW, type CanvasView } from './crop'
 import { decodeImage } from './decodeImage'
-import { EditorContext, type CropOverlayType, type RotationSpin } from './editorContext'
+import { EditorContext, ViewContext, type CropOverlayType, type RotationSpin } from './editorContext'
 import { editorReducer, buildInitialAdjustments, type CropOrientation } from './editorReducer'
 import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
 import { logger } from '../logger'
@@ -70,16 +70,13 @@ export function EditorProvider({ children }: EditorProviderProps) {
     setBrushState((current) => ({ ...current, ...patch }))
   }
 
-  // Canvas zoom/pan. Transient (never undoable), but shared: the crop overlay
-  // draws on top of the canvas and must undo the very same transform.
-  const [view, setView] = useState<CanvasView>(IDENTITY_VIEW)
-
-  // Crop overlay guide choice ('thirds' | 'diagonal' | …). Transient like `view`:
-  // it only changes what gets drawn over the crop frame, never the undo history.
+  // Crop overlay guide choice ('thirds' | 'diagonal' | …). Transient, like the
+  // canvas view: it only changes what gets drawn over the crop frame, never the
+  // undo history.
   const [cropOverlay, setCropOverlay] = useState<CropOverlayType | null>(null)
 
-  // One-shot spin signal for the canvas' rotation animation. Transient, like
-  // `view`: it only cues a CSS transition, so it must not live in the history.
+  // One-shot spin signal for the canvas' rotation animation. Transient, like the
+  // view: it only cues a CSS transition, so it must not live in the history.
   // `spinId` mints a fresh id per turn so repeats re-fire the canvas effect.
   const [rotationSpin, setRotationSpin] = useState<RotationSpin | null>(null)
   const spinId = useRef(0)
@@ -392,8 +389,6 @@ export function EditorProvider({ children }: EditorProviderProps) {
         maskStatus,
         modelProgress: null,
         retryMask,
-        view,
-        setView,
         cropOverlay,
         setCropOverlay,
         orientation: state.orientation,
@@ -411,8 +406,20 @@ export function EditorProvider({ children }: EditorProviderProps) {
         resetGeometry
       }}
     >
-      {children}
+      <ViewProvider>{children}</ViewProvider>
     </EditorContext>
   )
+}
+
+/**
+ * Holds the canvas zoom/pan so that changing it re-renders only the components
+ * that read it. Kept as a separate provider below {@link EditorProvider}: if the
+ * view lived in the main store, every pan frame would re-render all of its
+ * consumers (panels, sliders, nav bars), which is what made dragging slow.
+ */
+function ViewProvider({ children }: { children: ReactNode }) {
+  const [view, setView] = useState<CanvasView>(IDENTITY_VIEW)
+  const value = useMemo(() => ({ view, setView }), [view])
+  return <ViewContext value={value}>{children}</ViewContext>
 }
 

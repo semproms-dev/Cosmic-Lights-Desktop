@@ -29,6 +29,19 @@ vec3 hsvToRgb(float h, float s, float v) {
   return v * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), s);
 }
 
+vec3 tintZone(vec3 rgb, vec3 zone, float weight) {
+  //Normalize the saturation
+  float saturation = zone.y / 100.0;
+
+  //From tona and saturation to a RGB colour
+  vec3 tint = hsvToRgb(zone.x / 360.0, saturation, 1.0);
+
+  //Mix the original colour with the tinted colour
+  vec3 tinted = mix(rgb, rgb * tint * 2.0, weight * saturation);
+
+  return tinted + weight * (zone.z / 100.0) * GRADE_LUM_RANGE;
+}
+
 /**
  * Splits the pixel between the three tonal zones, then tints and brightens
  * each one.
@@ -61,6 +74,33 @@ vec3 hsvToRgb(float h, float s, float v) {
  *   absolute value) is worth it: it skips a pow-heavy block on most frames.
  */
 vec3 applyGrading(vec3 rgb, vec3 shadow, vec3 mid, vec3 high, float blending, float balance) {
-  // TODO: reimplement. Identity stub, so the app runs without the colour maths.
-  return rgb;
+  // Exact identity — and an early out that skips a pow-heavy block on every
+  // frame where no zone has been touched, which is most of them. The luminances
+  // count too, and by absolute value: a zone darkened with no tint is a perfectly
+  // ordinary edit, and testing only the saturations would silently drop it.
+  float touched = shadow.y + mid.y + high.y
+    + abs(shadow.z) + abs(mid.z) + abs(high.z);
+  if (touched <= 0.0) { return rgb; }
+
+  // Clamped before the pow: after exposure a luma can exceed 1, and pow() of a
+  // negative base is NaN — which paints the whole frame black with no GL error.
+  float l = clamp(dot(rgb, LUMA), 0.0, 1.0);
+  // Balance as a gamma remap rather than an offset: nothing clips, and 0 and 1
+  // stay where they are.
+  float t = pow(l, exp2(-balance / 100.0 * GRADE_BALANCE_RANGE));
+  float k = mix(GRADE_BLEND_MIN, GRADE_BLEND_MAX, blending / 100.0);
+  float wS = pow(1.0 - t, k);
+  float wH = pow(t, k);
+  // By subtraction, so the three weights always sum to <= 1 with no normalising;
+  // the max() is what stops a low blending from making it negative, which would
+  // invert the midtone tint instead of dropping it.
+  float wM = max(1.0 - wS - wH, 0.0);
+
+  // Cascaded, but over ONE frozen set of weights taken from the incoming luma.
+  // Recomputing them per zone would let the shadow tint shift which pixels the
+  // midtone wheel considers midtones.
+  vec3 graded = tintZone(rgb, shadow, wS);
+  graded = tintZone(graded, mid, wM);
+  graded = tintZone(graded, high, wH);
+  return graded;
 }

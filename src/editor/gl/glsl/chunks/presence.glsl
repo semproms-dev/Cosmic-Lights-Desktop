@@ -19,6 +19,19 @@
  * - LUMA (Rec.709) is already declared by the host shader before this chunk.
  */
 vec3 applyPresence(vec3 rgb, float vibrance, float saturation) {
-  // TODO: reimplement. Identity stub, so the app runs without the colour maths.
-  return rgb;
+  float v = vibrance / 100.0;
+  float s = saturation / 100.0;
+
+  float luma = dot(rgb, LUMA);
+  vec3 luma_col = vec3(luma);
+
+  float v_max = max(rgb.r, (max(rgb.b, rgb.g)));
+  float v_min = min(rgb.r, (min(rgb.b, rgb.g)));
+  float current_sat = v_max - v_min;
+
+  float vibrance_weight = 1.0 - current_sat;
+
+  float total_adjustment = s + (v * vibrance_weight);
+
+  return luma_col + (rgb -  luma_col) * (1.0 +  total_adjustment);
 }
