@@ -84,6 +84,95 @@ float valueNoise(vec2 p) {
 }
 
 /**
+ * sRGB → linear light, the IEC 61966-2-1 transfer function: the exact curve the
+ * developed image is encoded with, not the 2.2 approximation exposure.glsl uses.
+ * Dehaze needs the real one because it lifts the black point (a subtraction),
+ * and a subtraction on gamma-encoded values is not a subtraction on light: the
+ * piecewise toe below is what keeps a black lift reading as a black lift.
+ * `step` picks the branch without a branch — a mix of the two formulas is wrong
+ * here because the two pieces meet at a shared value but not a shared slope.
+ */
+vec3 srgbToLinear(vec3 c) {
+  c = clamp(c, 0.0, 1.0);
+  vec3 lo = c / 12.92;
+  vec3 hi = pow((c + 0.055) / 1.055, vec3(2.4));
+  return mix(lo, hi, step(vec3(0.04045), c));
+}
+
+/** linear light → sRGB, the inverse of `srgbToLinear`. Negatives (a dehaze black
+ *  point can push a channel below zero) clamp to zero first, so `pow` never sees
+ *  a negative base and the result stays in the encode's valid domain. */
+vec3 linearToSrgb(vec3 c) {
+  c = max(c, 0.0);
+  vec3 lo = c * 12.92;
+  vec3 hi = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;
+  return mix(lo, hi, step(vec3(0.0031308), c));
+}
+
+// Full-strength (|dehaze| = 5) size of each of the four corrections, tuned so
+// no single one dominates. Dehaze lives in LINEAR light (see the call site), so
+// these are light-domain magnitudes, not slider units.
+const float DEHAZE_BLACK = 0.01;    // black point lifted by haze, removed here
+const float DEHAZE_CONTRAST = 0.2;  // local contrast haze flattened, restored
+const float DEHAZE_SATURATION = 0.2; // saturation haze washed out, restored
+const float DEHAZE_WARM = 0.04;     // cool tint haze added, warmed back
+
+/**
+ * Dehaze (option B, pragmatic): the four symptoms of atmospheric haze fixed in
+ * one shot, all in linear light. `amount` is the slider already normalised to
+ * -1..1 (dehaze / 5), so POSITIVE removes haze and NEGATIVE adds it — every term
+ * is signed by `amount`, and at 0 each is the identity, so an untouched photo
+ * passes through bit for bit.
+ *
+ * - `colorLin` is the pixel, `blurLin` its large-radius blur, both linear. The
+ *   blur is only needed for the local-contrast term: a haze-free image has
+ *   crisp local detail, a hazy one is flat, so the pixel-minus-blur difference
+ *   is exactly the contrast the haze ate.
+ * - Order matters: local contrast is added BEFORE the black point, so the detail
+ *   that survives is the detail the photo actually has, not the offset black
+ *   point amplified. Saturation and the warm tint come last, once the tone is
+ *   settled, so neither fights the black point for the same channels.
+ */
+vec3 applyDehaze(vec3 colorLin, vec3 blurLin, float amount) {
+  // 1. Local contrast: add back the pixel's difference from its neighbourhood.
+  vec3 c = colorLin + amount * DEHAZE_CONTRAST * (colorLin - blurLin);
+
+  // 2. Black point: haze lifts blacks, so a positive amount subtracts a black
+  //    level and rescales, pinning the new floor back to 0. A negative amount
+  //    makes `black` negative and does the reverse — lifting the floor, i.e.
+  //    adding haze. The /(1 - black) keeps the white point anchored at 1.
+  float black = amount * DEHAZE_BLACK;
+  c = (c - black) / (1.0 - black);
+
+  // 3. Saturation: pull each channel away from (or toward) its luma. Luma comes
+  //    from the current colour, and the mix preserves it exactly.
+  float luma = dot(c, LUMA);
+  c = mix(vec3(luma), c, 1.0 + amount * DEHAZE_SATURATION);
+
+  // 4. Tint: warm the scene by pushing red up and blue down (the reverse for
+  //    negative dehaze). Green is the hinge, so overall brightness barely moves.
+  c *= vec3(1.0 + amount * DEHAZE_WARM, 1.0, 1.0 - amount * DEHAZE_WARM);
+
+  return c;
+}
+
+/**
+ * Signed slider response: the panel's -5..5 → a -1..1 strength with diminishing
+ * returns. A plain linear map spent all of the usable range in the first fifth
+ * of the travel and left the rest to blow the image out; this curve is tangent
+ * to that line at 0 — so the first steps feel exactly as before — and flattens
+ * toward the ends, where the last units add polish instead of damage. It is odd
+ * (a negative slider mirrors a positive one) and monotonic (a slider never dips
+ * on its way out). The `0.3` sets how much the top is compressed — the peak
+ * factor is 1 - 0.3 = 0.7 — while the effect's own coefficient still carries the
+ * rest of the magnitude. Lower the `0.3` for a stronger top, raise it to tame it.
+ */
+float sliderResponse(float s) {
+  float t = clamp(s / 5.0, -1.0, 1.0);
+  return t * (1.0 - 0.3 * abs(t));
+}
+
+/**
  * Local contrast (clarity + texture) and dehaze, applied to the developed colour.
  *
  * Contract (the reference implementation this stub replaced is in git history,
@@ -105,14 +194,40 @@ float valueNoise(vec2 p) {
  * - TODO: reimplement. Identity stub, so the app runs without the colour maths.
  */
 vec3 applyLocalContrast(vec3 rgb, vec2 uv, float clarity, float dehaze, float textureAmount) {
-  if(dehaze == 0.0) {
+  if(dehaze == 0.0 && clarity == 0.0 && textureAmount == 0.0)
     return rgb;
-  }
 
-  if(dehaze > 0.0) {
-    float pixel_dark = min(rgb.r, (min(rgb.g, rgb.b)));
+    //CLARITY + TEXTURE
+    float L = dot(rgb, LUMA); //How briliant is this RGB pixel?
+    float B = dot(texture(uBlur, uv).rgb, LUMA);
+    float Bs = dot(texture(uBlurSmall, uv).rgb, LUMA);
 
-  }
+    float D = L - B;
+    float Ds = L - Bs;
+
+    float w = clamp(1.0 - pow(2.0 * L - 1.0, 1.0), 0.0, 1.0);
+
+    float clarityAmt = sliderResponse(clarity) * 0.2;
+    // Texture rides the SMALL blur, so its detail signal (L - Bs) is much
+    // smaller than clarity's (L - B): the same coefficient would look weaker.
+    // The larger factor here is what puts the two on equal footing.
+    float textureAmt = sliderResponse(textureAmount) * 0.4;
+
+    float Lp = L + w * (clarityAmt * D + textureAmt * Ds);
+
+    rgb *= Lp / max(L, 1e-4);
+
+    if (dehaze == 0.0)
+      return clamp(rgb, 0.0, 1.0);
+
+    //DEHAZE (linear light)
+    float amount = sliderResponse(dehaze);
+
+    vec3 colorLin = srgbToLinear(rgb);                    // Una sola vez
+    vec3 blurLin = srgbToLinear(texture(uBlur, uv).rgb);  // Textura difuminada a lineal
+
+    vec3 resultLin = applyDehaze(colorLin, blurLin, amount);
+    return clamp(linearToSrgb(resultLin), 0.0, 1.0);
 
 
   return rgb;
@@ -160,7 +275,6 @@ void main() {
     return;
   }
   vec3 rgb = base.rgb;
-  float clarityAmt = uClarity * 0.2;
   // Texture's amount is per-pixel whenever a mask carries one: the map holds the
   // global slider plus each mask's own, split by sign across .r/.g (see
   // AMOUNT_MAP_FRAGMENT_SHADER). With no such mask the map is not even built and
