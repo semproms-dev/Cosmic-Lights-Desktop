@@ -4,15 +4,17 @@ import {
   Button,
   Group,
   NumberInput,
-  SegmentedControl,
   Slider,
   Stack,
   Text,
 } from '@mantine/core'
+import { useTranslation } from 'react-i18next'
 
 import { BasicAdjustments } from '../../components/sliders/elements/BasicAsjustmants'
 import { ColorAdjustments } from '../../components/sliders/elements/ColorAdjustments'
+import { CurvesAdjustments } from '../../components/sliders/elements/CurvesAdjustments'
 import { DetailsAdjustments } from '../../components/sliders/elements/DetailsAdjustments'
+import { EffectsAdjustments } from '../../components/sliders/elements/EffectsAdjustments'
 
 interface SliderSpec {
   key: string
@@ -39,25 +41,16 @@ const NOISE: SliderSpec[] = [
   { key: 'luminanceDetail', label: 'Detalle', min: 0, max: 100 },
 ]
 
-const EFFECTS: SliderSpec[] = [
-  { key: 'vignette', label: 'Viñeta', min: -100, max: 100 },
-  { key: 'vignetteMidpoint', label: 'Punto medio', min: 0, max: 100 },
-  { key: 'vignetteFeather', label: 'Desvanecer', min: 0, max: 100 },
-  { key: 'grain', label: 'Grano', min: 0, max: 100 },
-  { key: 'grainSize', label: 'Tamaño', min: 0, max: 100 },
-  { key: 'grainRoughness', label: 'Rugosidad', min: 0, max: 100 },
-]
-
-const ALL_SLIDERS = [...BASIC, ...NOISE, ...EFFECTS]
+const ALL_SLIDERS = [...BASIC, ...NOISE]
 const DEFAULTS = Object.fromEntries([
-  ...ALL_SLIDERS.map(({ key }) => [key, key === 'vignetteMidpoint' || key === 'vignetteFeather' || key === 'grainSize' || key === 'grainRoughness' ? 50 : 0]),
+  ...ALL_SLIDERS.map(({ key }) => [key, 0]),
 ]) as Record<string, number>
 
 /** Desktop presentation scaffold for the adjustments tool. Values stay local
  * until the image editor state is connected to the Tauri app. */
 export function AdjustmentsPanel() {
+  const { t } = useTranslation(['common'])
   const [values, setValues] = useState(DEFAULTS)
-  const [curveChannel, setCurveChannel] = useState('RGB')
 
   const update = (key: string, value: number) => {
     setValues((current) => ({ ...current, [key]: value }))
@@ -123,27 +116,13 @@ export function AdjustmentsPanel() {
       </Accordion.Item>
 
       <Accordion.Item value="effects">
-        <Accordion.Control><Text fw={700}>Efectos</Text></Accordion.Control>
-        <Accordion.Panel><Stack gap="md">{EFFECTS.map((spec) => slider(spec))}</Stack></Accordion.Panel>
+        <Accordion.Control><Text fw={700}>{t('groups.effects')}</Text></Accordion.Control>
+        <Accordion.Panel><EffectsAdjustments /></Accordion.Panel>
       </Accordion.Item>
 
       <Accordion.Item value="curves">
-        <Accordion.Control><Text fw={700}>Curvas</Text></Accordion.Control>
-        <Accordion.Panel>
-          <Stack gap="sm">
-            <SegmentedControl
-              fullWidth
-              size="xs"
-              value={curveChannel}
-              onChange={setCurveChannel}
-              data={['RGB', 'Rojo', 'Verde', 'Azul']}
-            />
-            <svg viewBox="0 0 200 140" role="img" aria-label={`Curva tonal ${curveChannel}`} className="tone-curve">
-              <path d="M 12 128 L 188 12" />
-            </svg>
-            <Text size="xs" c="dimmed" ta="center">La edición de puntos se activará al conectar el motor de imagen.</Text>
-          </Stack>
-        </Accordion.Panel>
+        <Accordion.Control><Text fw={700}>{t('groups.curves')}</Text></Accordion.Control>
+        <Accordion.Panel><CurvesAdjustments /></Accordion.Panel>
       </Accordion.Item>
     </Accordion>
   )

@@ -3,7 +3,6 @@ import {
   IconArrowBackUp,
   IconArrowForwardUp,
   IconFolderOpen,
-  IconFolderSearch,
   IconInfoCircle,
   IconMaximize,
   IconRestore,
@@ -22,7 +21,6 @@ interface TopNavBarProps {
 export function TopNavBar({ onOpenImage, onOpenSettings, menuPosition, navBarPosition }: TopNavBarProps) {
   const items = [
     { label: 'Abrir imagen', icon: IconFolderOpen, onClick: onOpenImage },
-    { label: 'Explorar carpeta', icon: IconFolderSearch, onClick: undefined },
     { label: 'Pantalla completa', icon: IconMaximize, onClick: undefined },
     { label: 'Mostrar original', icon: IconViewfinder, onClick: undefined },
     { label: 'Restablecer ajustes', icon: IconRestore, onClick: undefined },

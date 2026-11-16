@@ -7,21 +7,36 @@ import { AiFillVideoCamera } from "react-icons/ai";
 import { BiSolidCameraPlus } from "react-icons/bi";
 import { SiLens } from "react-icons/si";
 import { useTranslation } from 'react-i18next';
+import { useEditor } from '../../editor/editorContext';
 
 /** Read-only file and camera metadata for the currently loaded photo. */
 export function InfoPanel() {
+  const image = useEditor();
+  const loaded = image.image;
 
-  const { t } = useTranslation(['common']);
-  const loaded = true;
-  const fileName = 'Example';
-  const captureTime = '15/05/2015';
-  const camera_make = 'Canon';
-  const camera_model = 'R5';
-  const aperture = 5;
-  const focal_len = 500;
-  const iso_speed = 200;
-  const shutter = 1/200;
-  const lens = {Lens: 500};
+  const {
+    camera_model,
+    camera_make,
+    aperture,
+    focal_len,
+    iso_speed,
+    shutter,
+    lens,
+    timestamp,
+  } = loaded?.metadata ?? {};
+
+    const { t, i18n } = useTranslation(['common']);
+
+    const captureTime = timestamp instanceof Date && Number.isFinite(timestamp.getTime()) && timestamp.getTime() !== 0
+    ? new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(timestamp)
+    : '-';
+
+    const {
+      fileName
+    } = image.image ?? {}
 
 
   return (
