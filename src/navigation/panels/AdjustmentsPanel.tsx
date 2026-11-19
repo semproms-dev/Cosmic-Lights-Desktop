@@ -92,8 +92,10 @@ export function AdjustmentsPanel() {
 
   return (
     <Accordion multiple defaultValue={['basic']} className="adjustments-accordion">
-      <BasicAdjustments />
-
+      <Accordion.Item  value='basic'>
+        <Accordion.Control><Text fw={700}>Básico</Text></Accordion.Control>
+        <Accordion.Panel><BasicAdjustments /></Accordion.Panel>
+      </Accordion.Item>
       <Accordion.Item value="color">
         <Accordion.Control><Text fw={700}>Color</Text></Accordion.Control>
         <Accordion.Panel><ColorAdjustments /></Accordion.Panel>
