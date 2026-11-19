@@ -197,9 +197,10 @@ export function MasksPanel() {
                     )} size="sm" fw={mask.id === activeMaskId ? 700 : 400} truncate>{mask.name}
                   </Text>
                     {status === 'loading' && (
-                      // The two waits look identical to the user but are not: the
-                      // download is slow once and has a real percentage, while
-                      // inference is slow every time and has nothing to report.
+                      // The two waits look identical to the user but are not:
+                      // loading the bundled model is slow once and has a real
+                      // percentage, while inference is slow every time and has
+                      // nothing to report.
                       <Text size="xs" c="dimmed">
                         {modelProgress === null
                           ? t('masks.segmenting')

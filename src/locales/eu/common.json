@@ -225,7 +225,7 @@
     "luminanceRange": "Luminantzia-barrutia",
     "depthRange": "Sakonera-barrutia",
     "segmenting": "Segmentatzen…",
-    "downloadingModel": "Modeloa deskargatzen… {{progress}}%",
+    "downloadingModel": "Modeloa kargatzen… {{progress}}%",
     "retry": "Saiatu berriro",
     "segmentFailed": "Segmentazioak huts egin du",
     "rotate": "Biratu eta islatu",

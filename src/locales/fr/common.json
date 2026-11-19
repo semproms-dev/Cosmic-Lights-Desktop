@@ -225,7 +225,7 @@
     "luminanceRange": "Plage de luminance",
     "depthRange": "Plage de profondeur",
     "segmenting": "Segmentation en cours…",
-    "downloadingModel": "Téléchargement du modèle… {{progress}} %",
+    "downloadingModel": "Chargement du modèle… {{progress}} %",
     "retry": "Réessayer",
     "segmentFailed": "Échec de la segmentation",
     "rotate": "Pivoter et retourner",

@@ -225,7 +225,7 @@
     "luminanceRange": "Intervallo di luminanza",
     "depthRange": "Intervallo di profondità",
     "segmenting": "Segmentazione in corso…",
-    "downloadingModel": "Download del modello… {{progress}}%",
+    "downloadingModel": "Caricamento del modello… {{progress}}%",
     "retry": "Riprova",
     "segmentFailed": "Segmentazione non riuscita",
     "rotate": "Ruota e capovolgi",

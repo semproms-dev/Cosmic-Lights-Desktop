@@ -241,7 +241,7 @@
     "luminanceRange": "Luminance Range",
     "depthRange": "Depth Range",
     "segmenting": "Segmenting…",
-    "downloadingModel": "Downloading model… {{progress}}%",
+    "downloadingModel": "Loading model… {{progress}}%",
     "retry": "Retry",
     "segmentFailed": "Segmentation failed",
     "rotate": "Rotate and flip",

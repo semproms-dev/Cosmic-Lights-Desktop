@@ -225,7 +225,7 @@
     "luminanceRange": "Rang de luminància",
     "depthRange": "Rang de profunditat",
     "segmenting": "Segmentant…",
-    "downloadingModel": "Baixant el model… {{progress}}%",
+    "downloadingModel": "Carregant el model… {{progress}}%",
     "retry": "Reintenta",
     "segmentFailed": "La segmentació ha fallat",
     "rotate": "Gira i capgira",

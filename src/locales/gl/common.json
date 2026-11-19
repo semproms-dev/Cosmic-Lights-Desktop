@@ -240,7 +240,7 @@
     "luminanceRange": "Rango de luminancia",
     "depthRange": "Rango de profundidade",
     "segmenting": "Segmentando…",
-    "downloadingModel": "Descargando o modelo… {{progress}}%",
+    "downloadingModel": "Cargando o modelo… {{progress}}%",
     "retry": "Reintentar",
     "segmentFailed": "A segmentación fallou",
     "rotate": "Xirar e virar",
