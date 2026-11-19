@@ -220,10 +220,15 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
 
   // Upload the decoded frame to the GPU only when the image itself changes.
   useEffect(() => {
-    if (image === null) {
+    const renderer = rendererRef.current
+    if (renderer === null) {
       return
     }
-    rendererRef.current?.uploadImage(image.bitmap, image.noise)
+    if (image === null) {
+      renderer.clearImage()
+      return
+    }
+    renderer.uploadImage(image.bitmap, image.noise)
   }, [image])
 
   // Recompile and upload the tone-curve LUTs only when the curves change. Runs

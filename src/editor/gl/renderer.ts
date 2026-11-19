@@ -706,6 +706,33 @@ export class WebGLRenderer {
     gl.clearColor(0, 0, 0, 0)
   }
 
+  clearImage(): void {
+    const gl = this.gl
+    this.hasImage = false
+    this.imageWidth = 0
+    this.imageHeight = 0
+    this.denoiseKey = null
+    this.developedKey = null
+    this.finalDeveloped = null
+    this.nlmJob = null
+    this.lumaShape = lumaShapeCurve(null)
+    this.disposePyramid()
+    this.disposeNlm()
+    this.disposeMaskTargets()
+    for (const target of [this.developed, this.developed2, this.blurA, this.blurB, this.blurC, this.denoised, this.amountMap]) {
+      if (target !== null) {
+        deleteRenderTarget(gl, target)
+      }
+    }
+    this.developed = null
+    this.developed2 = null
+    this.blurA = null
+    this.blurB = null
+    this.blurC = null
+    this.denoised = null
+    this.amountMap = null
+  }
+
   /**
    * Uploads the decoded image to the GPU texture. Call this only when the image
    * itself changes, not on every adjustment.

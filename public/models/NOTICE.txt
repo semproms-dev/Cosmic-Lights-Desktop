@@ -1,0 +1,33 @@
+Third-party model and runtime notices for CosmicLights
+======================================================
+
+The files in this directory are redistributed with the application under the
+Apache License, Version 2.0. A copy of the license is in LICENSE.txt.
+
+Models
+------
+
+1) onnx-community/ormbg-ONNX (subject / background separation)
+   Source:   https://huggingface.co/onnx-community/ormbg-ONNX
+   Revision: 034e2d884afbab897e10e78fc5bb566b29533fd6
+   License:  Apache-2.0
+   Based on schirrmacher/ormbg (Apache-2.0) and the DIS project by
+   xuebinqin (Apache-2.0, https://github.com/xuebinqin/DIS).
+
+2) Xenova/slimsam-77-uniform (promptable object selection, SlimSAM)
+   Source:   https://huggingface.co/Xenova/slimsam-77-uniform
+   Revision: 5850ab45f587c112167512ffef949107115e26a0
+   License:  Apache-2.0
+   Based on nielsr/slimsam-77-uniform (Apache-2.0) and the SlimSAM project
+   (Apache-2.0, https://github.com/czg1225/SlimSAM), itself derived from
+   Meta's segment-anything (Apache-2.0,
+   https://github.com/facebookresearch/segment-anything).
+
+Runtime
+-------
+
+- @huggingface/transformers 4.2.0 — Apache-2.0
+- onnxruntime-web (ORT WebAssembly runtime in ort/) — MIT
+
+Apache-2.0 permits use, modification and redistribution, including in
+non-commercial applications, provided the license and notices are retained.

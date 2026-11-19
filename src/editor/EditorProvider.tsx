@@ -1,4 +1,4 @@
-import { useMemo, useReducer, useRef, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { buildDefaultCurves } from './curves'
 import type { ChannelId, CurvePoint } from './curves'
@@ -11,8 +11,10 @@ import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
 import { logger } from '../logger'
 import { canRedo, canUndo, initHistory, undoable } from './editorHistory'
 import type { Preset } from './presets'
-import { createMask, duplicateMask as cloneMask, DEFAULT_BRUSH, MASK_TYPE_LABEL, MAX_MASKS, type BrushSettings, type BrushStroke, type DuplicateMaskOptions, type GradientLine, type MaskType, type ObjectPrompt, type RadialShape } from './masks'
-import type { MaskAlphaCache, MaskStatus } from './segmentation/types'
+import { createMask, duplicateMask as cloneMask, DEFAULT_BRUSH, isPromptEmpty, MASK_TYPE_LABEL, MAX_MASKS, type BrushSettings, type BrushStroke, type DuplicateMaskOptions, type GradientLine, type MaskType, type ObjectPrompt, type RadialShape } from './masks'
+import { fitWithin } from './segmentation/alpha'
+import { TransformersSegmentationProvider, type SegmentationProvider } from './segmentation/TransformersSegmentationProvider'
+import type { MaskAlphaCache, MaskStatus, SegmentationKind } from './segmentation/types'
 
 /**
  * Undo/redo wrapper around the editor reducer. Built once at module scope:
@@ -20,6 +22,23 @@ import type { MaskAlphaCache, MaskStatus } from './segmentation/types'
  * it inline in `useReducer` would recreate it on each render.
  */
 const historyReducer = undoable(editorReducer)
+
+/**
+ * Clones the photo at the size the model actually consumes. A full-resolution
+ * clone of a 24 MP image is ~96 MB of RGBA held on the main thread for nothing:
+ * the worker would immediately scale it down to {@link fitWithin}'s size anyway.
+ */
+function createInferenceBitmap(bitmap: ImageBitmap): Promise<ImageBitmap> {
+  const { width, height } = fitWithin(bitmap.width, bitmap.height)
+  if (width === bitmap.width && height === bitmap.height) {
+    return createImageBitmap(bitmap)
+  }
+  return createImageBitmap(bitmap, {
+    resizeWidth: width,
+    resizeHeight: height,
+    resizeQuality: 'high',
+  })
+}
 
 interface EditorProviderProps {
   children: ReactNode
@@ -90,6 +109,83 @@ export function EditorProvider({ children }: EditorProviderProps) {
   // Per-mask segmentation progress. Transient UI, like `maskOverlayHidden`:
   // re-deriving it on undo/redo would mean re-running the model.
   const [maskStatus, setMaskStatus] = useState<Map<string, MaskStatus>>(new Map())
+
+  const [modelProgress, setModelProgress] = useState<number | null>(null)
+  const providerRef = useRef<SegmentationProvider | null>(null)
+  const imageId = useRef(0)
+  const objectRequests = useRef<Map<string, number>>(new Map())
+
+  useEffect(() => {
+    return () => {
+      providerRef.current?.dispose()
+      providerRef.current = null
+    }
+  }, [])
+
+  const ensureProvider = (): SegmentationProvider =>
+    (providerRef.current ??= new TransformersSegmentationProvider({
+      onModelProgress: (progress) => {
+        setModelProgress(progress.phase === 'downloading' ? progress.progress : null)
+      },
+    }))
+
+  const runSegmentation = async (id: string, kind: SegmentationKind, version: number): Promise<void> => {
+    try {
+      const image = state.image
+      if (image === null) return
+      setMaskStatus((current) => new Map(current).set(id, 'loading'))
+      const provider = ensureProvider()
+      const alpha = await provider.segment(await createInferenceBitmap(image.bitmap), kind)
+      maskAlphas.current.set(id, { ...alpha, version })
+      dispatch({ type: 'SET_MASK_VERSION', id, version })
+      setMaskStatus((current) => new Map(current).set(id, 'ready'))
+    } catch (error) {
+      logger.error(`Segmentation failed for mask ${id} (${kind})`, error)
+      setMaskStatus((current) => new Map(current).set(id, 'error'))
+    } finally {
+      setModelProgress(null)
+    }
+  }
+
+  const runObjectSegmentation = async (
+    id: string,
+    prompt: ObjectPrompt,
+    version: number,
+  ): Promise<void> => {
+    try {
+      const image = state.image
+      if (image === null) return
+      if (isPromptEmpty(prompt)) {
+        setMaskStatus((current) => {
+          const next = new Map(current)
+          next.delete(id)
+          return next
+        })
+        return
+      }
+      objectRequests.current.set(id, version)
+      setMaskStatus((current) => new Map(current).set(id, 'loading'))
+      const provider = ensureProvider()
+      const alpha = await provider.segmentObject(
+        () => createInferenceBitmap(image.bitmap),
+        imageId.current,
+        prompt,
+        id,
+      )
+      if (objectRequests.current.get(id) !== version) return
+      maskAlphas.current.set(id, { ...alpha, version })
+      dispatch({ type: 'SET_MASK_VERSION', id, version })
+      setMaskStatus((current) => new Map(current).set(id, 'ready'))
+    } catch (error) {
+      // A superseded prompt is expected — the worker reports it as an error so
+      // its promise can settle, but it is not a failure worth showing.
+      if (objectRequests.current.get(id) !== version) return
+      logger.error(`Object segmentation failed for mask ${id}`, error)
+      setMaskStatus((current) => new Map(current).set(id, 'error'))
+    } finally {
+      setModelProgress(null)
+    }
+  }
 
   const setAdjustment = (key: string, value: number) => {
     dispatch({ type: 'SET', key, value })
@@ -179,32 +275,21 @@ export function EditorProvider({ children }: EditorProviderProps) {
     dispatch({type: 'COMMIT'})
   }
 
-  /**
-   * Records the user's prompt for an `object` mask. Segmentation is not ported
-   * to the desktop build yet, so this only stores the prompt.
-   *
-   * @param id - The object mask being prompted. Ignored if it is gone.
-   * @param prompt - Points/box in normalised [0,1] image coordinates.
-   */
   const setObjectPrompt = (id: string, prompt: ObjectPrompt): void => {
     const mask = state.masks.find((candidate) => candidate.id === id)
     if (mask === undefined) return
     dispatch({ type: 'SET_MASK_PROMPT', id, prompt })
+    void runObjectSegmentation(id, prompt, mask.version + 1)
   }
 
-  /**
-   * Creates a mask of `type` with a unique default name ("Brush 1", "Sky 1", …),
-   * appends it and selects it. AI masks additionally kick off their
-   * appends it and selects it. AI segmentation is not ported to the desktop
-   * build yet, so AI masks start empty. Returns the new id, or `null` if the cap
-   * blocked it (checked here so the caller gets an accurate result before
-   * dispatch).
-   */
   const addMask = (type: MaskType): string | null => {
     if (state.masks.length >= MAX_MASKS) return null
     const sameType = state.masks.filter((mask) => mask.type === type).length
     const mask = createMask(type, `${MASK_TYPE_LABEL[type]} ${sameType + 1}`)
     dispatch({ type: 'ADD_MASK', mask })
+    if (type === 'subject' || type === 'sky') {
+      void runSegmentation(mask.id, type, mask.version + 1)
+    }
     return mask.id
   }
 
@@ -248,13 +333,16 @@ export function EditorProvider({ children }: EditorProviderProps) {
     return copy.id
   }
 
-  /**
-   * Re-runs a mask's segmentation after a failure. A no-op on the desktop build
-   * until segmentation is ported.
-   *
-   * @param id - The mask to retry. Ignored if it is gone or is not an AI mask.
-   */
-  const retryMask = (_id: string): void => {
+  const retryMask = (id: string): void => {
+    const mask = state.masks.find((candidate) => candidate.id === id)
+    if (mask === undefined) return
+    if (mask.type === 'subject' || mask.type === 'sky') {
+      void runSegmentation(id, mask.type, mask.version + 1)
+      return
+    }
+    if (mask.type === 'object' && mask.prompt !== null) {
+      void runObjectSegmentation(id, mask.prompt, mask.version + 1)
+    }
   }
 
   const removeMask = (id: string) => {
@@ -297,6 +385,19 @@ export function EditorProvider({ children }: EditorProviderProps) {
     dispatch({ type: 'RESET_GEOMETRY' })
   }
 
+  const clearImage = () => {
+    state.image?.bitmap.close()
+    imageId.current += 1
+    objectRequests.current.clear()
+    maskAlphas.current.clear()
+    setMaskStatus(new Map())
+    setMaskOverlayHidden(false)
+    setShowOriginal(false)
+    setRotationSpin(null)
+    setCropOverlay(null)
+    dispatch({ type: 'CLEAR_IMAGE' })
+  }
+
   /**
    * Decodes a photo and stores the result for the canvas to draw. Runs the async
    * decode off the reducer (which stays pure); reports failures through
@@ -316,6 +417,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
       // every failed open — and a file that no decoder accepts is a path that
       // really happens.
       state.image?.bitmap.close()
+      imageId.current += 1
+      objectRequests.current.clear()
       dispatch({
         type: 'SET_IMAGE',
         image: {
@@ -387,7 +490,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
         setShowOriginal,
         maskAlphas,
         maskStatus,
-        modelProgress: null,
+        modelProgress,
         retryMask,
         cropOverlay,
         setCropOverlay,
@@ -403,7 +506,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
         angle: state.orientation.angleDeg,
         geometry: state.geometry,
         setGeometry,
-        resetGeometry
+        resetGeometry,
+        clearImage
       }}
     >
       <ViewProvider>{children}</ViewProvider>

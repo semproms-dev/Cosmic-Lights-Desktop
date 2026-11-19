@@ -1,61 +1,149 @@
 import { ActionIcon, Group, Tooltip } from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
 import {
   IconArrowBackUp,
   IconArrowForwardUp,
   IconFolderOpen,
   IconInfoCircle,
   IconMaximize,
+  IconMaximizeOff,
   IconRestore,
   IconSettings,
   IconViewfinder,
+  IconViewfinderOff,
 } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
+
+import { ConfirmDialog } from '../../components/window/ConfirmDialog'
+import { useEditor } from '../../editor/editorContext'
 import classes from '../styles/TopNavBar.module.css'
+import { RxCross2 } from 'react-icons/rx'
 
 interface TopNavBarProps {
   onOpenImage: () => void
   onOpenSettings: () => void
+  onOpenAbout: () => void
+  fullScreen: boolean
+  onToggleFullScreen: () => void
   menuPosition: 'left' | 'right'
   navBarPosition: 'top' | 'bottom'
 }
 
-export function TopNavBar({ onOpenImage, onOpenSettings, menuPosition, navBarPosition }: TopNavBarProps) {
+export function TopNavBar({
+  onOpenImage,
+  onOpenSettings,
+  onOpenAbout,
+  fullScreen,
+  onToggleFullScreen,
+  menuPosition,
+  navBarPosition,
+}: TopNavBarProps) {
+  const { t } = useTranslation(['common'])
+  const { image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canUndo, canRedo, clearImage } =
+    useEditor();
+  const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false)
+
+  const confirmWindow = () => {
+    openConfirm()
+  }
+
+  const handleConfirmClose = () => {
+    closeConfirm()
+    clearImage()
+  }
+
   const items = [
-    { label: 'Abrir imagen', icon: IconFolderOpen, onClick: onOpenImage },
-    { label: 'Pantalla completa', icon: IconMaximize, onClick: undefined },
-    { label: 'Mostrar original', icon: IconViewfinder, onClick: undefined },
-    { label: 'Restablecer ajustes', icon: IconRestore, onClick: undefined },
-    { label: 'Deshacer', icon: IconArrowBackUp, onClick: undefined },
-    { label: 'Rehacer', icon: IconArrowForwardUp, onClick: undefined },
-    { label: 'Ajustes', icon: IconSettings, onClick: onOpenSettings },
     {
-      label: 'Acerca de CosmicLights',
-      icon: IconInfoCircle,
-      onClick: undefined,
+      label: t('topNav.openFile'),
+      icon: IconFolderOpen,
+      onClick: onOpenImage,
+      disabled: false,
     },
-  ] as const
+    {
+      label: fullScreen ? t('topNav.exitFullScreen') : t('topNav.fullScreen'),
+      icon: fullScreen ? IconMaximizeOff : IconMaximize,
+      onClick: onToggleFullScreen,
+      disabled: image === null,
+    },
+    {
+      label: showOriginal ? t('topNav.showEdited') : t('topNav.showOriginal'),
+      icon: showOriginal ? IconViewfinderOff : IconViewfinder,
+      onClick: () => setShowOriginal(!showOriginal),
+      disabled: image === null || !imageDirty,
+    },
+    {
+      label: t('topNav.undoAll'),
+      icon: IconRestore,
+      onClick: openResetDialog,
+      disabled: !canUndo,
+    },
+    {
+      label: t('topNav.undo'),
+      icon: IconArrowBackUp,
+      onClick: undo,
+      disabled: !canUndo,
+    },
+    {
+      label: t('topNav.redo'),
+      icon: IconArrowForwardUp,
+      onClick: redo,
+      disabled: !canRedo,
+    },
+    {
+      label: t('topNav.settings'),
+      icon: IconSettings,
+      onClick: onOpenSettings,
+      disabled: false,
+    },
+    {
+      label: t('topNav.close'),
+      icon: RxCross2,
+      disabled: image === null,
+      onClick: imageDirty ? confirmWindow : clearImage
+    },
+    {
+      label: t('topNav.about'),
+      icon: IconInfoCircle,
+      onClick: onOpenAbout,
+      disabled: false,
+    },
+  ]
 
   return (
-    <nav
-      className={classes.navbar}
-      aria-label="Barra principal"
-      style={{ order: navBarPosition === 'bottom' ? 2 : 0 }}
-    >
-      <Group gap="xs" w="100%" justify={menuPosition === 'right' ? 'flex-end' : 'flex-start'}>
-        {items.map(({ label, icon: Icon, onClick }) => (
-          <Tooltip key={label} label={label} withArrow position="bottom">
-            <ActionIcon
-              className={classes.action}
-              size="lg"
-              variant="subtle"
-              aria-label={label}
-              type="button"
-              onClick={onClick}
-            >
-              <Icon size="1.5rem" stroke={1.5} />
-            </ActionIcon>
-          </Tooltip>
-        ))}
-      </Group>
-    </nav>
+    <>
+      <nav
+        className={classes.navbar}
+        aria-label="Barra principal"
+        style={{ order: navBarPosition === 'bottom' ? 2 : 0 }}
+      >
+        <Group gap="xs" w="100%" justify={menuPosition === 'right' ? 'flex-end' : 'flex-start'}>
+          {items.map(({ label, icon: Icon, onClick, disabled }) => (
+            <Tooltip key={label} label={label} withArrow position="bottom">
+              <ActionIcon
+                className={classes.action}
+                size="lg"
+                variant="subtle"
+                aria-label={label}
+                type="button"
+                onClick={onClick}
+                disabled={disabled}
+              >
+                <Icon size="1.5rem" stroke={1.5} />
+              </ActionIcon>
+            </Tooltip>
+          ))}
+        </Group>
+      </nav>
+      <ConfirmDialog
+        opened={confirmOpened}
+        onClose={closeConfirm}
+        onConfirm={handleConfirmClose}
+        title={t('confirm.closeTitle')}
+        message={t('confirm.closeMessage')}
+        confirmLabel={t('confirm.discard')}
+        cancelLabel={t('confirm.cancel')}
+        confirmColor="red"
+      />
+    </>
   )
 }

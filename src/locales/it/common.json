@@ -60,7 +60,8 @@
     "undoAll": "Reimposta immagine",
     "redo": "Ripeti",
     "settings": "Impostazioni",
-    "about": "Informazioni"
+    "about": "Informazioni",
+    "close": "Chiudi immagine"
   },
   "directoryPreview": {
     "open": "Esplora una cartella",
@@ -285,7 +286,9 @@
     "resetTitle": "Reimposta modifiche",
     "resetMessage": "Questo reimposterà tutti i cursori di regolazione, l'area di ritaglio e le curve di tono ai loro valori predefiniti.",
     "discardTitle": "Scartare le modifiche?",
-    "discardMessage": "Aprendo una nuova immagine verranno scartate tutte le regolazioni non salvate. Continuare?"
+    "discardMessage": "Aprendo una nuova immagine verranno scartate tutte le regolazioni non salvate. Continuare?",
+    "closeTitle": "Chiudi immagine?",
+    "closeMessage": "La chiusura di questa immagine scarterà tutte le regolazioni non salvate. Continuare?"
   },
   "dropzone": {
     "title": "Trascina qui una foto o fai clic per aprire",
@@ -294,6 +297,7 @@
   "about": {
     "tagline": "Elaborazione professionale di foto RAW nel tuo browser",
     "sourceCode": "Codice sorgente",
+    "email": "Email",
     "website": "Sito web",
     "builtWith": "Creato con React, Mantine e Vite",
     "copyright": "CosmicLights. Tutti i diritti riservati."

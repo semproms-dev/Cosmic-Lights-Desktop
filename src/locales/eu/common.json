@@ -60,7 +60,8 @@
     "undoAll": "Berrezarri argazkia",
     "redo": "Berregin",
     "settings": "Ezarpenak",
-    "about": "Honi buruz"
+    "about": "Honi buruz",
+    "close": "Itxi irudia"
   },
   "directoryPreview": {
     "open": "Arakatu karpeta",
@@ -285,7 +286,9 @@
     "resetTitle": "Berrezarri aldaketak",
     "resetMessage": "Honek doikuntza-erregulagailu guztiak, mozketa-eremua eta tonu-kurbak berrezarriko ditu lehenetsitako balioetara.",
     "discardTitle": "Aldaketak baztertu?",
-    "discardMessage": "Argazki berri bat irekitzeak gordeta ez dauden doikuntza guztiak baztertuko ditu. Jarraitu?"
+    "discardMessage": "Argazki berri bat irekitzeak gordeta ez dauden doikuntza guztiak baztertuko ditu. Jarraitu?",
+    "closeTitle": "Itxi irudia?",
+    "closeMessage": "Irudi hau ixtean gorde gabeko doikuntza guztiak baztertuko dira. Jarraitu?"
   },
   "dropzone": {
     "title": "Arrrastatu argazki bat hona edo egin klik irekitzeko",
@@ -294,6 +297,7 @@
   "about": {
     "tagline": "RAW argazkien prozesaketa profesionala zure nabigatzailean",
     "sourceCode": "Iturburu-kodea",
+    "email": "Posta",
     "website": "Webgunea",
     "builtWith": "React, Mantine eta Vite-rekin eraikia",
     "copyright": "CosmicLights. Eskubide guztiak erreserbatuta."

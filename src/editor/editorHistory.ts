@@ -167,7 +167,8 @@ export const undoable = (reducer: typeof editorReducer) => {
         }
       }
 
-      case 'SET_IMAGE': {
+      case 'SET_IMAGE':
+      case 'CLEAR_IMAGE': {
         const present = reducer(state.present, action);
         return initHistory(present);
       }

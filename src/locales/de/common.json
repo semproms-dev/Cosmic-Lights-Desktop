@@ -60,7 +60,8 @@
     "undoAll": "Bild zurücksetzen",
     "redo": "Wiederholen",
     "settings": "Einstellungen",
-    "about": "Über"
+    "about": "Über",
+    "close": "Bild schließen"
   },
   "directoryPreview": {
     "open": "Ordner durchsuchen",
@@ -285,7 +286,9 @@
     "resetTitle": "Änderungen zurücksetzen",
     "resetMessage": "Dadurch werden alle Anpassungsschieber, der Zuschneidebereich und die Tonkurven auf ihre Standardwerte zurückgesetzt.",
     "discardTitle": "Änderungen verwerfen?",
-    "discardMessage": "Das Öffnen eines neuen Bildes verwirft alle nicht gespeicherten Anpassungen. Fortfahren?"
+    "discardMessage": "Das Öffnen eines neuen Bildes verwirft alle nicht gespeicherten Anpassungen. Fortfahren?",
+    "closeTitle": "Bild schließen?",
+    "closeMessage": "Beim Schließen dieses Bildes werden alle nicht gespeicherten Anpassungen verworfen. Fortfahren?"
   },
   "dropzone": {
     "title": "Ziehe ein Foto hierher oder klicke zum Öffnen",
@@ -294,6 +297,7 @@
   "about": {
     "tagline": "Professionelle RAW-Fotobearbeitung in Ihrem Browser",
     "sourceCode": "Quellcode",
+    "email": "E-Mail",
     "website": "Webseite",
     "builtWith": "Erstellt mit React, Mantine und Vite",
     "copyright": "CosmicLights. Alle Rechte vorbehalten."

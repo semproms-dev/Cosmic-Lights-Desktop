@@ -81,7 +81,7 @@ export interface ModelPrompt {
 export type SegmentationRequest =
   | { op: 'segment'; id: number; bitmap: ImageBitmap }
   | { op: 'embed'; id: number; imageId: number; bitmap: ImageBitmap }
-  | { op: 'decode'; id: number; imageId: number; prompt: ModelPrompt }
+  | { op: 'decode'; id: number; imageId: number; prompt: ModelPrompt; key?: string }
 
 /** A completed segmentation: the alpha map, ready for `uploadMaskAlpha`. */
 export interface SegmentationSuccess extends MaskAlpha {

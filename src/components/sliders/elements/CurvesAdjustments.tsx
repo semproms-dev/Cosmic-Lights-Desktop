@@ -171,7 +171,33 @@ export function CurvesAdjustments() {
         onDoubleClick={onDoubleClick}
         style={{ touchAction: 'none', cursor: disabled ? 'default' : 'crosshair', opacity: disabled ? 0.5 : 1 }}
       >
-        <line x1={0} y1={SIZE} x2={SIZE} y2={0} stroke="var(--mantine-color-default-border)" strokeWidth={1} />
+        {[64, 128, 192].map((v) => (
+          <g key={v}>
+            <line
+              x1={v}
+              y1={0}
+              x2={v}
+              y2={SIZE}
+              stroke="rgba(128, 128, 128, 0.4)"
+              strokeWidth={1}
+            />
+            <line
+              x1={0}
+              y1={v}
+              x2={SIZE}
+              y2={v}
+              stroke="rgba(128, 128, 128, 0.4)"
+              strokeWidth={1}
+            />
+          </g>
+        ))}
+        <line
+          className="tone-curve-identity"
+          x1={0}
+          y1={SIZE}
+          x2={SIZE}
+          y2={0}
+        />
         <path d={curvePath(points)} fill="none" stroke={stroke} strokeWidth={2} />
         {points.map((p, i) => (
           <circle

@@ -63,7 +63,8 @@
     "undoAll": "Reset picture",
     "redo": "Redo",
     "settings": "Settings",
-    "about": "About"
+    "about": "About",
+    "close": "Close image"
   },
   "directoryPreview": {
     "open": "Browse a folder",
@@ -302,7 +303,9 @@
     "resetTitle": "Reset changes",
     "resetMessage": "This will reset all adjustment sliders, the crop area and tone curves to their default values.",
     "discardTitle": "Discard changes?",
-    "discardMessage": "Opening a new picture will discard all unsaved adjustments. Continue?"
+    "discardMessage": "Opening a new picture will discard all unsaved adjustments. Continue?",
+    "closeTitle": "Close image?",
+    "closeMessage": "Closing this image will discard all unsaved adjustments. Continue?"
   },
   "dropzone": {
     "title": "Drag a photo here or click to open",
@@ -311,6 +314,7 @@
   "about": {
     "tagline": "Professional RAW photo processing in your browser",
     "sourceCode": "Source Code",
+    "email": "Email",
     "website": "Website",
     "builtWith": "Built with React, Mantine, and Vite",
     "copyright": "CosmicLights. All rights reserved."

@@ -63,7 +63,8 @@
     "undoAll": "Reiniciar imagen",
     "redo": "Rehacer",
     "settings": "Ajustes",
-    "about": "Acerca de"
+    "about": "Acerca de",
+    "close": "Cerrar imagen"
   },
   "directoryPreview": {
     "open": "Explorar una carpeta",
@@ -301,15 +302,18 @@
     "resetTitle": "Restablecer cambios",
     "resetMessage": "Esto restablecerá todos los controles de ajuste, el área de recorte y las curvas de tono a sus valores predeterminados.",
     "discardTitle": "¿Descartar cambios?",
-    "discardMessage": "Abrir una nueva imagen descartará todos los ajustes no guardados. ¿Continuar?"
+    "discardMessage": "Abrir una nueva imagen descartará todos los ajustes no guardados. ¿Continuar?",
+    "closeTitle": "¿Cerrar imagen?",
+    "closeMessage": "Al cerrar esta imagen se descartarán todos los ajustes no guardados. ¿Continuar?"
   },
   "dropzone": {
     "title": "Arrastra una foto aquí o haz clic para abrir",
     "hint": "Compatibles: ARW, CR2, CR3, NEF, DNG, RAF, ORF, RW2, JPG"
   },
   "about": {
-    "tagline": "Procesamiento profesional de fotos RAW en tu navegador",
+    "tagline": "Procesamiento profesional de fotos RAW",
     "sourceCode": "Código fuente",
+    "email": "Correo",
     "website": "Sitio web",
     "builtWith": "Hecho con React, Mantine y Vite",
     "copyright": "CosmicLights. Todos los derechos reservados."

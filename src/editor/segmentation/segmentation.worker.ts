@@ -1,0 +1,366 @@
+/// <reference lib="webworker" />
+import {
+  AutoProcessor,
+  env,
+  pipeline,
+  RawImage,
+  SamModel,
+  type ProgressInfo,
+  type Tensor,
+} from '@huggingface/transformers'
+import ortWasmMjsUrl from './ort/ort-wasm-simd-threaded.asyncify.mjs?url'
+import ortWasmBinaryUrl from './ort/ort-wasm-simd-threaded.asyncify.wasm?url'
+import { logger } from '../../logger'
+import { chooseMaskIndex, extractAlphaChannel, fitWithin, maskPixelCounts, maskToAlpha } from './alpha'
+import { buildPromptArrays } from './prompt'
+import type { SamPromptArrays } from './prompt'
+import type {
+  EmbedResponse,
+  ModelLoadProgress,
+  SegmentationRequest,
+  SegmentationResponse,
+} from './types'
+
+declare const self: DedicatedWorkerGlobalScope
+
+const log = logger.forContext('segmentation.worker')
+
+const MODEL_ID = 'onnx-community/ormbg-ONNX'
+const SAM_MODEL_ID = 'Xenova/slimsam-77-uniform'
+
+const WASM_PATHS = {
+  mjs: ortWasmMjsUrl,
+  wasm: ortWasmBinaryUrl,
+}
+
+env.allowLocalModels = true
+env.allowRemoteModels = false
+env.useBrowserCache = false
+env.useWasmCache = false
+env.localModelPath = '/models/'
+const onnx = env.backends.onnx as unknown as { wasm?: { wasmPaths?: typeof WASM_PATHS; numThreads?: number } } | undefined
+if (onnx?.wasm !== undefined) {
+  onnx.wasm.wasmPaths = WASM_PATHS
+  onnx.wasm.numThreads = 1
+}
+
+type BackgroundRemover = Awaited<ReturnType<typeof pipeline<'background-removal'>>>
+
+let removerPromise: Promise<BackgroundRemover> | null = null
+
+function postProgress(message: ModelLoadProgress): void {
+  self.postMessage(message)
+}
+
+function onLoadProgress(info: ProgressInfo): void {
+  if (info.status === 'progress_total') {
+    postProgress({
+      kind: 'model-progress',
+      phase: 'downloading',
+      progress: info.progress,
+      loaded: info.loaded,
+      total: info.total,
+    })
+  } else if (info.status === 'ready') {
+    postProgress({ kind: 'model-progress', phase: 'ready' })
+  }
+}
+
+async function loadPipeline(): Promise<BackgroundRemover> {
+  try {
+    log.info(`Loading ${MODEL_ID} (bundled q8, wasm)`)
+    const started = performance.now()
+    const remover = await pipeline('background-removal', MODEL_ID, {
+      device: 'wasm',
+      dtype: 'q8',
+      progress_callback: onLoadProgress,
+    })
+    log.info(`${MODEL_ID} ready in ${Math.round(performance.now() - started)}ms`)
+    return remover
+  } catch (error) {
+    log.error(`Could not load ${MODEL_ID}`, error)
+    postProgress({ kind: 'model-progress', phase: 'ready' })
+    throw error
+  }
+}
+
+async function ensurePipeline(): Promise<BackgroundRemover> {
+  if (removerPromise === null) {
+    const attempt = loadPipeline()
+    removerPromise = attempt
+    attempt.catch(() => {
+      if (removerPromise === attempt) removerPromise = null
+    })
+  }
+  return await removerPromise
+}
+
+async function handleSegment(
+  request: Extract<SegmentationRequest, { op: 'segment' }>,
+): Promise<SegmentationResponse> {
+  const { id, bitmap } = request
+  try {
+    const remover = await ensurePipeline()
+    const { width, height } = fitWithin(bitmap.width, bitmap.height)
+    const canvas = new OffscreenCanvas(width, height)
+    const context = canvas.getContext('2d')
+    if (context === null) {
+      throw new Error('Could not get a 2D context from the OffscreenCanvas')
+    }
+    context.drawImage(bitmap, 0, 0, width, height)
+    const output = await remover(RawImage.fromCanvas(canvas))
+    const image = Array.isArray(output) ? output[0] : output
+    return { kind: 'result', id, ok: true, ...extractAlphaChannel(image) }
+  } catch (error) {
+    log.error(`Segmentation request ${id} failed`, error)
+    return {
+      kind: 'result',
+      id,
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  } finally {
+    bitmap.close()
+  }
+}
+
+interface SamInputs {
+  pixel_values: Tensor
+  original_sizes: [number, number][]
+  reshaped_input_sizes: [number, number][]
+  input_points?: Tensor
+  input_labels?: Tensor
+  input_boxes?: Tensor
+}
+
+interface SamEmbeddings {
+  image_embeddings: Tensor
+  image_positional_embeddings: Tensor
+}
+
+interface SamOutputs {
+  pred_masks: Tensor
+  iou_scores: Tensor
+}
+
+interface SamProcessorLike {
+  (image: RawImage, options?: SamPromptArrays): Promise<SamInputs>
+  post_process_masks(
+    masks: Tensor,
+    originalSizes: [number, number][],
+    reshapedInputSizes: [number, number][],
+  ): Promise<Tensor[]>
+}
+
+interface SamModelLike {
+  (
+    inputs: SamEmbeddings & {
+      input_points?: Tensor
+      input_labels?: Tensor
+      input_boxes?: Tensor
+    },
+  ): Promise<SamOutputs>
+  get_image_embeddings(inputs: { pixel_values: Tensor }): Promise<SamEmbeddings>
+}
+
+interface SamBundle {
+  model: SamModelLike
+  processor: SamProcessorLike
+}
+
+interface EmbeddedImage {
+  imageId: number
+  embeddings: SamEmbeddings
+  rawImage: RawImage
+  width: number
+  height: number
+}
+
+let samPromise: Promise<SamBundle> | null = null
+let embedded: EmbeddedImage | null = null
+/**
+ * Newest decode id per coalescing key (one key per mask). A prompt that has
+ * been superseded before its turn in the queue is answered immediately instead
+ * of running the decoder: while the user is still refining, only the final
+ * prompt matters.
+ */
+const latestDecodeByKey = new Map<string, number>()
+
+async function loadSam(): Promise<SamBundle> {
+  try {
+    log.info(`Loading ${SAM_MODEL_ID} (bundled q8, wasm)`)
+    const started = performance.now()
+    const [model, processor] = await Promise.all([
+      SamModel.from_pretrained(SAM_MODEL_ID, {
+        device: 'wasm',
+        dtype: 'q8',
+        progress_callback: onLoadProgress,
+      }) as unknown as Promise<SamModelLike>,
+      AutoProcessor.from_pretrained(SAM_MODEL_ID, {
+        progress_callback: onLoadProgress,
+      }) as unknown as Promise<SamProcessorLike>,
+    ])
+    log.info(`${SAM_MODEL_ID} ready in ${Math.round(performance.now() - started)}ms`)
+    return { model, processor }
+  } catch (error) {
+    log.error(`Could not load ${SAM_MODEL_ID}`, error)
+    postProgress({ kind: 'model-progress', phase: 'ready' })
+    throw error
+  }
+}
+
+async function ensureSam(): Promise<SamBundle> {
+  if (samPromise === null) {
+    const attempt = loadSam()
+    samPromise = attempt
+    attempt.catch(() => {
+      if (samPromise === attempt) samPromise = null
+    })
+  }
+  return await samPromise
+}
+
+async function handleEmbed(
+  request: Extract<SegmentationRequest, { op: 'embed' }>,
+): Promise<EmbedResponse> {
+  const { id, imageId, bitmap } = request
+  // A new image invalidates every prompt aimed at the previous embedding.
+  latestDecodeByKey.clear()
+  try {
+    const { model, processor } = await ensureSam()
+    const { width, height } = fitWithin(bitmap.width, bitmap.height)
+    const canvas = new OffscreenCanvas(width, height)
+    const context = canvas.getContext('2d')
+    if (context === null) {
+      throw new Error('Could not get a 2D context from the OffscreenCanvas')
+    }
+    context.drawImage(bitmap, 0, 0, width, height)
+    const rawImage = RawImage.fromCanvas(canvas)
+    const inputs = await processor(rawImage)
+    const embeddings = await model.get_image_embeddings({ pixel_values: inputs.pixel_values })
+    embedded = { imageId, embeddings, rawImage, width, height }
+    return { kind: 'embedded', id, imageId, ok: true }
+  } catch (error) {
+    log.error(`Embed request ${id} failed`, error)
+    return {
+      kind: 'embedded',
+      id,
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  } finally {
+    bitmap.close()
+  }
+}
+
+async function handleDecode(
+  request: Extract<SegmentationRequest, { op: 'decode' }>,
+): Promise<SegmentationResponse> {
+  const { id, imageId, prompt } = request
+  try {
+    if (embedded === null || embedded.imageId !== imageId) {
+      throw new Error('No cached embedding for this image; re-embed required')
+    }
+    if (prompt.points.length === 0 && prompt.box === null) {
+      throw new Error('Empty prompt: at least one point or a box is required')
+    }
+    const { model, processor } = await ensureSam()
+    const { rawImage, width, height, embeddings } = embedded
+    const options = buildPromptArrays(prompt, width, height)
+    const inputs = await processor(rawImage, options)
+    const outputs = await model({
+      ...embeddings,
+      input_points: inputs.input_points,
+      input_labels: inputs.input_labels,
+      input_boxes: inputs.input_boxes,
+    })
+    const masks = await processor.post_process_masks(
+      outputs.pred_masks,
+      inputs.original_sizes,
+      inputs.reshaped_input_sizes,
+    )
+    const maskTensor = masks[0]
+    const candidates = maskTensor.dims[1]
+    const maskHeight = maskTensor.dims[2]
+    const maskWidth = maskTensor.dims[3]
+    const scores = outputs.iou_scores.data as unknown as Float32Array
+    const data = maskTensor.data as unknown as Uint8Array
+    const pixels = maskPixelCounts(data, candidates, maskWidth * maskHeight)
+    const ambiguous = prompt.points.length <= 1 && prompt.box === null
+    const index = chooseMaskIndex(scores, pixels, ambiguous, prompt.granularity)
+    const alpha = maskToAlpha(data, index, maskWidth, maskHeight)
+    return { kind: 'result', id, ok: true, ...alpha }
+  } catch (error) {
+    log.error(`Decode request ${id} failed`, error)
+    return {
+      kind: 'result',
+      id,
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
+}
+
+const SUPERSEDED_ERROR = 'Superseded by a newer prompt'
+
+function runRequest(
+  request: SegmentationRequest,
+): Promise<SegmentationResponse | EmbedResponse> {
+  if (
+    request.op === 'decode' &&
+    request.key !== undefined &&
+    latestDecodeByKey.get(request.key) !== request.id
+  ) {
+    return Promise.resolve({
+      kind: 'result',
+      id: request.id,
+      ok: false,
+      error: SUPERSEDED_ERROR,
+    })
+  }
+  return request.op === 'segment'
+    ? handleSegment(request)
+    : request.op === 'embed'
+      ? handleEmbed(request)
+      : handleDecode(request)
+}
+
+function postResponse(response: SegmentationResponse | EmbedResponse): void {
+  if (response.kind === 'result' && response.ok) {
+    self.postMessage(response, [response.data.buffer])
+  } else {
+    self.postMessage(response)
+  }
+}
+
+function postUnexpectedFailure(request: SegmentationRequest, error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error)
+  log.error(`Request ${request.id} failed`, error)
+  if (request.op === 'embed') {
+    self.postMessage({ kind: 'embedded', id: request.id, ok: false, error: message })
+  } else {
+    self.postMessage({ kind: 'result', id: request.id, ok: false, error: message })
+  }
+}
+
+/**
+ * One job at a time. ORT's wasm heap never shrinks, so letting several decodes
+ * overlap multiplies both the transient buffers and the peak under the same
+ * 4 GiB memory — the difference between a few hundred MB and WebKit's own
+ * out-of-memory killer.
+ */
+let queue: Promise<void> = Promise.resolve()
+
+self.onmessage = (event: MessageEvent<SegmentationRequest>): void => {
+  const request = event.data
+  if (request.op === 'decode' && request.key !== undefined) {
+    latestDecodeByKey.set(request.key, request.id)
+  }
+  queue = queue.then(async () => {
+    try {
+      postResponse(await runRequest(request))
+    } catch (error) {
+      postUnexpectedFailure(request, error)
+    }
+  })
+}

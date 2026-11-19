@@ -234,6 +234,7 @@ export interface EditorState {
   resetGeometry: () => void
   cropOverlay: CropOverlayType | null
   setCropOverlay: (overlay: CropOverlayType | null) => void
+  clearImage: () => void
 }
 
 export const EditorContext = createContext<EditorState | null>(null)

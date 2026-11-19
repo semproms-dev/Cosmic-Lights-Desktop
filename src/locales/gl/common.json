@@ -63,7 +63,8 @@
     "undoAll": "Restablecer a imaxe",
     "redo": "Refacer",
     "settings": "Axustes",
-    "about": "Acerca de"
+    "about": "Acerca de",
+    "close": "Pechar a imaxe"
   },
   "directoryPreview": {
     "open": "Explorar un cartafol",
@@ -301,7 +302,9 @@
     "resetTitle": "Restablecer os cambios",
     "resetMessage": "Isto restablecerá todos os controles deslizantes de axuste, a área de recorte e as curvas de ton aos seus valores predeterminados.",
     "discardTitle": "Queres descartar os cambios?",
-    "discardMessage": "Abrir unha imaxe nova descartará todos os axustes sen gardar. Continuar?"
+    "discardMessage": "Abrir unha imaxe nova descartará todos os axustes sen gardar. Continuar?",
+    "closeTitle": "Pechar a imaxe?",
+    "closeMessage": "Ao pechar esta imaxe descartaranse todos os axustes sen gardar. Continuar?"
   },
   "dropzone": {
     "title": "Arrastra unha foto aquí ou fai clic para abrir",
@@ -310,6 +313,7 @@
   "about": {
     "tagline": "Procesamento profesional de fotos RAW no teu navegador",
     "sourceCode": "Código fonte",
+    "email": "Correo",
     "website": "Sitio web",
     "builtWith": "Construído con React, Mantine e Vite",
     "copyright": "CosmicLights. Todos os dereitos reservados."

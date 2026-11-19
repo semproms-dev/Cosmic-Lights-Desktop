@@ -246,7 +246,21 @@ export function editorReducer(
     case 'SET_IMAGE_STATUS':
       return { ...state, imageStatus: action.status }
     case 'CLEAR_IMAGE':
-      return { ...state, image: null }
+      return {
+        ...state,
+        image: null,
+        imageStatus: 'idle',
+        imageDirty: false,
+        cropRegion: null,
+        cropRatio: 'Original',
+        cropOrientation: DEFAULT_CROP_ORIENTATION,
+        adjustments: buildInitialAdjustments(),
+        curves: buildDefaultCurves(),
+        masks: [],
+        activeMaskId: null,
+        orientation: IDENTITY_ORIENTATION,
+        geometry: IDENTITY_GEOMETRY,
+      }
     case 'RESET_ADJUSTEMENTS':
       return { ...state, adjustments: buildInitialAdjustments(), imageDirty: false }
     // Reemplazo, no acumulación: sembrar desde los valores por defecto es lo que

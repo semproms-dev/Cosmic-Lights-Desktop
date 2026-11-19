@@ -60,7 +60,8 @@
     "undoAll": "Restableix la imatge",
     "redo": "Refés",
     "settings": "Configuració",
-    "about": "Quant a"
+    "about": "Quant a",
+    "close": "Tanca la imatge"
   },
   "directoryPreview": {
     "open": "Explora una carpeta",
@@ -285,7 +286,9 @@
     "resetTitle": "Restableix els canvis",
     "resetMessage": "Això restablirà tots els controls lliscants d'ajust, l'àrea de retall i les corbes de to als seus valors per defecte.",
     "discardTitle": "Vols descartar els canvis?",
-    "discardMessage": "Obrir una imatge nova descartarà tots els ajustos sense desar. Continues?"
+    "discardMessage": "Obrir una imatge nova descartarà tots els ajustos sense desar. Continues?",
+    "closeTitle": "Tancar la imatge?",
+    "closeMessage": "En tancar aquesta imatge es descartaran tots els ajustos sense desar. Continues?"
   },
   "dropzone": {
     "title": "Arrossega una foto aquí o fes clic per obrir",
@@ -294,6 +297,7 @@
   "about": {
     "tagline": "Processament professional de fotos RAW al teu navegador",
     "sourceCode": "Codi font",
+    "email": "Correu",
     "website": "Lloc web",
     "builtWith": "Creat amb React, Mantine i Vite",
     "copyright": "CosmicLights. Tots els drets reservats."
