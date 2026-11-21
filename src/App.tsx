@@ -115,7 +115,7 @@ function AppWindow() {
           <div className="editor-layout">
             <div
               className="editor-stage"
-              aria-label="Área del editor"
+              aria-label={t('app.editorArea')}
               style={{ order: preferences.panelPosition === 'left' ? 1 : 0 }}
             >
               <LoadingOverlay visible={imageStatus === 'loading'} />
@@ -135,7 +135,7 @@ function AppWindow() {
             {ActivePanel && (
               <aside
                 className="adjustments-panel-shell"
-                aria-label={`${activeTool} panel`}
+                aria-label={t('app.toolPanel', { tool: t(`nav.${activeTool}`) })}
                 style={{ order: preferences.panelPosition === 'left' ? 0 : 1 }}
               >
                 <ActivePanel />
@@ -151,7 +151,7 @@ function AppWindow() {
           <Modal
             opened={settingsOpened}
             onClose={closeSettings}
-            title="Ajustes"
+            title={t('topNav.settings')}
             centered
             size={620}
             radius="md"
@@ -171,7 +171,7 @@ function AppWindow() {
           <Modal
             opened={infoOpen}
             onClose={() => setInfoOpen(false)}
-            title={'title'}
+            title={t('info.title')}
             centered
             size={'lg'}
           >

@@ -48,7 +48,9 @@
     "crop": "Crop",
     "shortcuts": "Shortcuts",
     "presets": "Presets",
-    "export": "Export"
+    "export": "Export",
+    "editingTools": "Editing tools",
+    "mainToolbar": "Main toolbar"
   },
   "topNav": {
     "file": "File",
@@ -181,7 +183,10 @@
     "includeCamera": "Include camera metadata",
     "quality": "Quality",
     "exportImage": "Export image",
-    "jpegImage": "JPEG image"
+    "jpegImage": "JPEG image",
+    "imageType": "{{format}} image",
+    "downloadsFolder": "Downloads folder",
+    "downloadsMessage": "Your browser does not support picking a save location. The image will be saved to your default downloads folder."
   },
   "info": {
     "title": "Info",
@@ -198,7 +203,16 @@
   },
   "shortcuts": {
     "title": "Shortcuts",
-    "soon": " (soon)"
+    "soon": " (soon)",
+    "showShortcuts": "Show shortcuts",
+    "brushSmaller": "Smaller brush",
+    "brushLarger": "Larger brush",
+    "category": {
+      "file": "File",
+      "edit": "Edit",
+      "view": "View",
+      "masks": "Masks"
+    }
   },
   "crop": {
     "title": "Crop",
@@ -268,7 +282,9 @@
     "contextDuplicateInvert": "Duplicate and invert mask",
     "contextDuplicate": "Duplicate mask",
     "contextRemoveMask": "Remove mask",
-    "copySuffix": "(copy)"
+    "copySuffix": "(copy)",
+    "sky": "Sky",
+    "deleteMask": "Delete {{name}}"
   },
   "presets": {
     "title": "Presets",
@@ -321,5 +337,30 @@
   },
   "common": {
     "reset": "Reset"
+  },
+  "app": {
+    "editorArea": "Editor area",
+    "toolPanel": "{{tool}} panel"
+  },
+  "adjustments": {
+    "valueLabel": "{{label}}: value",
+    "auto": "Auto",
+    "autoUnavailable": "Available once the image editor is connected"
+  },
+  "folderNav": {
+    "home": "Home",
+    "homeDesc": "Back to the library",
+    "recent": "Recent folders",
+    "recentDesc": "View recently opened locations",
+    "images": "Pictures",
+    "imagesDesc": "Go to the picture collection",
+    "chooseFolder": "Open folder…",
+    "chooseFolderDesc": "Choose a folder from your computer",
+    "navigation": "Folder navigation",
+    "library": "Library",
+    "searchLocation": "Search or open a location",
+    "nothingFound": "No locations found",
+    "searchPlaceholder": "Search folders and locations…",
+    "search": "Search folders and locations"
   }
 }

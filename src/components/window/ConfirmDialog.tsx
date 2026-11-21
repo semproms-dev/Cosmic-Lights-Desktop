@@ -1,4 +1,5 @@
 import { Button, Group, Modal, Text, type ModalProps } from '@mantine/core'
+import { useTranslation } from 'react-i18next'
 
 export interface ConfirmDialogProps extends Pick<ModalProps, 'centered' | 'size'> {
   opened: boolean
@@ -18,22 +19,26 @@ export function ConfirmDialog({
   onConfirm,
   title,
   message,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   confirmColor,
   loading = false,
   centered = true,
   size = 'sm',
 }: ConfirmDialogProps) {
+  const { t } = useTranslation(['common'])
+  const confirmText = confirmLabel ?? t('confirm.confirm')
+  const cancelText = cancelLabel ?? t('confirm.cancel')
+
   return (
     <Modal opened={opened} onClose={onClose} title={title} centered={centered} size={size}>
       <Text>{message}</Text>
       <Group mt="xl" justify="flex-end">
         <Button variant="default" onClick={onClose} disabled={loading}>
-          {cancelLabel}
+          {cancelText}
         </Button>
         <Button color={confirmColor} onClick={onConfirm} loading={loading}>
-          {confirmLabel}
+          {confirmText}
         </Button>
       </Group>
     </Modal>

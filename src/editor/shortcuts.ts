@@ -33,8 +33,8 @@ export interface ShortcutDef {
   id: ShortcutActionId
   /** Combo in Mantine `useHotkeys` syntax, e.g. `'mod+O'`, `'shift+mod+Z'`, `'?'`. */
   combo: string
-  /** Short label for the reference panel. */
-  label: string
+  /** i18n key for the short label shown in the reference panel. */
+  labelKey: string
   category: ShortcutCategory
   icon: ShortcutIcon
   /** When `false`, shown as "soon" in the reference and its handler is a no-op. */
@@ -47,13 +47,13 @@ export interface ShortcutDef {
  * entry updates both — they can never drift apart.
  */
 export const SHORTCUTS: ShortcutDef[] = [
-  { id: 'openImage', combo: 'mod+O', label: 'Open image', category: 'File', icon: IconFolderOpen },
-  { id: 'resetAll', combo: 'mod+shift+R', label: 'Reset changes', category: 'Edit', icon: IconZoomReset },
-  { id: 'undo', combo: 'mod+Z', label: 'Undo', category: 'Edit', icon: IconArrowBackUp, enabled: true },
-  { id: 'redo', combo: 'mod+shift+Z', label: 'Redo', category: 'Edit', icon: IconArrowForwardUp, enabled: true },
-  { id: 'showShortcuts', combo: '?', label: 'Show shortcuts', category: 'View', icon: IconKeyboard },
-  { id: 'brushSmaller', combo: '[', label: 'Smaller brush', category: 'Masks', icon: IconBrush, enabled: true },
-  { id: 'brushLarger', combo: ']', label: 'Larger brush', category: 'Masks', icon: IconBrush, enabled: true },
+  { id: 'openImage', combo: 'mod+O', labelKey: 'topNav.openFile', category: 'File', icon: IconFolderOpen },
+  { id: 'resetAll', combo: 'mod+shift+R', labelKey: 'confirm.resetTitle', category: 'Edit', icon: IconZoomReset },
+  { id: 'undo', combo: 'mod+Z', labelKey: 'topNav.undo', category: 'Edit', icon: IconArrowBackUp, enabled: true },
+  { id: 'redo', combo: 'mod+shift+Z', labelKey: 'topNav.redo', category: 'Edit', icon: IconArrowForwardUp, enabled: true },
+  { id: 'showShortcuts', combo: '?', labelKey: 'shortcuts.showShortcuts', category: 'View', icon: IconKeyboard },
+  { id: 'brushSmaller', combo: '[', labelKey: 'shortcuts.brushSmaller', category: 'Masks', icon: IconBrush, enabled: true },
+  { id: 'brushLarger', combo: ']', labelKey: 'shortcuts.brushLarger', category: 'Masks', icon: IconBrush, enabled: true },
 ]
 
 // `mod` is Cmd on macOS and Ctrl elsewhere; resolve which for display only.

@@ -25,20 +25,20 @@ interface SliderSpec {
 }
 
 const BASIC: SliderSpec[] = [
-  { key: 'exposure', label: 'Exposición', min: -1, max: 1, step: 0.05 },
-  { key: 'contrast', label: 'Contraste', min: -100, max: 100 },
-  { key: 'highlights', label: 'Altas luces', min: -100, max: 100 },
-  { key: 'shadows', label: 'Sombras', min: -100, max: 100 },
-  { key: 'whites', label: 'Blancos', min: -100, max: 100 },
-  { key: 'blacks', label: 'Negros', min: -100, max: 100 },
+  { key: 'exposure', label: 'lateralNavBar.exposure', min: -1, max: 1, step: 0.05 },
+  { key: 'contrast', label: 'lateralNavBar.contrast', min: -100, max: 100 },
+  { key: 'highlights', label: 'lateralNavBar.highlights', min: -100, max: 100 },
+  { key: 'shadows', label: 'lateralNavBar.shadows', min: -100, max: 100 },
+  { key: 'whites', label: 'lateralNavBar.whites', min: -100, max: 100 },
+  { key: 'blacks', label: 'lateralNavBar.blacks', min: -100, max: 100 },
 ]
 
 // Noise reduction only. The local-contrast rows (clarity, dehaze, texture) are
 // store-backed now — see `DetailsAdjustments` — and are rendered from there.
 const NOISE: SliderSpec[] = [
-  { key: 'colorNoise', label: 'Color', min: 0, max: 100 },
-  { key: 'luminanceNoise', label: 'Luminancia', min: 0, max: 100 },
-  { key: 'luminanceDetail', label: 'Detalle', min: 0, max: 100 },
+  { key: 'colorNoise', label: 'lateralNavBar.colorNoise', min: 0, max: 100 },
+  { key: 'luminanceNoise', label: 'lateralNavBar.luminanceNoise', min: 0, max: 100 },
+  { key: 'luminanceDetail', label: 'lateralNavBar.luminanceDetail', min: 0, max: 100 },
 ]
 
 const ALL_SLIDERS = [...BASIC, ...NOISE]
@@ -61,9 +61,9 @@ export function AdjustmentsPanel() {
     return (
       <Stack key={spec.key} gap={4}>
         <Group justify="space-between" gap="xs" wrap="nowrap">
-          <Text size="sm" c="dimmed">{spec.label}</Text>
+          <Text size="sm" c="dimmed">{t(spec.label)}</Text>
           <NumberInput
-            aria-label={`${spec.label}: valor`}
+            aria-label={t('adjustments.valueLabel', { label: t(spec.label) })}
             size="xs"
             variant="unstyled"
             w={58}
@@ -78,7 +78,7 @@ export function AdjustmentsPanel() {
           />
         </Group>
         <Slider
-          aria-label={spec.label}
+          aria-label={t(spec.label)}
           value={value}
           min={spec.min}
           max={spec.max}
@@ -93,23 +93,30 @@ export function AdjustmentsPanel() {
   return (
     <Accordion multiple defaultValue={['basic']} className="adjustments-accordion">
       <Accordion.Item  value='basic'>
-        <Accordion.Control><Text fw={700}>Básico</Text></Accordion.Control>
+        <Accordion.Control><Text fw={700}>{t('groups.basic')}</Text></Accordion.Control>
         <Accordion.Panel><BasicAdjustments /></Accordion.Panel>
       </Accordion.Item>
       <Accordion.Item value="color">
-        <Accordion.Control><Text fw={700}>Color</Text></Accordion.Control>
+        <Accordion.Control><Text fw={700}>{t('groups.color')}</Text></Accordion.Control>
         <Accordion.Panel><ColorAdjustments /></Accordion.Panel>
       </Accordion.Item>
 
       <Accordion.Item value="details">
-        <Accordion.Control><Text fw={700}>Detalle</Text></Accordion.Control>
+        <Accordion.Control><Text fw={700}>{t('groups.details')}</Text></Accordion.Control>
         <Accordion.Panel>
           <Stack gap="md">
             <DetailsAdjustments />
             <Stack gap="xs">
               <Group justify="space-between">
-                <Text fw={500} size="sm">Reducción de ruido</Text>
-                <Button size="compact-xs" variant="subtle" disabled title="Disponible al conectar el editor de imagen">Auto</Button>
+                <Text fw={500} size="sm">{t('groups.noise')}</Text>
+                <Button
+                  size="compact-xs"
+                  variant="subtle"
+                  disabled
+                  title={t('adjustments.autoUnavailable')}
+                >
+                  {t('adjustments.auto')}
+                </Button>
               </Group>
               {NOISE.map((spec) => slider(spec))}
             </Stack>

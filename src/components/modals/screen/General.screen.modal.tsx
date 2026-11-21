@@ -1,4 +1,5 @@
 import { Box, Group, NumberInput, Radio, Select, Stack, Switch, Text } from '@mantine/core'
+import { useTranslation } from 'react-i18next'
 import { usePreferences } from '../../../preferences/PreferencesProvider'
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from '../../../preferences/preferences'
 import type { Appearance, NavBarPosition, PanelPosition, ThemePresetId } from '../../../preferences/preferences'
@@ -15,6 +16,7 @@ export function General() {
     setMenuPosition,
     setNavBarPosition,
   } = usePreferences()
+  const { t } = useTranslation(['common'])
 
   return (
     <Stack gap="md" w={260}>
@@ -22,12 +24,12 @@ export function General() {
         value={preferences.panelPosition}
         onChange={value => value && setPanelPosition(value as PanelPosition)}
         name="panelPosition"
-        label="Posición del panel"
+        label={t('settings.panelPosition')}
         mt="xs"
       >
         <Group mt="xs">
-          <Radio value="left" label="Izquierda" />
-          <Radio value="right" label="Derecha" />
+          <Radio value="left" label={t('settings.left')} />
+          <Radio value="right" label={t('settings.right')} />
         </Group>
       </Radio.Group>
 
@@ -35,12 +37,12 @@ export function General() {
         value={preferences.menuPosition}
         onChange={value => value && setMenuPosition(value as PanelPosition)}
         name="menuPosition"
-        label="Posición de los menús"
+        label={t('settings.menuPosition')}
         mt="xs"
       >
         <Group mt="xs">
-          <Radio value="left" label="Izquierda" />
-          <Radio value="right" label="Derecha" />
+          <Radio value="left" label={t('settings.left')} />
+          <Radio value="right" label={t('settings.right')} />
         </Group>
       </Radio.Group>
 
@@ -48,12 +50,12 @@ export function General() {
         value={preferences.navBarPosition}
         onChange={value => value && setNavBarPosition(value as NavBarPosition)}
         name="navBarPosition"
-        label="Posición de la barra de herramientas"
+        label={t('settings.navBarPosition')}
         mt="xs"
       >
         <Group mt="xs">
-          <Radio value="top" label="Arriba" />
-          <Radio value="bottom" label="Abajo" />
+          <Radio value="top" label={t('settings.top')} />
+          <Radio value="bottom" label={t('settings.bottom')} />
         </Group>
       </Radio.Group>
 
@@ -61,18 +63,18 @@ export function General() {
         value={preferences.appearance}
         onChange={value => value && setAppearance(value as Appearance)}
         name="appearance"
-        label="Apariencia"
+        label={t('settings.appearance')}
         mt="xs"
       >
         <Group mt="xs" wrap="wrap">
-          <Radio value="light" label="Claro" />
-          <Radio value="dark" label="Oscuro" />
-          <Radio value="auto" label="Automático" />
+          <Radio value="light" label={t('settings.appearanceLight')} />
+          <Radio value="dark" label={t('settings.appearanceDark')} />
+          <Radio value="auto" label={t('settings.appearanceAuto')} />
         </Group>
       </Radio.Group>
 
       <Select
-        data={THEME_PRESETS.map(({ id, label }) => ({ value: id, label }))}
+        data={THEME_PRESETS.map(({ id, labelKey }) => ({ value: id, label: t(labelKey) }))}
         renderOption={({ option }) => {
           const preset = THEME_PRESETS.find(theme => theme.id === option.value)
           return (
@@ -92,18 +94,18 @@ export function General() {
         }}
         value={preferences.theme}
         onChange={value => value && setTheme(value as ThemePresetId)}
-        label="Tema"
+        label={t('settings.theme')}
         mt="xs"
       />
 
       <Switch
-        label="Activar ayudas"
+        label={t('settings.helpers')}
         checked={preferences.helper}
         onChange={event => setHelpers(event.currentTarget.checked)}
       />
 
       <NumberInput
-        label="Fuente"
+        label={t('settings.font')}
         value={preferences.fontSize}
         onChange={value => typeof value === 'number' && setFontSize(value)}
         min={MIN_FONT_SIZE}

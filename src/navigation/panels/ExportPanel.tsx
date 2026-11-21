@@ -16,6 +16,7 @@ import {
 } from '../../editor/export';
 import { buildExifDict, insertExif } from '../../editor/exif';
 import { randomId, useListState } from '@mantine/hooks';
+import { useTranslation } from 'react-i18next';
 
 const availableFormats = Object.values(FORMAT_CAPS).filter(
   (f) => f.encoder === 'native' && f.isAvailable === true
@@ -23,15 +24,15 @@ const availableFormats = Object.values(FORMAT_CAPS).filter(
 
 interface exportMetadata {
   id: 'all' | 'gps';
-  label: string;
+  labelKey: string;
   checked: boolean;
   key: string;
 }
 
 const checkBoxValues: exportMetadata[] = [
   // Privacy default: embed camera metadata, but not the GPS location.
-  {id:'gps', label: 'Include GPS location', checked: false, key: randomId()},
-  {id: 'all', label: 'Include camera metadata', checked: true, key: randomId()}
+  {id:'gps', labelKey: 'export.includeGps', checked: false, key: randomId()},
+  {id: 'all', labelKey: 'export.includeCamera', checked: true, key: randomId()}
 ]
 
 /** Read a Blob as a data URL — piexif operates on data URLs / binary strings. */
@@ -54,6 +55,7 @@ const embedExif = async (
 };
 
 export function ExportPanel() {
+  const { t } = useTranslation(['common']);
   const { image, adjustments, curves, cropRegion, masks, maskAlphas, orientation, geometry } = useEditor();
   const [format, setFormat] = useState('JPEG');
   const [quality, setQuality] = useState(90);
@@ -167,7 +169,7 @@ export function ExportPanel() {
         const handle = await window.showSaveFilePicker({
           suggestedName: fileName,
           types: [{
-            description: `${caps.format} image`,
+            description: t('export.imageType', { format: caps.format }),
             accept: caps.mime ? { [caps.mime]: [`.${extension}`] } : {},
           }],
         });
@@ -192,9 +194,9 @@ export function ExportPanel() {
 
   return (
     <Stack gap="md">
-      <Title order={5}>Export</Title>
+      <Title order={5}>{t('export.title')}</Title>
       <Stack gap={4}>
-        <Text size="sm">Format</Text>
+        <Text size="sm">{t('export.format')}</Text>
         <SegmentedControl
           fullWidth
           value={format}
@@ -206,11 +208,11 @@ export function ExportPanel() {
             checkboxes would promise metadata the export cannot carry. */}
         {currentFormat && currentFormat.hasMetadata && image?.metadata != null && (
           <>
-            <Text size='sm'>Metadata</Text>
+            <Text size='sm'>{t('export.metadata')}</Text>
             <Checkbox
               checked={allChecked}
               indeterminate={indeterminate}
-              label='Include Metadata'
+              label={t('export.includeMetadata')}
               onChange={() => {
                 // Drive every item to a single target so mixed state syncs:
                 // all-checked → clear all, otherwise → check all.
@@ -224,7 +226,7 @@ export function ExportPanel() {
               <Checkbox
                 mt={'xs'}
                 ml={33}
-                label={value.label}
+                label={t(value.labelKey)}
                 key={value.key}
                 checked={value.checked}
                 onChange={(event) => handlers.setItemProp(index, 'checked', event.currentTarget.checked)}
@@ -236,7 +238,7 @@ export function ExportPanel() {
       </Stack>
       {currentFormat && currentFormat.hasQuality &&
         <ControlSlider
-        label="Quality"
+        label={t('export.quality')}
         value={quality}
         min={0}
         max={100}
@@ -244,10 +246,10 @@ export function ExportPanel() {
         onChange={setQuality}
       />
       }
-      <Button onClick={handleExport} disabled={!image} loading={loading}>Export image</Button>
+      <Button onClick={handleExport} disabled={!image} loading={loading}>{t('export.exportImage')}</Button>
       {supported && (
-        <Alert icon={<IconInfoCircle />} title="Downloads folder" color="info">
-          Your browser does not support picking a save location. The image will be saved to your default downloads folder.
+        <Alert icon={<IconInfoCircle />} title={t('export.downloadsFolder')} color="info">
+          {t('export.downloadsMessage')}
         </Alert>
       )}
     </Stack>

@@ -48,7 +48,9 @@
     "crop": "Recortar",
     "shortcuts": "Atajos",
     "presets": "Presets",
-    "export": "Exportar"
+    "export": "Exportar",
+    "editingTools": "Herramientas de edición",
+    "mainToolbar": "Barra principal"
   },
   "topNav": {
     "file": "Archivo",
@@ -85,6 +87,7 @@
     "dimensions": "Tamaño",
     "fileSize": "Tamaño del archivo",
     "technicalDetails": "Más datos técnicos",
+    "artist": "Artista",
     "fullJson": "Ver JSON completo"
   },
   "lateralNavBar": {
@@ -180,7 +183,10 @@
     "includeCamera": "Incluir metadatos de cámara",
     "quality": "Calidad",
     "exportImage": "Exportar imagen",
-    "jpegImage": "Imagen JPEG"
+    "jpegImage": "Imagen JPEG",
+    "imageType": "Imagen {{format}}",
+    "downloadsFolder": "Carpeta de descargas",
+    "downloadsMessage": "Tu navegador no permite elegir dónde guardar. La imagen se guardará en tu carpeta de descargas predeterminada."
   },
   "info": {
     "title": "Info",
@@ -197,7 +203,16 @@
   },
   "shortcuts": {
     "title": "Atajos",
-    "soon": " (pronto)"
+    "soon": " (pronto)",
+    "showShortcuts": "Mostrar atajos",
+    "brushSmaller": "Pincel más pequeño",
+    "brushLarger": "Pincel más grande",
+    "category": {
+      "file": "Archivo",
+      "edit": "Editar",
+      "view": "Ver",
+      "masks": "Máscaras"
+    }
   },
   "crop": {
     "title": "Recortar",
@@ -267,7 +282,9 @@
     "contextDuplicateInvert": "Duplicar e invertir máscara",
     "contextDuplicate": "Duplicar máscara",
     "contextRemoveMask": "Eliminar máscara",
-    "copySuffix": "(copia)"
+    "copySuffix": "(copia)",
+    "sky": "Cielo",
+    "deleteMask": "Eliminar {{name}}"
   },
   "presets": {
     "title": "Presets",
@@ -320,5 +337,30 @@
   },
   "common": {
     "reset": "Restablecer"
+  },
+  "app": {
+    "editorArea": "Área del editor",
+    "toolPanel": "Panel de {{tool}}"
+  },
+  "adjustments": {
+    "valueLabel": "{{label}}: valor",
+    "auto": "Auto",
+    "autoUnavailable": "Disponible al conectar el editor de imagen"
+  },
+  "folderNav": {
+    "home": "Inicio",
+    "homeDesc": "Volver a la biblioteca",
+    "recent": "Carpetas recientes",
+    "recentDesc": "Ver ubicaciones abiertas recientemente",
+    "images": "Imágenes",
+    "imagesDesc": "Ir a la colección de imágenes",
+    "chooseFolder": "Abrir carpeta…",
+    "chooseFolderDesc": "Elegir una carpeta desde el equipo",
+    "navigation": "Navegación de carpetas",
+    "library": "Biblioteca",
+    "searchLocation": "Buscar o abrir una ubicación",
+    "nothingFound": "No se encontraron ubicaciones",
+    "searchPlaceholder": "Buscar carpetas y ubicaciones…",
+    "search": "Buscar carpetas y ubicaciones"
   }
 }

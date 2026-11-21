@@ -48,7 +48,9 @@
     "crop": "Recorte",
     "shortcuts": "Atallos",
     "presets": "Predefinidos",
-    "export": "Exportar"
+    "export": "Exportar",
+    "editingTools": "Ferramentas de edición",
+    "mainToolbar": "Barra principal"
   },
   "topNav": {
     "file": "Ficheiro",
@@ -85,6 +87,7 @@
     "dimensions": "Dimensións",
     "fileSize": "Tamaño do ficheiro",
     "technicalDetails": "Máis datos técnicos",
+    "artist": "Artista",
     "fullJson": "Ver o JSON completo"
   },
   "lateralNavBar": {
@@ -180,7 +183,10 @@
     "includeCamera": "Incluír metadatos da cámara",
     "quality": "Calidade",
     "exportImage": "Exportar a imaxe",
-    "jpegImage": "Imaxe JPEG"
+    "jpegImage": "Imaxe JPEG",
+    "imageType": "Imaxe {{format}}",
+    "downloadsFolder": "Cartafol de descargas",
+    "downloadsMessage": "O teu navegador non permite escoller onde gardar. A imaxe gardarase na cartafol de descargas predeterminado."
   },
   "info": {
     "title": "Información",
@@ -197,7 +203,16 @@
   },
   "shortcuts": {
     "title": "Atallos",
-    "soon": " (pronto)"
+    "soon": " (pronto)",
+    "showShortcuts": "Amosar atallos",
+    "brushSmaller": "Pincel máis pequeno",
+    "brushLarger": "Pincel máis grande",
+    "category": {
+      "file": "Ficheiro",
+      "edit": "Editar",
+      "view": "Ver",
+      "masks": "Máscaras"
+    }
   },
   "crop": {
     "title": "Recorte",
@@ -267,7 +282,9 @@
     "contextDuplicateInvert": "Duplicar e inverter a máscara",
     "contextDuplicate": "Duplicar a máscara",
     "contextRemoveMask": "Eliminar a máscara",
-    "copySuffix": "(copia)"
+    "copySuffix": "(copia)",
+    "sky": "Ceo",
+    "deleteMask": "Eliminar {{name}}"
   },
   "presets": {
     "title": "Predefinidos",
@@ -320,5 +337,30 @@
   },
   "common": {
     "reset": "Restablecer"
+  },
+  "app": {
+    "editorArea": "Área do editor",
+    "toolPanel": "Panel de {{tool}}"
+  },
+  "adjustments": {
+    "valueLabel": "{{label}}: valor",
+    "auto": "Auto",
+    "autoUnavailable": "Dispoñible ao conectar o editor de imaxe"
+  },
+  "folderNav": {
+    "home": "Inicio",
+    "homeDesc": "Volver á biblioteca",
+    "recent": "Cartafoles recentes",
+    "recentDesc": "Ver localizacións abertas recentemente",
+    "images": "Imaxes",
+    "imagesDesc": "Ir á colección de imaxes",
+    "chooseFolder": "Abrir cartafol…",
+    "chooseFolderDesc": "Escoller un cartafol desde o equipo",
+    "navigation": "Navegación de cartafoles",
+    "library": "Biblioteca",
+    "searchLocation": "Buscar ou abrir unha localización",
+    "nothingFound": "Non se atoparon localizacións",
+    "searchPlaceholder": "Buscar cartafoles e localizacións…",
+    "search": "Buscar cartafoles e localizacións"
   }
 }

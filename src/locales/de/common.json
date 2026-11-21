@@ -24,7 +24,10 @@
     "grainRoughness": "Wie klumpig und unregelmäßig das Korn ist statt gleichmäßig",
     "gradeLum": "Hellt nur diesen Tonbereich auf oder ab, ohne seine Färbung zu ändern",
     "hue": "Ermöglicht es, eine Farbe von einer anderen zu unterscheiden",
-    "luminosity": "Die Menge an Licht, die eine Farbe hat, wie weit sie von Schwarz oder Weiß entfernt ist"
+    "luminosity": "Die Menge an Licht, die eine Farbe hat, wie weit sie von Schwarz oder Weiß entfernt ist",
+    "mixHue": "Verschiebt den Farbton dieses Farbkanals in Richtung der Nachbarkanäle",
+    "mixSat": "Erhöht oder verringert die Intensität nur dieses Farbkanals",
+    "mixLum": "Hellt oder verdunkelt nur diesen Farbkanal"
   },
   "groups": {
     "basic": "Grundlegend",
@@ -45,7 +48,9 @@
     "crop": "Zuschneiden",
     "shortcuts": "Tastenkürzel",
     "presets": "Presets",
-    "export": "Exportieren"
+    "export": "Exportieren",
+    "editingTools": "Bearbeitungswerkzeuge",
+    "mainToolbar": "Hauptleiste"
   },
   "topNav": {
     "file": "Datei",
@@ -82,6 +87,7 @@
     "dimensions": "Abmessungen",
     "fileSize": "Dateigröße",
     "technicalDetails": "Weitere technische Daten",
+    "artist": "Künstler",
     "fullJson": "Vollständiges JSON anzeigen"
   },
   "lateralNavBar": {
@@ -117,7 +123,19 @@
     "gradeHigh": "Lichter",
     "gradeLum": "Helligkeit",
     "luminance": "Luminanz",
-    "colorMixer": "Farbmischer"
+    "colorMixer": "Farbmischer",
+    "colorGrading": "Farbgradierung",
+    "mixRed": "Rot",
+    "mixOrange": "Orange",
+    "mixYellow": "Gelb",
+    "mixGreen": "Grün",
+    "mixCyan": "Cyan",
+    "mixBlue": "Blau",
+    "mixPurple": "Violett",
+    "mixMagenta": "Magenta",
+    "mixHue": "Farbton",
+    "mixSat": "Sättigung",
+    "mixLum": "Helligkeit"
   },
   "settings": {
     "general": "Allgemein",
@@ -165,7 +183,10 @@
     "includeCamera": "Kamera-Metadaten einbeziehen",
     "quality": "Qualität",
     "exportImage": "Bild exportieren",
-    "jpegImage": "JPEG-Bild"
+    "jpegImage": "JPEG-Bild",
+    "imageType": "{{format}}-Bild",
+    "downloadsFolder": "Download-Ordner",
+    "downloadsMessage": "Dein Browser unterstützt keine Auswahl des Speicherorts. Das Bild wird in deinem Standard-Download-Ordner gespeichert."
   },
   "info": {
     "title": "Info",
@@ -182,7 +203,16 @@
   },
   "shortcuts": {
     "title": "Tastenkürzel",
-    "soon": " (bald)"
+    "soon": " (bald)",
+    "showShortcuts": "Tastenkürzel anzeigen",
+    "brushSmaller": "Kleinerer Pinsel",
+    "brushLarger": "Größerer Pinsel",
+    "category": {
+      "file": "Datei",
+      "edit": "Bearbeiten",
+      "view": "Ansicht",
+      "masks": "Masken"
+    }
   },
   "crop": {
     "title": "Zuschneiden",
@@ -252,7 +282,9 @@
     "contextDuplicateInvert": "Maske duplizieren und invertieren",
     "contextDuplicate": "Maske duplizieren",
     "contextRemoveMask": "Maske entfernen",
-    "copySuffix": "(Kopie)"
+    "copySuffix": "(Kopie)",
+    "sky": "Himmel",
+    "deleteMask": "{{name}} löschen"
   },
   "presets": {
     "title": "Presets",
@@ -267,6 +299,7 @@
     "apply": "{{name}} anwenden"
   },
   "templates": {
+    "color": "Farbe",
     "title": "Klassische Vorlagen",
     "bw": "Schwarzweiß",
     "sepia": "Sepia"
@@ -304,5 +337,30 @@
   },
   "common": {
     "reset": "Zurücksetzen"
+  },
+  "app": {
+    "editorArea": "Editorbereich",
+    "toolPanel": "{{tool}}-Bereich"
+  },
+  "adjustments": {
+    "valueLabel": "{{label}}: Wert",
+    "auto": "Auto",
+    "autoUnavailable": "Verfügbar, sobald der Bildeditor verbunden ist"
+  },
+  "folderNav": {
+    "home": "Start",
+    "homeDesc": "Zurück zur Bibliothek",
+    "recent": "Zuletzt verwendete Ordner",
+    "recentDesc": "Kürzlich geöffnete Speicherorte anzeigen",
+    "images": "Bilder",
+    "imagesDesc": "Zur Bilder-Sammlung wechseln",
+    "chooseFolder": "Ordner öffnen…",
+    "chooseFolderDesc": "Ordner vom Computer auswählen",
+    "navigation": "Ordnernavigation",
+    "library": "Bibliothek",
+    "searchLocation": "Speicherort suchen oder öffnen",
+    "nothingFound": "Keine Speicherorte gefunden",
+    "searchPlaceholder": "Ordner und Speicherorte suchen…",
+    "search": "Ordner und Speicherorte suchen"
   }
 }

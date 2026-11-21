@@ -369,12 +369,12 @@ export interface RadialShape {
 
 /** Human-readable default name per mask type. */
 export const MASK_TYPE_LABEL: Record<MaskType, string> = {
-  brush: 'Brush',
-  subject: 'Subject',
-  sky: 'Sky',
-  linear: 'Linear Gradient',
-  radial: 'Radial Gradient',
-  object: 'Select object'
+  brush: 'masks.brush',
+  subject: 'masks.selectSubject',
+  sky: 'masks.sky',
+  linear: 'masks.linearGradient',
+  radial: 'masks.radialGradient',
+  object: 'masks.selectObject'
 }
 
 /**

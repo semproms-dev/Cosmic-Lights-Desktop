@@ -113,7 +113,7 @@ export function TopNavBar({
     <>
       <nav
         className={classes.navbar}
-        aria-label="Barra principal"
+        aria-label={t('nav.mainToolbar')}
         style={{ order: navBarPosition === 'bottom' ? 2 : 0 }}
       >
         <Group gap="xs" w="100%" justify={menuPosition === 'right' ? 'flex-end' : 'flex-start'}>

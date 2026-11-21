@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { buildDefaultCurves } from './curves'
 import type { ChannelId, CurvePoint } from './curves'
 import type { CropRegion } from './image'
@@ -49,6 +50,7 @@ interface EditorProviderProps {
  * values from every slider group and the curves from the identity line.
  */
 export function EditorProvider({ children }: EditorProviderProps) {
+  const { t } = useTranslation(['common'])
   const [history, dispatch] = useReducer(historyReducer, null, () =>
     initHistory({
       adjustments: buildInitialAdjustments(),
@@ -285,7 +287,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const addMask = (type: MaskType): string | null => {
     if (state.masks.length >= MAX_MASKS) return null
     const sameType = state.masks.filter((mask) => mask.type === type).length
-    const mask = createMask(type, `${MASK_TYPE_LABEL[type]} ${sameType + 1}`)
+    const mask = createMask(type, `${t(MASK_TYPE_LABEL[type])} ${sameType + 1}`)
     dispatch({ type: 'ADD_MASK', mask })
     if (type === 'subject' || type === 'sky') {
       void runSegmentation(mask.id, type, mask.version + 1)

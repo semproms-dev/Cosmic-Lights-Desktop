@@ -1,12 +1,12 @@
 import type { ThemePresetId } from './preferences'
 
-export const THEME_PRESETS: ReadonlyArray<{ id: ThemePresetId; label: string; color: string }> = [
-  { id: 'violet', label: 'Violet', color: 'violet' },
-  { id: 'pink', label: 'Pink', color: 'pink' },
-  { id: 'yellow', label: 'Yellow', color: 'yellow' },
-  { id: 'blue', label: 'Blue', color: 'blue' },
-  { id: 'teal', label: 'Teal', color: 'teal' },
-  { id: 'orange', label: 'Orange', color: 'orange' },
-  { id: 'green', label: 'Green', color: 'green' },
-  { id: 'grape', label: 'Grape', color: 'grape' },
+export const THEME_PRESETS: ReadonlyArray<{ id: ThemePresetId; labelKey: string; color: string }> = [
+  { id: 'violet', labelKey: 'settings.themeViolet', color: 'violet' },
+  { id: 'pink', labelKey: 'settings.themePink', color: 'pink' },
+  { id: 'yellow', labelKey: 'settings.themeYellow', color: 'yellow' },
+  { id: 'blue', labelKey: 'settings.themeBlue', color: 'blue' },
+  { id: 'teal', labelKey: 'settings.themeTeal', color: 'teal' },
+  { id: 'orange', labelKey: 'settings.themeOrange', color: 'orange' },
+  { id: 'green', labelKey: 'settings.themeGreen', color: 'green' },
+  { id: 'grape', labelKey: 'settings.themeGrape', color: 'grape' },
 ]

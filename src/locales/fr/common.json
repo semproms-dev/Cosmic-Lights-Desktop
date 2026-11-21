@@ -24,7 +24,10 @@
     "grainRoughness": "À quel point le grain est aggloméré et irrégulier plutôt qu'uniforme",
     "gradeLum": "Éclaircit ou assombrit uniquement cette zone de tons, sans toucher à sa teinte",
     "hue": "Permet de différencier une couleur d'une autre",
-    "luminosity": "La quantité de lumière qu'une couleur contient, à quel point elle est proche du noir ou du blanc"
+    "luminosity": "La quantité de lumière qu'une couleur contient, à quel point elle est proche du noir ou du blanc",
+    "mixHue": "Déplace la teinte de ce canal de couleur vers les canaux voisins",
+    "mixSat": "Augmente ou diminue l'intensité de ce seul canal de couleur",
+    "mixLum": "Éclaircit ou assombrit uniquement ce canal de couleur"
   },
   "groups": {
     "basic": "Basique",
@@ -45,7 +48,9 @@
     "crop": "Recadrer",
     "shortcuts": "Raccourcis",
     "presets": "Préréglages",
-    "export": "Exporter"
+    "export": "Exporter",
+    "editingTools": "Outils d'édition",
+    "mainToolbar": "Barre principale"
   },
   "topNav": {
     "file": "Fichier",
@@ -82,6 +87,7 @@
     "dimensions": "Dimensions",
     "fileSize": "Taille du fichier",
     "technicalDetails": "Plus de détails techniques",
+    "artist": "Artiste",
     "fullJson": "Afficher le JSON complet"
   },
   "lateralNavBar": {
@@ -117,7 +123,19 @@
     "gradeHigh": "Hautes lumières",
     "gradeLum": "Luminosité",
     "luminance": "Luminance",
-    "colorMixer": "Mélangeur de couleurs"
+    "colorMixer": "Mélangeur de couleurs",
+    "colorGrading": "Étalonnage des couleurs",
+    "mixRed": "Rouges",
+    "mixOrange": "Oranges",
+    "mixYellow": "Jaunes",
+    "mixGreen": "Verts",
+    "mixCyan": "Cyans",
+    "mixBlue": "Bleus",
+    "mixPurple": "Violets",
+    "mixMagenta": "Maguntas",
+    "mixHue": "Teinte",
+    "mixSat": "Saturation",
+    "mixLum": "Luminance"
   },
   "settings": {
     "general": "Général",
@@ -165,7 +183,10 @@
     "includeCamera": "Inclure les métadonnées de l'appareil",
     "quality": "Qualité",
     "exportImage": "Exporter l'image",
-    "jpegImage": "Image JPEG"
+    "jpegImage": "Image JPEG",
+    "imageType": "Image {{format}}",
+    "downloadsFolder": "Dossier Téléchargements",
+    "downloadsMessage": "Votre navigateur ne permet pas de choisir un emplacement d'enregistrement. L'image sera enregistrée dans votre dossier Téléchargements par défaut."
   },
   "info": {
     "title": "Info",
@@ -182,7 +203,16 @@
   },
   "shortcuts": {
     "title": "Raccourcis",
-    "soon": " (bientôt)"
+    "soon": " (bientôt)",
+    "showShortcuts": "Afficher les raccourcis",
+    "brushSmaller": "Pinceau plus petit",
+    "brushLarger": "Pinceau plus grand",
+    "category": {
+      "file": "Fichier",
+      "edit": "Modifier",
+      "view": "Affichage",
+      "masks": "Masques"
+    }
   },
   "crop": {
     "title": "Recadrer",
@@ -252,7 +282,9 @@
     "contextDuplicateInvert": "Dupliquer et inverser le masque",
     "contextDuplicate": "Dupliquer le masque",
     "contextRemoveMask": "Supprimer le masque",
-    "copySuffix": "(copie)"
+    "copySuffix": "(copie)",
+    "sky": "Ciel",
+    "deleteMask": "Supprimer {{name}}"
   },
   "presets": {
     "title": "Préréglages",
@@ -267,6 +299,7 @@
     "apply": "Appliquer {{name}}"
   },
   "templates": {
+    "color": "Couleur",
     "title": "Modèles classiques",
     "bw": "Noir et blanc",
     "sepia": "Sépia"
@@ -304,5 +337,30 @@
   },
   "common": {
     "reset": "Réinitialiser"
+  },
+  "app": {
+    "editorArea": "Zone d'édition",
+    "toolPanel": "Panneau {{tool}}"
+  },
+  "adjustments": {
+    "valueLabel": "{{label}} : valeur",
+    "auto": "Auto",
+    "autoUnavailable": "Disponible une fois l'éditeur d'image connecté"
+  },
+  "folderNav": {
+    "home": "Accueil",
+    "homeDesc": "Retour à la bibliothèque",
+    "recent": "Dossiers récents",
+    "recentDesc": "Voir les emplacements ouverts récemment",
+    "images": "Images",
+    "imagesDesc": "Aller à la collection d'images",
+    "chooseFolder": "Ouvrir un dossier…",
+    "chooseFolderDesc": "Choisir un dossier sur l'ordinateur",
+    "navigation": "Navigation dans les dossiers",
+    "library": "Bibliothèque",
+    "searchLocation": "Rechercher ou ouvrir un emplacement",
+    "nothingFound": "Aucun emplacement trouvé",
+    "searchPlaceholder": "Rechercher des dossiers et des emplacements…",
+    "search": "Rechercher des dossiers et des emplacements"
   }
 }

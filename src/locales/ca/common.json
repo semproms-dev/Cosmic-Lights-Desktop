@@ -24,7 +24,10 @@
     "grainRoughness": "Com d'agrumat i irregular és el gra, en lloc de ser uniforme",
     "gradeLum": "Aclareix o enfosqueix només aquesta zona tonal, sense tocar el seu to",
     "hue": "Ens permet diferenciar un color d'un altre",
-    "luminosity": "La quantitat de llum que té el color, com de lluny o a prop que està del negre o del blanc"
+    "luminosity": "La quantitat de llum que té el color, com de lluny o a prop que està del negre o del blanc",
+    "mixHue": "Desplaça el to d'aquest canal de color cap als canals veïns",
+    "mixSat": "Augmenta o disminueix la intensitat d'aquest canal de color",
+    "mixLum": "Aclareix o enfosqueix només aquest canal de color"
   },
   "groups": {
     "basic": "Bàsic",
@@ -45,7 +48,9 @@
     "crop": "Retall",
     "shortcuts": "Dreceres",
     "presets": "Predefinits",
-    "export": "Exporta"
+    "export": "Exporta",
+    "editingTools": "Eines d'edició",
+    "mainToolbar": "Barra principal"
   },
   "topNav": {
     "file": "Fitxer",
@@ -82,6 +87,7 @@
     "dimensions": "Dimensions",
     "fileSize": "Mida del fitxer",
     "technicalDetails": "Més dades tècniques",
+    "artist": "Artista",
     "fullJson": "Mostra el JSON complet"
   },
   "lateralNavBar": {
@@ -117,7 +123,19 @@
     "gradeHigh": "Llums",
     "gradeLum": "Luminància",
     "luminance": "Luminància",
-    "colorMixer": "Mesclador de color"
+    "colorMixer": "Mesclador de color",
+    "colorGrading": "Gradació de color",
+    "mixRed": "Vermells",
+    "mixOrange": "Taronges",
+    "mixYellow": "Grocs",
+    "mixGreen": "Verds",
+    "mixCyan": "Cians",
+    "mixBlue": "Blaus",
+    "mixPurple": "Porpres",
+    "mixMagenta": "Magentes",
+    "mixHue": "To",
+    "mixSat": "Saturació",
+    "mixLum": "Luminància"
   },
   "settings": {
     "general": "General",
@@ -165,7 +183,10 @@
     "includeCamera": "Inclou metadades de la càmera",
     "quality": "Qualitat",
     "exportImage": "Exporta la imatge",
-    "jpegImage": "Imatge JPEG"
+    "jpegImage": "Imatge JPEG",
+    "imageType": "Imatge {{format}}",
+    "downloadsFolder": "Carpeta de baixades",
+    "downloadsMessage": "El teu navegador no permet triar on desar. La imatge es desarà a la carpeta de baixades predeterminada."
   },
   "info": {
     "title": "Informació",
@@ -182,7 +203,16 @@
   },
   "shortcuts": {
     "title": "Dreceres",
-    "soon": " (aviat)"
+    "soon": " (aviat)",
+    "showShortcuts": "Mostra les dreceres",
+    "brushSmaller": "Pinzell més petit",
+    "brushLarger": "Pinzell més gran",
+    "category": {
+      "file": "Fitxer",
+      "edit": "Edició",
+      "view": "Visualitza",
+      "masks": "Màscares"
+    }
   },
   "crop": {
     "title": "Retall",
@@ -252,7 +282,9 @@
     "contextDuplicateInvert": "Duplica i inverteix la màscara",
     "contextDuplicate": "Duplica la màscara",
     "contextRemoveMask": "Elimina la màscara",
-    "copySuffix": "(còpia)"
+    "copySuffix": "(còpia)",
+    "sky": "Cel",
+    "deleteMask": "Elimina {{name}}"
   },
   "presets": {
     "title": "Predefinits",
@@ -267,6 +299,7 @@
     "apply": "Aplica {{name}}"
   },
   "templates": {
+    "color": "Color",
     "title": "Plantilles clàssiques",
     "bw": "Blanc i negre",
     "sepia": "Sèpia"
@@ -304,5 +337,30 @@
   },
   "common": {
     "reset": "Restableix"
+  },
+  "app": {
+    "editorArea": "Àrea de l'editor",
+    "toolPanel": "Panell de {{tool}}"
+  },
+  "adjustments": {
+    "valueLabel": "{{label}}: valor",
+    "auto": "Auto",
+    "autoUnavailable": "Disponible en connectar l'editor d'imatges"
+  },
+  "folderNav": {
+    "home": "Inici",
+    "homeDesc": "Torna a la biblioteca",
+    "recent": "Carpetes recents",
+    "recentDesc": "Veu ubicacions obertes recentment",
+    "images": "Imatges",
+    "imagesDesc": "Vés a la col·lecció d'imatges",
+    "chooseFolder": "Obre carpeta…",
+    "chooseFolderDesc": "Tria una carpeta de l'equip",
+    "navigation": "Navegació de carpetes",
+    "library": "Biblioteca",
+    "searchLocation": "Cerca o obre una ubicació",
+    "nothingFound": "No s'han trobat ubicacions",
+    "searchPlaceholder": "Cerca carpetes i ubicacions…",
+    "search": "Cerca carpetes i ubicacions"
   }
 }

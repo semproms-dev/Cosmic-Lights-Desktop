@@ -770,7 +770,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       {
         key: 'reset',
         icon: <IconZoomReset size="1.5rem" />,
-        title: 'Reset changes',
+        title: t('confirm.resetTitle'),
         onClick: () => openResetDialog()
       },
     ])}

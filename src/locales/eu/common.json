@@ -24,7 +24,10 @@
     "grainRoughness": "Granoa zein bildua eta irregularra den, uniformea izan beharrean",
     "gradeLum": "Tonalitate-eremu hori bakarrik argitu edo ilundu, bere tintari eragin gabe",
     "hue": "Kolore bat besteatik bereizten laguntzen du",
-    "luminosity": "Koloreak duen argi kantitatea, beltzatik edo zuritik zein urrun edo hurbil dagoen"
+    "luminosity": "Koloreak duen argi kantitatea, beltzatik edo zuritik zein urrun edo hurbil dagoen",
+    "mixHue": "Kolore-kanal honen ñabardura alboko kanaletarantz aldatzen du",
+    "mixSat": "Kolore-kanal honen intentsitatea bakarrik handitzen edo txikitzen du",
+    "mixLum": "Kolore-kanal hau bakarrik argitzen edo iluntzen du"
   },
   "groups": {
     "basic": "Oinarrizkoa",
@@ -45,7 +48,9 @@
     "crop": "Mozketa",
     "shortcuts": "Lasterbideak",
     "presets": "Aurrezarpenak",
-    "export": "Esportatu"
+    "export": "Esportatu",
+    "editingTools": "Edizio-tresnak",
+    "mainToolbar": "Tresna-barra nagusia"
   },
   "topNav": {
     "file": "Fitxategia",
@@ -82,6 +87,7 @@
     "dimensions": "Neurriak",
     "fileSize": "Fitxategiaren tamaina",
     "technicalDetails": "Datu tekniko gehiago",
+    "artist": "Artista",
     "fullJson": "Ikusi JSON osoa"
   },
   "lateralNavBar": {
@@ -117,7 +123,19 @@
     "gradeHigh": "Nabarmenak",
     "gradeLum": "Luminantzia",
     "luminance": "Luminantzia",
-    "colorMixer": "Kolore-nahasgailua"
+    "colorMixer": "Kolore-nahasgailua",
+    "colorGrading": "Kolore-graduazioa",
+    "mixRed": "Gorriak",
+    "mixOrange": "Laranjak",
+    "mixYellow": "Horiak",
+    "mixGreen": "Berdeak",
+    "mixCyan": "Zianak",
+    "mixBlue": "Urdinak",
+    "mixPurple": "Moreak",
+    "mixMagenta": "Magentak",
+    "mixHue": "Tonua",
+    "mixSat": "Saturazioa",
+    "mixLum": "Luminantzia"
   },
   "settings": {
     "general": "Orokorra",
@@ -165,7 +183,10 @@
     "includeCamera": "Sartu kameraren metadatuak",
     "quality": "Kalitatea",
     "exportImage": "Esportatu irudia",
-    "jpegImage": "JPEG irudia"
+    "jpegImage": "JPEG irudia",
+    "imageType": "{{format}} irudia",
+    "downloadsFolder": "Deskargen karpeta",
+    "downloadsMessage": "Zure arakatzaileak ez du gordetze tokia aukeratzen uzten. Irudia deskargen karpeta lehenetsian gordeko da."
   },
   "info": {
     "title": "Informazioa",
@@ -182,7 +203,16 @@
   },
   "shortcuts": {
     "title": "Lasterbideak",
-    "soon": " (laster)"
+    "soon": " (laster)",
+    "showShortcuts": "Erakutsi lasterbideak",
+    "brushSmaller": "Eskuila txikiagoa",
+    "brushLarger": "Eskuila handiagoa",
+    "category": {
+      "file": "Fitxategia",
+      "edit": "Editatu",
+      "view": "Ikusi",
+      "masks": "Maskarak"
+    }
   },
   "crop": {
     "title": "Mozketa",
@@ -252,7 +282,9 @@
     "contextDuplicateInvert": "Bikoiztu eta alderantzikatu maskara",
     "contextDuplicate": "Bikoiztu maskara",
     "contextRemoveMask": "Kendu maskara",
-    "copySuffix": "(kopia)"
+    "copySuffix": "(kopia)",
+    "sky": "Zerua",
+    "deleteMask": "Ezabatu {{name}}"
   },
   "presets": {
     "title": "Aurrezarpenak",
@@ -267,6 +299,7 @@
     "apply": "Aplikatu {{name}}"
   },
   "templates": {
+    "color": "Kolorea",
     "title": "Txantiloi klasikoak",
     "bw": "Zuri-beltza",
     "sepia": "Sepia"
@@ -304,5 +337,30 @@
   },
   "common": {
     "reset": "Berrezarri"
+  },
+  "app": {
+    "editorArea": "Editorearen area",
+    "toolPanel": "{{tool}} panela"
+  },
+  "adjustments": {
+    "valueLabel": "{{label}}: balioa",
+    "auto": "Auto",
+    "autoUnavailable": "Irudi-editorea konektatutakoan erabilgarri"
+  },
+  "folderNav": {
+    "home": "Hasiera",
+    "homeDesc": "Itzuli liburutegira",
+    "recent": "Azken karpetak",
+    "recentDesc": "Ikusi berriro irekitako kokapenak",
+    "images": "Irudiak",
+    "imagesDesc": "Joan irudi-bildumara",
+    "chooseFolder": "Ireki karpeta…",
+    "chooseFolderDesc": "Aukeratu karpeta bat ordenagailutik",
+    "navigation": "Karpeta-nabigazioa",
+    "library": "Liburutegia",
+    "searchLocation": "Bilatu edo ireki kokapena",
+    "nothingFound": "Ez da kokapenik aurkitu",
+    "searchPlaceholder": "Bilatu karpetak eta kokapenak…",
+    "search": "Bilatu karpetak eta kokapenak"
   }
 }

@@ -24,7 +24,10 @@
     "grainRoughness": "Quanto la grana è aggregata e irregolare invece che uniforme",
     "gradeLum": "Schiarisce o scurisce solo questa zona tonale, senza toccarne la tinta",
     "hue": "Permette di differenziare un colore da un altro",
-    "luminosity": "La quantità di luce che ha un colore, quanto è vicino o lontano dal nero o dal bianco"
+    "luminosity": "La quantità di luce che ha un colore, quanto è vicino o lontano dal nero o dal bianco",
+    "mixHue": "Sposta la tinta di questo canale colore verso i canali vicini",
+    "mixSat": "Aumenta o diminuisce l'intensità di questo solo canale colore",
+    "mixLum": "Schiarisce o scurisce solo questo canale colore"
   },
   "groups": {
     "basic": "Base",
@@ -45,7 +48,9 @@
     "crop": "Ritaglia",
     "shortcuts": "Scorciatoie",
     "presets": "Preset",
-    "export": "Esporta"
+    "export": "Esporta",
+    "editingTools": "Strumenti di modifica",
+    "mainToolbar": "Barra principale"
   },
   "topNav": {
     "file": "File",
@@ -82,6 +87,7 @@
     "dimensions": "Dimensioni",
     "fileSize": "Dimensione del file",
     "technicalDetails": "Altri dati tecnici",
+    "artist": "Artista",
     "fullJson": "Mostra il JSON completo"
   },
   "lateralNavBar": {
@@ -117,7 +123,19 @@
     "gradeHigh": "Luci",
     "gradeLum": "Luminosità",
     "luminance": "Luminanza",
-    "colorMixer": "Mixer colori"
+    "colorMixer": "Mixer colori",
+    "colorGrading": "Gradazione colore",
+    "mixRed": "Rossi",
+    "mixOrange": "Arancioni",
+    "mixYellow": "Gialli",
+    "mixGreen": "Verdi",
+    "mixCyan": "Ciani",
+    "mixBlue": "Blu",
+    "mixPurple": "Viola",
+    "mixMagenta": "Magenta",
+    "mixHue": "Tinta",
+    "mixSat": "Saturazione",
+    "mixLum": "Luminanza"
   },
   "settings": {
     "general": "Generale",
@@ -165,7 +183,10 @@
     "includeCamera": "Includi metadati della fotocamera",
     "quality": "Qualità",
     "exportImage": "Esporta immagine",
-    "jpegImage": "Immagine JPEG"
+    "jpegImage": "Immagine JPEG",
+    "imageType": "Immagine {{format}}",
+    "downloadsFolder": "Cartella Download",
+    "downloadsMessage": "Il browser non consente di scegliere dove salvare. L'immagine verrà salvata nella cartella Download predefinita."
   },
   "info": {
     "title": "Info",
@@ -182,7 +203,16 @@
   },
   "shortcuts": {
     "title": "Scorciatoie",
-    "soon": " (presto)"
+    "soon": " (presto)",
+    "showShortcuts": "Mostra scorciatoie",
+    "brushSmaller": "Pennello più piccolo",
+    "brushLarger": "Pennello più grande",
+    "category": {
+      "file": "File",
+      "edit": "Modifica",
+      "view": "Visualizza",
+      "masks": "Maschere"
+    }
   },
   "crop": {
     "title": "Ritaglia",
@@ -252,7 +282,9 @@
     "contextDuplicateInvert": "Duplica e inverti maschera",
     "contextDuplicate": "Duplica maschera",
     "contextRemoveMask": "Rimuovi maschera",
-    "copySuffix": "(copia)"
+    "copySuffix": "(copia)",
+    "sky": "Cielo",
+    "deleteMask": "Elimina {{name}}"
   },
   "presets": {
     "title": "Preset",
@@ -267,6 +299,7 @@
     "apply": "Applica {{name}}"
   },
   "templates": {
+    "color": "Colore",
     "title": "Modelli classici",
     "bw": "Bianco e nero",
     "sepia": "Seppia"
@@ -304,5 +337,30 @@
   },
   "common": {
     "reset": "Reimposta"
+  },
+  "app": {
+    "editorArea": "Area dell'editor",
+    "toolPanel": "Pannello {{tool}}"
+  },
+  "adjustments": {
+    "valueLabel": "{{label}}: valore",
+    "auto": "Auto",
+    "autoUnavailable": "Disponibile quando l'editor di immagini sarà connesso"
+  },
+  "folderNav": {
+    "home": "Home",
+    "homeDesc": "Torna alla libreria",
+    "recent": "Cartelle recenti",
+    "recentDesc": "Visualizza le posizioni aperte di recente",
+    "images": "Immagini",
+    "imagesDesc": "Vai alla raccolta di immagini",
+    "chooseFolder": "Apri cartella…",
+    "chooseFolderDesc": "Scegli una cartella dal computer",
+    "navigation": "Navigazione cartelle",
+    "library": "Libreria",
+    "searchLocation": "Cerca o apri una posizione",
+    "nothingFound": "Nessuna posizione trovata",
+    "searchPlaceholder": "Cerca cartelle e posizioni…",
+    "search": "Cerca cartelle e posizioni"
   }
 }

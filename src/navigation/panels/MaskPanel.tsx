@@ -224,7 +224,7 @@ export function MasksPanel() {
                       </ActionIcon>
                     </Tooltip>
                   )}
-                  <ActionIcon variant="subtle" color="red" aria-label={`Delete ${mask.name}`} onClick={() => { removeMask(mask.id); commit() }}>
+                  <ActionIcon variant="subtle" color="red" aria-label={t('masks.deleteMask', { name: mask.name })} onClick={() => { removeMask(mask.id); commit() }}>
                     <IconTrash size="1rem" />
                   </ActionIcon>
                 </Group>
