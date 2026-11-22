@@ -1,7 +1,10 @@
+#include <math.h>
 
-
-
-
+static int clamp(int value, int min, int max) {
+    if(value < min) return min;
+    if(value > max) return max;
+    return value;
+}
 
 /*
  * src: input grayscale image in [0, 1] or [0, 255] (width * height)
@@ -11,7 +14,7 @@
  * search_radius: half-size of search window (e.g., 10 -> 21x21 window)
  * h: filtering decay parameter (scale with noise level)
  */
-void nlm_denoise(
+float* nlm_denoise(
     const float *src,
     float *dst,
     int height,
@@ -20,67 +23,65 @@ void nlm_denoise(
     int search_radius,
     float h
 ) {
+    // -> h = 0 would make inv_h2 infinite (and produce NaNs); with no noise there is nothing to filter
+    if (h == 0.0f) {
+        for (int i = 0; i < height * width; i++) {
+            dst[i] = src[i];
+        }
+        return dst;
+    }
 
+    float inv_h2 = 1.0f / (h * h); // -> Instead of dividing by (h * h), we just multiply by 1 / (h * h) for performance
+    float patch_area = (2 * patch_radius + 1) * (2 * patch_radius + 1); // -> The number of pixels that the patch will cover
+
+    // -> Iterating every pixel of the picture
+    for(int y = 0; y < height; y++) {
+        for(int x = 0; x < width; x++) {
+            float sum_weight = 0.0f;
+            float sum_values = 0.0f;
+
+            // -> Sure we need to define some boundaries in order to stay inside the image
+            float sy_min = fmax(0, y - search_radius); 
+            float sy_max = fmin(height - 1, y + search_radius);
+            float sx_min = fmax(0, x - search_radius);
+            float sx_max = fmin(width - 1, x + search_radius);
+
+            // -> For every pixel we search a candidate inside the search_window
+            for(int sy = sy_min; sy <= sy_max; sy++) {
+                for(int sx = sx_min; sx <= sx_max; sx++) {
+                    float distance_cuadratic = 0.0;
+                    
+                    // -> Iterating in the search radius in both directions; x & y
+                    for(int py = -patch_radius; py <= patch_radius; py++) {
+                        int ay = clamp(y + py, 0, height - 1);
+                        int by = clamp(sy + py, 0, height - 1);
+
+                        for(int px = -patch_radius; px <= patch_radius; px++) {
+                            int ax = clamp(x + px, 0, width - 1);
+                            int bx = clamp(sx + px, 0, width - 1);
+
+                            float difference = src[ay * width + ax] - src[by * width + bx];
+                            distance_cuadratic += (difference * difference);
+                        }
+                    }
+
+                    // -> Calculate similarity in pixels
+                    float distance_mean = distance_cuadratic / patch_area;
+                    float weight = expf(-distance_mean * inv_h2);
+
+                    // -> Accumulating the value of candidate pixel
+                    sum_weight += weight;
+                    sum_values += (weight * src[sy * width + sx]);
+                }
+            }
+
+            // -> Assigning value to output image
+            if (sum_weight > 0)
+                dst[y * width + x] = sum_values / sum_weight;
+            else
+                dst[y * width + x] = src[y * width + x];
+            
+        }
+    }
+    return dst;
 }
-
-/*
-ALGORITMO NLM_Denoise(ImagenEntrada, ancho, alto, radio_parche, radio_busqueda, h)
-    INICIO
-        CREAR ImagenSalida de tamaño (ancho x alto)
-        inv_h2 <- 1.0 / (h * h)
-        area_parche <- (2 * radio_parche + 1) * (2 * radio_parche + 1)
-
-        // 1. Recorrer cada píxel de la imagen objetivo
-        PARA y DESDE 0 HASTA alto - 1 HACER
-            PARA x DESDE 0 HASTA ancho - 1 HACER
-                suma_pesos <- 0.0
-                suma_valores <- 0.0
-
-                // Definir los límites de la ventana de búsqueda sin salirse de la imagen
-                sy_min <- MAX(0, y - radio_busqueda)
-                sy_max <- MIN(alto - 1, y + radio_busqueda)
-                sx_min <- MAX(0, x - radio_busqueda)
-                sx_max <- MIN(ancho - 1, x + radio_busqueda)
-
-                // 2. Recorrer cada píxel candidato dentro de la ventana de búsqueda
-                PARA sy DESDE sy_min HASTA sy_max HACER
-                    PARA sx DESDE sx_min HASTA sx_max HACER
-                        distancia_cuadrada <- 0.0
-
-                        // 3. Comparar el vecindario (parche) alrededor de (x, y) con el de (sx, sy)
-                        PARA py DESDE -radio_parche HASTA radio_parche HACER
-                            ay <- LIMITAR(y + py, 0, alto - 1)
-                            by <- LIMITAR(sy + py, 0, alto - 1)
-
-                            PARA px DESDE -radio_parche HASTA radio_parche HACER
-                                ax <- LIMITAR(x + px, 0, ancho - 1)
-                                bx <- LIMITAR(sx + px, 0, ancho - 1)
-
-                                diferencia <- ImagenEntrada[ay][ax] - ImagenEntrada[by][bx]
-                                distancia_cuadrada <- distancia_cuadrada + (diferencia * diferencia)
-                            FIN PARA
-                        FIN PARA
-
-                        // 4. Calcular el peso de similitud entre ambos parches
-                        distancia_media <- distancia_cuadrada / area_parche
-                        peso <- EXP(-distancia_media * inv_h2)
-
-                        // 5. Acumular el valor ponderado del píxel candidato
-                        suma_pesos <- suma_pesos + peso
-                        suma_valores <- suma_valores + (peso * ImagenEntrada[sy][sx])
-                    FIN PARA
-                FIN PARA
-
-                // 6. Normalizar y asignar el nuevo valor al píxel de salida
-                SI suma_pesos > 0 ENTONCES
-                    ImagenSalida[y][x] <- suma_valores / suma_pesos
-                SINO
-                    ImagenSalida[y][x] <- ImagenEntrada[y][x]
-                FIN SI
-            FIN PARA
-        FIN PARA
-
-        DEVOLVER ImagenSalida
-    FIN
-
-*/

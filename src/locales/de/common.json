@@ -345,7 +345,12 @@
   "adjustments": {
     "valueLabel": "{{label}}: Wert",
     "auto": "Auto",
-    "autoUnavailable": "Verfügbar, sobald der Bildeditor verbunden ist"
+    "autoUnavailable": "Verfügbar, sobald der Bildeditor verbunden ist",
+    "autoNative": "Geöffnetes Foto mit dem nativen NLM-Filter entrauschen",
+    "denoiseIdle": "Bereit",
+    "denoiseRunning": "Entrauschen…",
+    "denoiseDone": "Fertig",
+    "denoiseError": "Fehler"
   },
   "folderNav": {
     "home": "Start",

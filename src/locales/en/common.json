@@ -345,7 +345,12 @@
   "adjustments": {
     "valueLabel": "{{label}}: value",
     "auto": "Auto",
-    "autoUnavailable": "Available once the image editor is connected"
+    "autoUnavailable": "Available once the image editor is connected",
+    "autoNative": "Denoise the open photo with the native NLM filter",
+    "denoiseIdle": "Idle",
+    "denoiseRunning": "Denoising…",
+    "denoiseDone": "Done",
+    "denoiseError": "Error"
   },
   "folderNav": {
     "home": "Home",

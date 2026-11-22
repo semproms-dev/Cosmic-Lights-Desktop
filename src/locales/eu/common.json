@@ -345,7 +345,12 @@
   "adjustments": {
     "valueLabel": "{{label}}: balioa",
     "auto": "Auto",
-    "autoUnavailable": "Irudi-editorea konektatutakoan erabilgarri"
+    "autoUnavailable": "Irudi-editorea konektatutakoan erabilgarri",
+    "autoNative": "Denoiseitu irekitako irudia NLM iragazki natiboarekin",
+    "denoiseIdle": "Zain",
+    "denoiseRunning": "Denoisetzen…",
+    "denoiseDone": "Eginda",
+    "denoiseError": "Errorea"
   },
   "folderNav": {
     "home": "Hasiera",

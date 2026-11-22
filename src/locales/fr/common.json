@@ -345,7 +345,12 @@
   "adjustments": {
     "valueLabel": "{{label}} : valeur",
     "auto": "Auto",
-    "autoUnavailable": "Disponible une fois l'éditeur d'image connecté"
+    "autoUnavailable": "Disponible une fois l'éditeur d'image connecté",
+    "autoNative": "Débruiter la photo ouverte avec le filtre NLM natif",
+    "denoiseIdle": "Prêt",
+    "denoiseRunning": "Débruitage…",
+    "denoiseDone": "Terminé",
+    "denoiseError": "Erreur"
   },
   "folderNav": {
     "home": "Accueil",

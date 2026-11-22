@@ -71,6 +71,7 @@ export type EditorAction =
   | { type: 'SET_CURVE'; channel: ChannelId; points: CurvePoint[] }
   | { type: 'RESET_CURVES' }
   | { type: 'SET_IMAGE'; image: LoadedImage }
+  | { type: 'REPLACE_IMAGE'; image: LoadedImage }
   | { type: 'SET_IMAGE_STATUS'; status: ImageStatus }
   | { type: 'CLEAR_IMAGE' }
   | { type: 'RESET_ADJUSTEMENTS'}
@@ -243,6 +244,8 @@ export function editorReducer(
            adjustments: buildInitialAdjustments(), curves: buildDefaultCurves(),
            masks: [], activeMaskId: null, orientation: IDENTITY_ORIENTATION,
            geometry: IDENTITY_GEOMETRY }
+    case 'REPLACE_IMAGE':
+      return { ...state, image: action.image, imageStatus: 'idle', imageDirty: true }
     case 'SET_IMAGE_STATUS':
       return { ...state, imageStatus: action.status }
     case 'CLEAR_IMAGE':

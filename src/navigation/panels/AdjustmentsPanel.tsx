@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Accordion,
+  Badge,
   Button,
   Group,
   NumberInput,
@@ -9,12 +10,29 @@ import {
   Text,
 } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { useEditor } from '../../editor/editorContext'
 
 import { BasicAdjustments } from '../../components/sliders/elements/BasicAsjustmants'
 import { ColorAdjustments } from '../../components/sliders/elements/ColorAdjustments'
 import { CurvesAdjustments } from '../../components/sliders/elements/CurvesAdjustments'
 import { DetailsAdjustments } from '../../components/sliders/elements/DetailsAdjustments'
 import { EffectsAdjustments } from '../../components/sliders/elements/EffectsAdjustments'
+
+type DenoiseState = 'idle' | 'running' | 'done' | 'error'
+
+const DENOISE_BADGE_COLOR: Record<DenoiseState, string> = {
+  idle: 'gray',
+  running: 'blue',
+  done: 'green',
+  error: 'red',
+}
+
+const DENOISE_LABEL_KEY: Record<DenoiseState, string> = {
+  idle: 'adjustments.denoiseIdle',
+  running: 'adjustments.denoiseRunning',
+  done: 'adjustments.denoiseDone',
+  error: 'adjustments.denoiseError',
+}
 
 interface SliderSpec {
   key: string
@@ -50,7 +68,21 @@ const DEFAULTS = Object.fromEntries([
  * until the image editor state is connected to the Tauri app. */
 export function AdjustmentsPanel() {
   const { t } = useTranslation(['common'])
+  const { image, imageStatus, denoiseImage } = useEditor()
+  const [denoiseState, setDenoiseState] = useState<DenoiseState>('idle')
   const [values, setValues] = useState(DEFAULTS)
+
+  // Una foto nueva no hereda el estado del denoise anterior.
+  useEffect(() => {
+    setDenoiseState('idle')
+  }, [image])
+
+  const handleDenoise = async () => {
+    if (!image || denoiseState === 'running') return
+    setDenoiseState('running')
+    const ok = await denoiseImage()
+    setDenoiseState(ok ? 'done' : 'error')
+  }
 
   const update = (key: string, value: number) => {
     setValues((current) => ({ ...current, [key]: value }))
@@ -109,14 +141,26 @@ export function AdjustmentsPanel() {
             <Stack gap="xs">
               <Group justify="space-between">
                 <Text fw={500} size="sm">{t('groups.noise')}</Text>
-                <Button
-                  size="compact-xs"
-                  variant="subtle"
-                  disabled
-                  title={t('adjustments.autoUnavailable')}
-                >
-                  {t('adjustments.auto')}
-                </Button>
+                <Group gap="xs">
+                  <Badge
+                    size="sm"
+                    variant="light"
+                    color={DENOISE_BADGE_COLOR[denoiseState]}
+                    aria-live="polite"
+                  >
+                    {t(DENOISE_LABEL_KEY[denoiseState])}
+                  </Badge>
+                  <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    title={t('adjustments.autoNative')}
+                    onClick={handleDenoise}
+                    disabled={!image || denoiseState === 'running' || imageStatus === 'loading'}
+                    loading={denoiseState === 'running'}
+                  >
+                    {t('adjustments.auto')}
+                  </Button>
+                </Group>
               </Group>
               {NOISE.map((spec) => slider(spec))}
             </Stack>

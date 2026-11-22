@@ -50,6 +50,11 @@ export interface EditorState {
   imageDirty: boolean
   /** Decodes a RAW file and stores it for the canvas to draw. */
   loadImage: (file: File) => Promise<void>
+  /**
+   * Applies the native NLM denoiser to the open image and replaces its pixels.
+   * Returns whether the operation succeeded so the caller can show its status.
+   */
+  denoiseImage: () => Promise<boolean>
   /** Updates a single adjustment value. */
   setAdjustment: (key: string, value: number) => void
   /** Replaces the control points of one curve channel. */

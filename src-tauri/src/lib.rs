@@ -1,3 +1,5 @@
+mod nlm;
+
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -12,7 +14,7 @@ pub fn run() {
             #[cfg(target_os = "linux")]
             close_without_teardown(_event);
         })
-        .invoke_handler(tauri::generate_handler![greet])
+        .invoke_handler(tauri::generate_handler![greet, nlm::nlm_denoise_native])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

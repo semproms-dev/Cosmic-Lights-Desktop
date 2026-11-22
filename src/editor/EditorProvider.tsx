@@ -6,6 +6,7 @@ import type { ChannelId, CurvePoint } from './curves'
 import type { CropRegion } from './image'
 import { DEFAULT_CROP_ORIENTATION, IDENTITY_VIEW, type CanvasView } from './crop'
 import { decodeImage } from './decodeImage'
+import { denoiseBitmap } from './nlm/denoiseBitmap'
 import { EditorContext, ViewContext, type CropOverlayType, type RotationSpin } from './editorContext'
 import { editorReducer, buildInitialAdjustments, type CropOrientation } from './editorReducer'
 import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
@@ -440,6 +441,29 @@ export function EditorProvider({ children }: EditorProviderProps) {
     }
   }
 
+  /** Runs the native NLM filter on the open image and swaps in the result. */
+  const denoiseImage = async (): Promise<boolean> => {
+    const current = state.image
+    if (!current) return false
+
+    try {
+      dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
+      const filtered = await denoiseBitmap(current.bitmap)
+      const previous = current.bitmap
+      imageId.current += 1
+      previous.close()
+      dispatch({
+        type: 'REPLACE_IMAGE',
+        image: { ...current, bitmap: filtered, width: filtered.width, height: filtered.height },
+      })
+      return true
+    } catch (error) {
+      logger.error('denoiseImage failed', error)
+      dispatch({ type: 'SET_IMAGE_STATUS', status: 'error' })
+      return false
+    }
+  }
+
   return (
     <EditorContext
       value={{
@@ -454,6 +478,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
         resetAdjustements,
         applyPreset,
         loadImage,
+        denoiseImage,
         cropRegion: state.cropRegion,
         setCrop,
         clearCrop,

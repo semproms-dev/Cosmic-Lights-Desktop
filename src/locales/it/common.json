@@ -345,7 +345,12 @@
   "adjustments": {
     "valueLabel": "{{label}}: valore",
     "auto": "Auto",
-    "autoUnavailable": "Disponibile quando l'editor di immagini sarà connesso"
+    "autoUnavailable": "Disponibile quando l'editor di immagini sarà connesso",
+    "autoNative": "Riduci il rumore della foto aperta con il filtro NLM nativo",
+    "denoiseIdle": "Pronto",
+    "denoiseRunning": "Riduzione rumore…",
+    "denoiseDone": "Fatto",
+    "denoiseError": "Errore"
   },
   "folderNav": {
     "home": "Home",
