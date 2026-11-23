@@ -350,7 +350,12 @@
     "denoiseIdle": "Pronto",
     "denoiseRunning": "Riduzione rumore…",
     "denoiseDone": "Fatto",
-    "denoiseError": "Errore"
+    "denoiseError": "Errore",
+    "denoiseProgress": "Avanzamento della riduzione del rumore",
+    "onlyRawCanDenoise": "Solo i file RAW possono essere ridotti di rumore",
+    "alreadyDenoised": "L'immagine è già stata ridotta di rumore",
+    "stopDenoise": "Ferma",
+    "denoiseCancelled": "Interrotto"
   },
   "folderNav": {
     "home": "Home",

@@ -350,7 +350,12 @@
     "denoiseIdle": "En espera",
     "denoiseRunning": "Denoising…",
     "denoiseDone": "Listo",
-    "denoiseError": "Erro"
+    "denoiseError": "Erro",
+    "denoiseProgress": "Progreso do denoise",
+    "onlyRawCanDenoise": "Só se poden denoisear ficheiros RAW",
+    "alreadyDenoised": "A imaxe xa foi denoiseada",
+    "stopDenoise": "Deter",
+    "denoiseCancelled": "Detido"
   },
   "folderNav": {
     "home": "Inicio",

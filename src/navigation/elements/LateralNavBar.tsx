@@ -1,5 +1,6 @@
 import { Stack, Tooltip, UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { useEditor } from '../../editor/editorContext'
 import {
   IconAdjustments,
   IconCrop,
@@ -31,6 +32,7 @@ interface LateralNavBarProps {
 
 export function LateralNavBar({ active, onChange, position }: LateralNavBarProps) {
   const { t } = useTranslation(['common'])
+  const { isDenoising } = useEditor()
 
   return (
     <nav
@@ -48,6 +50,8 @@ export function LateralNavBar({ active, onChange, position }: LateralNavBarProps
               data-active={key === active || undefined}
               aria-label={label}
               aria-pressed={key === active}
+              aria-disabled={isDenoising}
+              disabled={isDenoising}
               onClick={() => onChange(key)}
             >
               <Icon size="1.375rem" stroke={1.5} />

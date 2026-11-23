@@ -32,6 +32,9 @@ export interface RotationSpin {
 
 export type CropOverlayType = 'thirds' | 'diagonal' | 'spiral' | 'square';
 
+/** Resultado de un pase de denoise, usado por el badge del panel. */
+export type DenoiseResult = 'done' | 'cancelled' | 'error'
+
 
 /**
  * Shared editor state. For now it holds the live adjustment values; the canvas
@@ -48,13 +51,19 @@ export interface EditorState {
   imageStatus: ImageStatus
   /** Whether the current image has unsaved changes. */
   imageDirty: boolean
+  /** True after the native denoiser replaced the pixels; the WebGL pass must skip luma denoise. */
+  nativeDenoised: boolean
+  /** True while the native denoiser runs; image sliders are locked until it finishes. */
+  isDenoising: boolean
+  /** Detiene el pase en curso, también dentro del filtro nativo. */
+  cancelDenoise: () => void
   /** Decodes a RAW file and stores it for the canvas to draw. */
   loadImage: (file: File) => Promise<void>
   /**
    * Applies the native NLM denoiser to the open image and replaces its pixels.
-   * Returns whether the operation succeeded so the caller can show its status.
+   * Devuelve si terminó, se detuvo o falló para que la insignia concuerde.
    */
-  denoiseImage: () => Promise<boolean>
+  denoiseImage: (onProgress?: (percent: number) => void) => Promise<DenoiseResult>
   /** Updates a single adjustment value. */
   setAdjustment: (key: string, value: number) => void
   /** Replaces the control points of one curve channel. */

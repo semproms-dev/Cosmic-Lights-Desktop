@@ -4,13 +4,13 @@ import { useEditor } from "../../editor/editorContext";
 
 export function RotationComponent() {
     const { t } = useTranslation(['common']);
-    const {image, setRotationAngle, angle, commit} = useEditor();
+    const {image, isDenoising, setRotationAngle, angle, commit} = useEditor();
     return (
         <Stack>
             <Title order={5}>{t('masks.rotation')}</Title>
             <Slider
               style={{flex: 1}}
-              disabled={image === null}
+              disabled={image === null || isDenoising}
               value={angle}
               onChange={setRotationAngle}
               onChangeEnd={commit}

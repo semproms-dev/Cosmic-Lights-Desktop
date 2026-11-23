@@ -39,7 +39,7 @@ export function TopNavBar({
   navBarPosition,
 }: TopNavBarProps) {
   const { t } = useTranslation(['common'])
-  const { image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canUndo, canRedo, clearImage } =
+  const { isDenoising, image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canUndo, canRedo, clearImage } =
     useEditor();
   const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false)
 
@@ -57,55 +57,55 @@ export function TopNavBar({
       label: t('topNav.openFile'),
       icon: IconFolderOpen,
       onClick: onOpenImage,
-      disabled: false,
+      disabled: isDenoising,
     },
     {
       label: fullScreen ? t('topNav.exitFullScreen') : t('topNav.fullScreen'),
       icon: fullScreen ? IconMaximizeOff : IconMaximize,
       onClick: onToggleFullScreen,
-      disabled: image === null,
+      disabled: image === null || isDenoising,
     },
     {
       label: showOriginal ? t('topNav.showEdited') : t('topNav.showOriginal'),
       icon: showOriginal ? IconViewfinderOff : IconViewfinder,
       onClick: () => setShowOriginal(!showOriginal),
-      disabled: image === null || !imageDirty,
+      disabled: image === null || !imageDirty || isDenoising,
     },
     {
       label: t('topNav.undoAll'),
       icon: IconRestore,
       onClick: openResetDialog,
-      disabled: !canUndo,
+      disabled: !canUndo || isDenoising,
     },
     {
       label: t('topNav.undo'),
       icon: IconArrowBackUp,
       onClick: undo,
-      disabled: !canUndo,
+      disabled: !canUndo || isDenoising,
     },
     {
       label: t('topNav.redo'),
       icon: IconArrowForwardUp,
       onClick: redo,
-      disabled: !canRedo,
+      disabled: !canRedo || isDenoising,
     },
     {
       label: t('topNav.settings'),
       icon: IconSettings,
       onClick: onOpenSettings,
-      disabled: false,
+      disabled: isDenoising,
     },
     {
       label: t('topNav.close'),
       icon: RxCross2,
       disabled: image === null,
-      onClick: imageDirty ? confirmWindow : clearImage
+      onClick: imageDirty ? confirmWindow : clearImage || isDenoising
     },
     {
       label: t('topNav.about'),
       icon: IconInfoCircle,
       onClick: onOpenAbout,
-      disabled: false,
+      disabled: isDenoising,
     },
   ]
 

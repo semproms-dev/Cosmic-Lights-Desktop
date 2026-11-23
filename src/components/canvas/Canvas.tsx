@@ -136,6 +136,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     commitToken,
     geometry,
     resetGeometry,
+    nativeDenoised,
   } = useEditor()
   const { view, setView } = useView()
 
@@ -283,8 +284,18 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
         renderer.setGeometry(showOriginal ? IDENTITY_GEOMETRY : geometry);
       }
       renderer.setView(view.scale, view.offsetX, view.offsetY)
+      const renderAdjustments = toRenderAdjustments(
+        showOriginal ? buildInitialAdjustments() : adjustments,
+      )
+      // El filtro nativo ya limpió la imagen: dejar que el shader vuelva a
+      // denoisear produciría un resultado sobre-suavizado. Los sliders del usuario
+      // no se tocan, solo se neutralizan en el pase de render.
+      if (nativeDenoised && !showOriginal) {
+        renderAdjustments.colorNoise = 0
+        renderAdjustments.luminanceNoise = 0
+      }
       renderer.render(
-        toRenderAdjustments(showOriginal ? buildInitialAdjustments() : adjustments),
+        renderAdjustments,
         showOriginal ? NO_MASKS : masks,
         maskAlphas.current,
         showOriginal ? null : overlayMaskId,

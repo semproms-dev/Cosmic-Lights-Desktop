@@ -106,9 +106,10 @@ export function MasksPanel() {
     maskStatus,
     modelProgress,
     retryMask,
+    isDenoising,
   } = useEditor()
 
-  const disabled = image === null
+  const disabled = image === null || isDenoising
   const atCap = masks.length >= MAX_MASKS
   const { showContextMenu } = useContextMenu();
   const active = masks.find((m) => m.id === activeMaskId) ?? null
@@ -287,6 +288,7 @@ export function MasksPanel() {
               </Group>
               <Slider
                 value={brush.size}
+                disabled={disabled}
                 onChange={(v) => setBrush({ size: v })}
                 min={BRUSH_SIZE_MIN}
                 max={BRUSH_SIZE_MAX}
@@ -300,6 +302,7 @@ export function MasksPanel() {
               </Group>
               <Slider
                 value={brush.hardness}
+                disabled={disabled}
                 onChange={(v) => setBrush({ hardness: v })}
                 min={0}
                 max={1}
@@ -322,7 +325,7 @@ export function MasksPanel() {
                   </Group>
                   <Slider
                     value={active.adjustments[key]}
-                    disabled={activeBusy}
+                    disabled={disabled || activeBusy}
                     onChange={(v) => {
                       // Hide the red overlay while dragging so the change shows.
                       setMaskOverlayHidden(true)

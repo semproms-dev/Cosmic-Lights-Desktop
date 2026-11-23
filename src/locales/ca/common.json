@@ -350,7 +350,12 @@
     "denoiseIdle": "En espera",
     "denoiseRunning": "Denoisejant…",
     "denoiseDone": "Fet",
-    "denoiseError": "Error"
+    "denoiseError": "Error",
+    "denoiseProgress": "Progrés del denoise",
+    "onlyRawCanDenoise": "Només es poden denoisejar fitxers RAW",
+    "alreadyDenoised": "La imatge ja ha estat denoisejada",
+    "stopDenoise": "Atura",
+    "denoiseCancelled": "Aturat"
   },
   "folderNav": {
     "home": "Inici",

@@ -346,11 +346,16 @@
     "valueLabel": "{{label}}: valor",
     "auto": "Auto",
     "autoUnavailable": "Disponible al conectar el editor de imagen",
-    "autoNative": "Denoisear la foto abierta con el filtro NLM nativo",
+    "autoNative": "Mejorar la foto abierta con el filtro NLM nativo",
     "denoiseIdle": "En espera",
-    "denoiseRunning": "Denoiseando…",
+    "denoiseRunning": "Mejorando…",
     "denoiseDone": "Listo",
-    "denoiseError": "Error"
+    "denoiseError": "Error",
+    "denoiseProgress": "Progreso del proceso",
+    "onlyRawCanDenoise": "Solo se pueden denoisear archivos RAW",
+    "alreadyDenoised": "La imagen ya ha sido mejorada",
+    "stopDenoise": "Detener",
+    "denoiseCancelled": "Detenido"
   },
   "folderNav": {
     "home": "Inicio",

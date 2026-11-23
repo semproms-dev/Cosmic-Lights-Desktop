@@ -7,7 +7,9 @@ import type { CropRegion } from './image'
 import { DEFAULT_CROP_ORIENTATION, IDENTITY_VIEW, type CanvasView } from './crop'
 import { decodeImage } from './decodeImage'
 import { denoiseBitmap } from './nlm/denoiseBitmap'
-import { EditorContext, ViewContext, type CropOverlayType, type RotationSpin } from './editorContext'
+import { CHROMA_NOISE_SIGMA_AT_100, denoiseParams, lumaShapeCurve } from './noise'
+import { nlmParams } from './nlm'
+import { EditorContext, ViewContext, type CropOverlayType, type DenoiseResult, type RotationSpin } from './editorContext'
 import { editorReducer, buildInitialAdjustments, type CropOrientation } from './editorReducer'
 import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
 import { logger } from '../logger'
@@ -59,6 +61,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
       image: null,
       imageStatus: 'idle' as const,
       imageDirty: false,
+      nativeDenoised: false,
       cropRegion: null,
       cropRatio: 'Original',
       cropOrientation: DEFAULT_CROP_ORIENTATION,
@@ -91,6 +94,11 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const setBrush = (patch: Partial<BrushSettings>) => {
     setBrushState((current) => ({ ...current, ...patch }))
   }
+
+  // Transient UI: the native denoiser replaces the bitmap when it finishes, so
+  // no image control may write a value while it is running. Not undoable.
+  const [isDenoising, setIsDenoising] = useState(false)
+  const denoiseController = useRef<AbortController | null>(null)
 
   // Crop overlay guide choice ('thirds' | 'diagonal' | …). Transient, like the
   // canvas view: it only changes what gets drawn over the crop frame, never the
@@ -433,6 +441,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
           source: decoded.source,
           noise: decoded.noise,
           histogram: decoded.histogram,
+          denoised: false,
         },
       })
     } catch (error) {
@@ -442,26 +451,71 @@ export function EditorProvider({ children }: EditorProviderProps) {
   }
 
   /** Runs the native NLM filter on the open image and swaps in the result. */
-  const denoiseImage = async (): Promise<boolean> => {
+  const denoiseImage = async (
+    onProgress?: (percent: number) => void,
+  ): Promise<DenoiseResult> => {
     const current = state.image
-    if (!current) return false
+    if (!current) return 'error'
 
+    const controller = new AbortController()
+    denoiseController.current = controller
+    setIsDenoising(true)
     try {
       dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
-      const filtered = await denoiseBitmap(current.bitmap)
+      // El botón es "Auto": prioriza la σ medida del archivo. Si no hay
+      // estimación, cae a la σ que derivan los sliders de ruido.
+      const sigma =
+        current.noise?.lumaSigma ??
+        nlmParams(
+          denoiseParams({
+            colorNoise: state.adjustments.colorNoise ?? 0,
+            luminanceNoise: state.adjustments.luminanceNoise ?? 0,
+            luminanceDetail: state.adjustments.luminanceDetail ?? 0,
+          }),
+        ).sigma
+      // La medición de croma existe desde la carga del archivo, pero hasta ahora
+      // el pase nativo la ignoraba: por eso sobrevivían los puntos de color.
+      // Si no hay medición, la σ se deriva del slider como en la ruta de luma.
+      const chromaSigma =
+        current.noise?.chromaSigma ??
+        ((state.adjustments.colorNoise ?? 0) / 100) * CHROMA_NOISE_SIGMA_AT_100
+      const filtered = await denoiseBitmap(current.bitmap, sigma, onProgress, controller.signal, {
+        sigma: chromaSigma,
+        lumaShape: lumaShapeCurve(current.noise),
+      })
+      // El bitmap original sigue intacto: solo se sustituye si no se detuvo.
       const previous = current.bitmap
       imageId.current += 1
       previous.close()
       dispatch({
         type: 'REPLACE_IMAGE',
-        image: { ...current, bitmap: filtered, width: filtered.width, height: filtered.height },
+        nativeDenoised: true,
+        image: {
+          ...current,
+          bitmap: filtered,
+          width: filtered.width,
+          height: filtered.height,
+          denoised: true,
+        },
       })
-      return true
+      return 'done'
     } catch (error) {
+      if (controller.signal.aborted) {
+        dispatch({ type: 'SET_IMAGE_STATUS', status: 'idle' })
+        return 'cancelled'
+      }
       logger.error('denoiseImage failed', error)
       dispatch({ type: 'SET_IMAGE_STATUS', status: 'error' })
-      return false
+      return 'error'
+    } finally {
+      denoiseController.current = null
+      setIsDenoising(false)
     }
+  }
+
+  /** Detiene el pase en curso; el C corta en la próxima fila. */
+  const cancelDenoise = () => {
+    denoiseController.current?.abort()
   }
 
   return (
@@ -472,6 +526,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
         image: state.image,
         imageStatus: state.imageStatus,
         imageDirty: state.imageDirty,
+        nativeDenoised: state.nativeDenoised,
+        isDenoising,
         setAdjustment,
         setCurve,
         resetCurves,
@@ -479,6 +535,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
         applyPreset,
         loadImage,
         denoiseImage,
+        cancelDenoise,
         cropRegion: state.cropRegion,
         setCrop,
         clearCrop,

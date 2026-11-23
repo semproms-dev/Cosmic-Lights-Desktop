@@ -54,10 +54,13 @@ export function ControlSlider({
   trackGradient,
 }: ControlSliderProps) {
   const { hovered, ref } = useHover();
-  const { image } = useEditor();
+  const { image, isDenoising } = useEditor();
   const { t } = useTranslation(['common']);
   const { preferences } = usePreferences();
-  const showReset = hovered && onReset !== undefined;
+  // Denoise swaps the bitmap beneath every adjustment. Lock the whole row while
+  // it runs so a dragged value cannot be lost in the swap.
+  const controlsDisabled = image === null || isDenoising;
+  const showReset = hovered && onReset !== undefined && !controlsDisabled;
   const [prevValue, setPrevValue] = useState(value);
   const [inputValue, setInputValue] = useState(String(roundAccurate(value)));
   const [focused, setFocused] = useState(false);
@@ -148,8 +151,8 @@ export function ControlSlider({
           <Text
             size="sm"
             className={classes.label}
-            onClick={onReset}
-            style={{ cursor: onReset === undefined ? 'default' : 'pointer' }}
+            onClick={controlsDisabled ? undefined : onReset}
+            style={{ cursor: onReset === undefined || controlsDisabled ? 'default' : 'pointer' }}
             ref={ref}
           >
             <span style={{ visibility: showReset ? 'hidden' : 'visible' }}>{label}</span>
@@ -178,7 +181,7 @@ export function ControlSlider({
             style={{ visibility: input ? 'visible' : 'hidden' }}
             aria-hidden={input ? undefined : true}
             aria-label={label}
-            disabled={image === null}
+            disabled={controlsDisabled}
             value={inputValue}
             onChange={(event) => {
               setInputValue(event.currentTarget.value);
@@ -220,15 +223,18 @@ export function ControlSlider({
             aria-valuenow={value}
             // Hidden, it must also leave the tab order, or a Tab through the
             // panel would stop on a readout nobody can see.
-            tabIndex={image === null || input ? -1 : 0}
-            style={{ visibility: input ? 'hidden' : 'visible', cursor: 'pointer' }}
+            tabIndex={controlsDisabled || input ? -1 : 0}
+            aria-disabled={controlsDisabled}
+            style={{ visibility: input ? 'hidden' : 'visible', cursor: controlsDisabled ? 'default' : 'pointer' }}
             onClick={() => {
+              if (controlsDisabled) return
               // Re-seed the mirror from the committed value on open, so a
               // cancelled edit never shows up next time the input appears.
               setInputValue(String(roundAccurate(value)));
               setInput(!input);
             }}
             onKeyDown={(event) => {
+              if (controlsDisabled) return
               if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
                 event.preventDefault();
                 nudge(event.key === 'ArrowUp' ? 1 : -1);
@@ -247,7 +253,7 @@ export function ControlSlider({
       <Slider
         value={value}
         onChange={onChange}
-        disabled={image === null}
+        disabled={controlsDisabled}
         onChangeEnd={onChangeEnd}
         min={min}
         max={max}
@@ -255,15 +261,15 @@ export function ControlSlider({
         label={null}
         thumbLabel={label}
         styles={
-          trackGradient !== undefined && image !== null
+          trackGradient !== undefined && !controlsDisabled
             ? {
                 // Mantine paints the track through an opaque ::before that
                 // reads `--track-bg`, with the solid filled bar above both, so
                 // a plain `background` on the track never shows. Hand the
                 // pseudo-element a transparent colour through the variable it
                 // reads, hide the bar, and put the gradient on the track
-                // itself. Only while an image is open: disabled has to keep
-                // Mantine's own disabled track and bar colours.
+                // itself. Only while the control is enabled: disabled has to
+                // keep Mantine's own disabled track and bar colours.
                 track: { backgroundImage: trackGradient, '--track-bg': 'transparent' } as CSSProperties,
                 bar: { backgroundColor: 'transparent' },
               }

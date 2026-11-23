@@ -350,7 +350,12 @@
     "denoiseIdle": "Prêt",
     "denoiseRunning": "Débruitage…",
     "denoiseDone": "Terminé",
-    "denoiseError": "Erreur"
+    "denoiseError": "Erreur",
+    "denoiseProgress": "Progression du débruitage",
+    "onlyRawCanDenoise": "Seuls les fichiers RAW peuvent être débruités",
+    "alreadyDenoised": "L'image a déjà été débruitée",
+    "stopDenoise": "Arrêter",
+    "denoiseCancelled": "Arrêté"
   },
   "folderNav": {
     "home": "Accueil",

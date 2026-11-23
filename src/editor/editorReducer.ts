@@ -33,6 +33,8 @@ export interface EditorStoreState {
   imageStatus: ImageStatus
   /** ¿Ha sido la imagen modificada? */
   imageDirty: boolean
+  /** El filtro nativo ya actuó: el renderer debe saltarse su propio denoise. */
+  nativeDenoised: boolean
   /** Region recortada por el usuario  */
   cropRegion: CropRegion | null
   /** Aspect ratio seleccionado en el panel: 'Original' | '1:1' | ... | 'Free'. */
@@ -71,7 +73,7 @@ export type EditorAction =
   | { type: 'SET_CURVE'; channel: ChannelId; points: CurvePoint[] }
   | { type: 'RESET_CURVES' }
   | { type: 'SET_IMAGE'; image: LoadedImage }
-  | { type: 'REPLACE_IMAGE'; image: LoadedImage }
+  | { type: 'REPLACE_IMAGE'; image: LoadedImage; nativeDenoised?: boolean }
   | { type: 'SET_IMAGE_STATUS'; status: ImageStatus }
   | { type: 'CLEAR_IMAGE' }
   | { type: 'RESET_ADJUSTEMENTS'}
@@ -243,9 +245,15 @@ export function editorReducer(
            cropRegion: null, cropRatio: 'Original', cropOrientation: DEFAULT_CROP_ORIENTATION,
            adjustments: buildInitialAdjustments(), curves: buildDefaultCurves(),
            masks: [], activeMaskId: null, orientation: IDENTITY_ORIENTATION,
-           geometry: IDENTITY_GEOMETRY }
+           geometry: IDENTITY_GEOMETRY, nativeDenoised: false }
     case 'REPLACE_IMAGE':
-      return { ...state, image: action.image, imageStatus: 'idle', imageDirty: true }
+      return {
+        ...state,
+        image: action.image,
+        imageStatus: 'idle',
+        imageDirty: true,
+        nativeDenoised: action.nativeDenoised ?? state.nativeDenoised,
+      }
     case 'SET_IMAGE_STATUS':
       return { ...state, imageStatus: action.status }
     case 'CLEAR_IMAGE':
@@ -263,6 +271,7 @@ export function editorReducer(
         activeMaskId: null,
         orientation: IDENTITY_ORIENTATION,
         geometry: IDENTITY_GEOMETRY,
+        nativeDenoised: false,
       }
     case 'RESET_ADJUSTEMENTS':
       return { ...state, adjustments: buildInitialAdjustments(), imageDirty: false }

@@ -5,9 +5,11 @@ import {
   Button,
   Group,
   NumberInput,
+  Progress,
   Slider,
   Stack,
   Text,
+  Tooltip,
 } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { useEditor } from '../../editor/editorContext'
@@ -18,12 +20,13 @@ import { CurvesAdjustments } from '../../components/sliders/elements/CurvesAdjus
 import { DetailsAdjustments } from '../../components/sliders/elements/DetailsAdjustments'
 import { EffectsAdjustments } from '../../components/sliders/elements/EffectsAdjustments'
 
-type DenoiseState = 'idle' | 'running' | 'done' | 'error'
+type DenoiseState = 'idle' | 'running' | 'done' | 'cancelled' | 'error'
 
 const DENOISE_BADGE_COLOR: Record<DenoiseState, string> = {
   idle: 'gray',
   running: 'blue',
   done: 'green',
+  cancelled: 'orange',
   error: 'red',
 }
 
@@ -31,6 +34,7 @@ const DENOISE_LABEL_KEY: Record<DenoiseState, string> = {
   idle: 'adjustments.denoiseIdle',
   running: 'adjustments.denoiseRunning',
   done: 'adjustments.denoiseDone',
+  cancelled: 'adjustments.denoiseCancelled',
   error: 'adjustments.denoiseError',
 }
 
@@ -68,20 +72,38 @@ const DEFAULTS = Object.fromEntries([
  * until the image editor state is connected to the Tauri app. */
 export function AdjustmentsPanel() {
   const { t } = useTranslation(['common'])
-  const { image, imageStatus, denoiseImage } = useEditor()
+  const { image, imageStatus, denoiseImage, cancelDenoise, isDenoising } = useEditor()
   const [denoiseState, setDenoiseState] = useState<DenoiseState>('idle')
+  const [denoiseProgress, setDenoiseProgress] = useState(0)
   const [values, setValues] = useState(DEFAULTS)
+  const isRaw = image?.source === 'raw';
 
   // Una foto nueva no hereda el estado del denoise anterior.
   useEffect(() => {
     setDenoiseState('idle')
+    setDenoiseProgress(0)
   }, [image])
 
+  const isAvailableDenoising = () => {
+    return !image 
+      || denoiseState === 'running' 
+      || imageStatus === 'loading' 
+      || image.denoised 
+      || !isRaw;
+  }
+
+  const denoiseHintKey = !isRaw
+    ? 'adjustments.onlyRawCanDenoise'
+    : image?.denoised
+      ? 'adjustments.alreadyDenoised'
+      : 'adjustments.autoNative'
+
   const handleDenoise = async () => {
-    if (!image || denoiseState === 'running') return
+    if (!isRaw || denoiseState === 'running') return
+    setDenoiseProgress(0)
     setDenoiseState('running')
-    const ok = await denoiseImage()
-    setDenoiseState(ok ? 'done' : 'error')
+    const result = await denoiseImage(setDenoiseProgress)
+    setDenoiseState(result)
   }
 
   const update = (key: string, value: number) => {
@@ -102,6 +124,7 @@ export function AdjustmentsPanel() {
             min={spec.min}
             max={spec.max}
             step={spec.step ?? 1}
+            disabled={isDenoising}
             value={value}
             onChange={(next) => {
               if (typeof next === 'number') update(spec.key, Math.min(spec.max, Math.max(spec.min, next)))
@@ -115,6 +138,7 @@ export function AdjustmentsPanel() {
           min={spec.min}
           max={spec.max}
           step={spec.step ?? 1}
+          disabled={isDenoising}
           onChange={(next) => update(spec.key, next)}
           color="gray"
         />
@@ -149,19 +173,44 @@ export function AdjustmentsPanel() {
                     aria-live="polite"
                   >
                     {t(DENOISE_LABEL_KEY[denoiseState])}
+                    {denoiseState === 'running' ? ` ${denoiseProgress}%` : ''}
                   </Badge>
-                  <Button
-                    size="compact-xs"
-                    variant="subtle"
-                    title={t('adjustments.autoNative')}
-                    onClick={handleDenoise}
-                    disabled={!image || denoiseState === 'running' || imageStatus === 'loading'}
-                    loading={denoiseState === 'running'}
-                  >
-                    {t('adjustments.auto')}
-                  </Button>
+                  <Tooltip label={t(denoiseHintKey)}>
+                    <Button
+                      size="compact-xs"
+                      variant="subtle"
+                      title={t(denoiseHintKey)}
+                      onClick={handleDenoise}
+                      disabled={isAvailableDenoising()}
+                      loading={denoiseState === 'running'}
+                    >
+                      {t('adjustments.auto')}
+                    </Button>
+                  </Tooltip>
+                  {denoiseState === 'running' && (
+                    <Button
+                      size="compact-xs"
+                      variant="light"
+                      color="red"
+                      onClick={cancelDenoise}
+                    >
+                      {t('adjustments.stopDenoise')}
+                    </Button>
+                  )}
                 </Group>
               </Group>
+              {denoiseState === 'running' && (
+                <Stack gap={4}>
+                  <Progress
+                    value={denoiseProgress}
+                    size="sm"
+                    radius="xl"
+                    color="blue"
+                    aria-label={t('adjustments.denoiseProgress')}
+                  />
+                  <Text size="xs" ta="right" c="dimmed">{denoiseProgress}%</Text>
+                </Stack>
+              )}
               {NOISE.map((spec) => slider(spec))}
             </Stack>
           </Stack>

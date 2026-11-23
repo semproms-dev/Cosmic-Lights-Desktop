@@ -36,6 +36,11 @@ export interface LoadedImage {
      * happened when the pixels were already in memory.
      */
     histogram: LumaHistogram | null,
+    /**
+     * We need to know if the picture has already been denoised to avoid applying the algorithm
+     * twice.
+     */
+    denoised: boolean | undefined
 }
 
 export type ImageState = LoadedImage | null;

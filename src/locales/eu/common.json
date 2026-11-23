@@ -350,7 +350,12 @@
     "denoiseIdle": "Zain",
     "denoiseRunning": "Denoisetzen…",
     "denoiseDone": "Eginda",
-    "denoiseError": "Errorea"
+    "denoiseError": "Errorea",
+    "denoiseProgress": "Denoisetzearen aurrerapena",
+    "onlyRawCanDenoise": "RAW fitxategiak soilik denoiseitu daitezke",
+    "alreadyDenoised": "Irudia dagoeneko denoiseitu da",
+    "stopDenoise": "Gelditu",
+    "denoiseCancelled": "Geldituta"
   },
   "folderNav": {
     "home": "Hasiera",

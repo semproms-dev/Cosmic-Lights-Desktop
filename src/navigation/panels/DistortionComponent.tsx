@@ -14,8 +14,8 @@ import type { Geometry } from '../../editor/geometry';
  */
 export function DistortionComponent() {
   const { t } = useTranslation(['common']);
-  const { image, geometry, setGeometry, commit } = useEditor();
-  const disabled = image === null;
+  const { image, isDenoising, geometry, setGeometry, commit } = useEditor();
+  const disabled = image === null || isDenoising;
 
   /**
    * One geometry slider: the store is the only source of truth for its value.

@@ -350,7 +350,12 @@
     "denoiseIdle": "Bereit",
     "denoiseRunning": "Entrauschen…",
     "denoiseDone": "Fertig",
-    "denoiseError": "Fehler"
+    "denoiseError": "Fehler",
+    "denoiseProgress": "Entrauschfortschritt",
+    "onlyRawCanDenoise": "Nur RAW-Dateien können entrauscht werden",
+    "alreadyDenoised": "Das Bild wurde bereits entrauscht",
+    "stopDenoise": "Stopp",
+    "denoiseCancelled": "Gestoppt"
   },
   "folderNav": {
     "home": "Start",

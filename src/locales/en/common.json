@@ -350,7 +350,12 @@
     "denoiseIdle": "Idle",
     "denoiseRunning": "Denoising…",
     "denoiseDone": "Done",
-    "denoiseError": "Error"
+    "denoiseError": "Error",
+    "denoiseProgress": "Denoise progress",
+    "onlyRawCanDenoise": "Only RAW files can denoise",
+    "alreadyDenoised": "Image has been already denoised",
+    "stopDenoise": "Stop",
+    "denoiseCancelled": "Stopped"
   },
   "folderNav": {
     "home": "Home",

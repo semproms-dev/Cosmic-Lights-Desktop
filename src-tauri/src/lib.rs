@@ -14,7 +14,11 @@ pub fn run() {
             #[cfg(target_os = "linux")]
             close_without_teardown(_event);
         })
-        .invoke_handler(tauri::generate_handler![greet, nlm::nlm_denoise_native])
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            nlm::nlm_denoise_native,
+            nlm::nlm_cancel_native
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
