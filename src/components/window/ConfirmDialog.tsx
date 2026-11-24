@@ -32,7 +32,7 @@ export function ConfirmDialog({
 
   return (
     <Modal opened={opened} onClose={onClose} title={title} centered={centered} size={size}>
-      <Text>{message}</Text>
+      <Text style={{ whiteSpace: 'pre-line' }}>{message}</Text>
       <Group mt="xl" justify="flex-end">
         <Button variant="default" onClick={onClose} disabled={loading}>
           {cancelText}

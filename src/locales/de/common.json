@@ -355,7 +355,16 @@
     "onlyRawCanDenoise": "Nur RAW-Dateien können entrauscht werden",
     "alreadyDenoised": "Das Bild wurde bereits entrauscht",
     "stopDenoise": "Stopp",
-    "denoiseCancelled": "Gestoppt"
+    "denoiseCancelled": "Gestoppt",
+    "denoiseConfirmTitle": "Entrauschen bestätigen",
+    "denoiseConfirmMessage": "Dies startet einen Prozess, der die Hardware deines Computers stark belastet. Dieser Vorgang kann mehrere Minuten dauern, während denen CosmicLights nicht verfügbar ist. Sobald er abgeschlossen ist, kannst du weiterarbeiten. Der Vorgang kann jederzeit gestoppt werden.\n\nMöchtest du fortfahren?",
+    "denoiseConfirmAction": "Fortfahren"
+  },
+  "denoiseCompare": {
+    "button": "Vergleichen",
+    "title": "Vor und nach dem Entrauschen",
+    "before": "Vorher",
+    "after": "Nachher"
   },
   "folderNav": {
     "home": "Start",

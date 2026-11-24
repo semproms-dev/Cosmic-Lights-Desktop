@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   Group,
+  Modal,
   NumberInput,
   Progress,
   Slider,
@@ -12,7 +13,9 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import ReactCompareImage from 'react-compare-image'
 import { useEditor } from '../../editor/editorContext'
+import { ConfirmDialog } from '../../components/window/ConfirmDialog'
 
 import { BasicAdjustments } from '../../components/sliders/elements/BasicAsjustmants'
 import { ColorAdjustments } from '../../components/sliders/elements/ColorAdjustments'
@@ -72,9 +75,20 @@ const DEFAULTS = Object.fromEntries([
  * until the image editor state is connected to the Tauri app. */
 export function AdjustmentsPanel() {
   const { t } = useTranslation(['common'])
-  const { image, imageStatus, denoiseImage, cancelDenoise, isDenoising } = useEditor()
+  const {
+    image,
+    imageStatus,
+    denoiseImage,
+    cancelDenoise,
+    isDenoising,
+    denoiseComparison,
+    denoiseComparisonOpen,
+    openDenoiseComparison,
+    closeDenoiseComparison,
+  } = useEditor()
   const [denoiseState, setDenoiseState] = useState<DenoiseState>('idle')
   const [denoiseProgress, setDenoiseProgress] = useState(0)
+  const [denoiseConfirmOpen, setDenoiseConfirmOpen] = useState(false)
   const [values, setValues] = useState(DEFAULTS)
   const isRaw = image?.source === 'raw';
 
@@ -82,6 +96,7 @@ export function AdjustmentsPanel() {
   useEffect(() => {
     setDenoiseState('idle')
     setDenoiseProgress(0)
+    setDenoiseConfirmOpen(false)
   }, [image])
 
   const isAvailableDenoising = () => {
@@ -104,6 +119,11 @@ export function AdjustmentsPanel() {
     setDenoiseState('running')
     const result = await denoiseImage(setDenoiseProgress)
     setDenoiseState(result)
+  }
+
+  const confirmDenoise = () => {
+    setDenoiseConfirmOpen(false)
+    void handleDenoise()
   }
 
   const update = (key: string, value: number) => {
@@ -147,85 +167,125 @@ export function AdjustmentsPanel() {
   }
 
   return (
-    <Accordion multiple defaultValue={['basic']} className="adjustments-accordion">
-      <Accordion.Item  value='basic'>
-        <Accordion.Control><Text fw={700}>{t('groups.basic')}</Text></Accordion.Control>
-        <Accordion.Panel><BasicAdjustments /></Accordion.Panel>
-      </Accordion.Item>
-      <Accordion.Item value="color">
-        <Accordion.Control><Text fw={700}>{t('groups.color')}</Text></Accordion.Control>
-        <Accordion.Panel><ColorAdjustments /></Accordion.Panel>
-      </Accordion.Item>
+    <>
+      <Accordion multiple defaultValue={['basic']} className="adjustments-accordion">
+        <Accordion.Item  value='basic'>
+          <Accordion.Control><Text fw={700}>{t('groups.basic')}</Text></Accordion.Control>
+          <Accordion.Panel><BasicAdjustments /></Accordion.Panel>
+        </Accordion.Item>
+        <Accordion.Item value="color">
+          <Accordion.Control><Text fw={700}>{t('groups.color')}</Text></Accordion.Control>
+          <Accordion.Panel><ColorAdjustments /></Accordion.Panel>
+        </Accordion.Item>
 
-      <Accordion.Item value="details">
-        <Accordion.Control><Text fw={700}>{t('groups.details')}</Text></Accordion.Control>
-        <Accordion.Panel>
-          <Stack gap="md">
-            <DetailsAdjustments />
-            <Stack gap="xs">
-              <Group justify="space-between">
-                <Text fw={500} size="sm">{t('groups.noise')}</Text>
-                <Group gap="xs">
-                  <Badge
-                    size="sm"
-                    variant="light"
-                    color={DENOISE_BADGE_COLOR[denoiseState]}
-                    aria-live="polite"
-                  >
-                    {t(DENOISE_LABEL_KEY[denoiseState])}
-                    {denoiseState === 'running' ? ` ${denoiseProgress}%` : ''}
-                  </Badge>
-                  <Tooltip label={t(denoiseHintKey)}>
-                    <Button
-                      size="compact-xs"
-                      variant="subtle"
-                      title={t(denoiseHintKey)}
-                      onClick={handleDenoise}
-                      disabled={isAvailableDenoising()}
-                      loading={denoiseState === 'running'}
-                    >
-                      {t('adjustments.auto')}
-                    </Button>
-                  </Tooltip>
-                  {denoiseState === 'running' && (
-                    <Button
-                      size="compact-xs"
+        <Accordion.Item value="details">
+          <Accordion.Control><Text fw={700}>{t('groups.details')}</Text></Accordion.Control>
+          <Accordion.Panel>
+            <Stack gap="md">
+              <DetailsAdjustments />
+              <Stack gap="xs">
+                <Group justify="space-between">
+                  <Text fw={500} size="sm">{t('groups.noise')}</Text>
+                  <Group gap="xs">
+                    <Badge
+                      size="sm"
                       variant="light"
-                      color="red"
-                      onClick={cancelDenoise}
+                      color={DENOISE_BADGE_COLOR[denoiseState]}
+                      aria-live="polite"
                     >
-                      {t('adjustments.stopDenoise')}
-                    </Button>
-                  )}
+                      {t(DENOISE_LABEL_KEY[denoiseState])}
+                      {denoiseState === 'running' ? ` ${denoiseProgress}%` : ''}
+                    </Badge>
+                    <Tooltip label={t(denoiseHintKey)}>
+                      <Button
+                        size="compact-xs"
+                        variant="subtle"
+                        title={t(denoiseHintKey)}
+                        onClick={() => setDenoiseConfirmOpen(true)}
+                        disabled={isAvailableDenoising()}
+                        loading={denoiseState === 'running'}
+                      >
+                        {t('adjustments.auto')}
+                      </Button>
+                    </Tooltip>
+                    {image?.denoised && denoiseComparison && !isDenoising && (
+                      <Button
+                        size="compact-xs"
+                        variant="light"
+                        onClick={openDenoiseComparison}
+                      >
+                        {t('denoiseCompare.button')}
+                      </Button>
+                    )}
+                    {denoiseState === 'running' && (
+                      <Button
+                        size="compact-xs"
+                        variant="light"
+                        color="red"
+                        onClick={cancelDenoise}
+                      >
+                        {t('adjustments.stopDenoise')}
+                      </Button>
+                    )}
+                  </Group>
                 </Group>
-              </Group>
-              {denoiseState === 'running' && (
-                <Stack gap={4}>
-                  <Progress
-                    value={denoiseProgress}
-                    size="sm"
-                    radius="xl"
-                    color="blue"
-                    aria-label={t('adjustments.denoiseProgress')}
-                  />
-                  <Text size="xs" ta="right" c="dimmed">{denoiseProgress}%</Text>
-                </Stack>
-              )}
-              {NOISE.map((spec) => slider(spec))}
+                {denoiseState === 'running' && (
+                  <Stack gap={4}>
+                    <Progress
+                      value={denoiseProgress}
+                      size="sm"
+                      radius="xl"
+                      color="blue"
+                      aria-label={t('adjustments.denoiseProgress')}
+                    />
+                    <Text size="xs" ta="right" c="dimmed">{denoiseProgress}%</Text>
+                  </Stack>
+                )}
+                {NOISE.map((spec) => slider(spec))}
+              </Stack>
             </Stack>
-          </Stack>
-        </Accordion.Panel>
-      </Accordion.Item>
+          </Accordion.Panel>
+        </Accordion.Item>
 
-      <Accordion.Item value="effects">
-        <Accordion.Control><Text fw={700}>{t('groups.effects')}</Text></Accordion.Control>
-        <Accordion.Panel><EffectsAdjustments /></Accordion.Panel>
-      </Accordion.Item>
+        <Accordion.Item value="effects">
+          <Accordion.Control><Text fw={700}>{t('groups.effects')}</Text></Accordion.Control>
+          <Accordion.Panel><EffectsAdjustments /></Accordion.Panel>
+        </Accordion.Item>
 
-      <Accordion.Item value="curves">
-        <Accordion.Control><Text fw={700}>{t('groups.curves')}</Text></Accordion.Control>
-        <Accordion.Panel><CurvesAdjustments /></Accordion.Panel>
-      </Accordion.Item>
-    </Accordion>
+        <Accordion.Item value="curves">
+          <Accordion.Control><Text fw={700}>{t('groups.curves')}</Text></Accordion.Control>
+          <Accordion.Panel><CurvesAdjustments /></Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+
+      <ConfirmDialog
+        opened={denoiseConfirmOpen}
+        onClose={() => setDenoiseConfirmOpen(false)}
+        onConfirm={confirmDenoise}
+        title={t('adjustments.denoiseConfirmTitle')}
+        message={t('adjustments.denoiseConfirmMessage')}
+        confirmLabel={t('adjustments.denoiseConfirmAction')}
+        cancelLabel={t('confirm.cancel')}
+        confirmColor="blue"
+      />
+
+      <Modal
+        opened={denoiseComparisonOpen}
+        onClose={closeDenoiseComparison}
+        title={t('denoiseCompare.title')}
+        size="90vw"
+        centered
+      >
+        {denoiseComparison && (
+          <ReactCompareImage
+            leftImage={denoiseComparison.beforeUrl}
+            rightImage={denoiseComparison.afterUrl}
+            leftImageLabel={t('denoiseCompare.before')}
+            rightImageLabel={t('denoiseCompare.after')}
+            sliderLineColor="var(--mantine-color-blue-5)"
+          />
+        )}
+      </Modal>
+    </>
   )
 }

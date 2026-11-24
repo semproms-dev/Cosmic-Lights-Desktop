@@ -355,7 +355,16 @@
     "onlyRawCanDenoise": "Solo i file RAW possono essere ridotti di rumore",
     "alreadyDenoised": "L'immagine è già stata ridotta di rumore",
     "stopDenoise": "Ferma",
-    "denoiseCancelled": "Interrotto"
+    "denoiseCancelled": "Interrotto",
+    "denoiseConfirmTitle": "Conferma riduzione rumore",
+    "denoiseConfirmMessage": "Questa operazione avvierà un processo che sottopone a un carico elevato l'hardware del computer. Il processo può richiedere diversi minuti, durante i quali CosmicLights resterà in attesa. Al termine, potrai riprendere il lavoro. Il processo può essere interrotto in qualsiasi momento.\n\nVuoi continuare?",
+    "denoiseConfirmAction": "Continua"
+  },
+  "denoiseCompare": {
+    "button": "Confronta",
+    "title": "Prima e dopo la riduzione rumore",
+    "before": "Prima",
+    "after": "Dopo"
   },
   "folderNav": {
     "home": "Home",

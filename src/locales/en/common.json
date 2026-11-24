@@ -355,7 +355,16 @@
     "onlyRawCanDenoise": "Only RAW files can denoise",
     "alreadyDenoised": "Image has been already denoised",
     "stopDenoise": "Stop",
-    "denoiseCancelled": "Stopped"
+    "denoiseCancelled": "Stopped",
+    "denoiseConfirmTitle": "Confirm denoising",
+    "denoiseConfirmMessage": "This will launch a process that places a heavy load on your computer’s hardware. This process may take several minutes, during which CosmicLights will remain on hold. Once it has finished, you can carry on with your work. The process can be stopped at any time.\n\nDo you wish to continue?",
+    "denoiseConfirmAction": "Continue"
+  },
+  "denoiseCompare": {
+    "button": "Compare",
+    "title": "Before and after denoising",
+    "before": "Before",
+    "after": "After"
   },
   "folderNav": {
     "home": "Home",

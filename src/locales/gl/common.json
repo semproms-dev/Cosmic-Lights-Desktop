@@ -355,7 +355,16 @@
     "onlyRawCanDenoise": "Só se poden denoisear ficheiros RAW",
     "alreadyDenoised": "A imaxe xa foi denoiseada",
     "stopDenoise": "Deter",
-    "denoiseCancelled": "Detido"
+    "denoiseCancelled": "Detido",
+    "denoiseConfirmTitle": "Confirmar o denoise",
+    "denoiseConfirmMessage": "Isto iniciará un proceso que somete a unha carga forte o hardware do teu ordenador. Este proceso pode durar varios minutos, durante os cales CosmicLights permanecerá en espera. Cando remate, poderás continuar co teu traballo. O proceso pódese deter en calquera momento.\n\nDesexas continuar?",
+    "denoiseConfirmAction": "Continuar"
+  },
+  "denoiseCompare": {
+    "button": "Comparar",
+    "title": "Antes e despois do denoise",
+    "before": "Antes",
+    "after": "Despois"
   },
   "folderNav": {
     "home": "Inicio",

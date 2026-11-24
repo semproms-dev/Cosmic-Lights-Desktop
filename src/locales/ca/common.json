@@ -355,7 +355,16 @@
     "onlyRawCanDenoise": "Només es poden denoisejar fitxers RAW",
     "alreadyDenoised": "La imatge ja ha estat denoisejada",
     "stopDenoise": "Atura",
-    "denoiseCancelled": "Aturat"
+    "denoiseCancelled": "Aturat",
+    "denoiseConfirmTitle": "Confirma el denoise",
+    "denoiseConfirmMessage": "Això iniciarà un procés que carrega molt el maquinari de l'ordinador. Aquest procés pot durar diversos minuts, durant els quals CosmicLights romandrà en espera. Quan hagi acabat, podràs continuar amb la feina. El procés es pot aturar en qualsevol moment.\n\nVols continuar?",
+    "denoiseConfirmAction": "Continua"
+  },
+  "denoiseCompare": {
+    "button": "Comparar",
+    "title": "Abans i després del denoise",
+    "before": "Abans",
+    "after": "Després"
   },
   "folderNav": {
     "home": "Inici",

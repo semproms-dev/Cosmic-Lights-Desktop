@@ -355,7 +355,16 @@
     "onlyRawCanDenoise": "Seuls les fichiers RAW peuvent être débruités",
     "alreadyDenoised": "L'image a déjà été débruitée",
     "stopDenoise": "Arrêter",
-    "denoiseCancelled": "Arrêté"
+    "denoiseCancelled": "Arrêté",
+    "denoiseConfirmTitle": "Confirmer le débruitage",
+    "denoiseConfirmMessage": "Cette action lancera un processus qui sollicite fortement le matériel de votre ordinateur. Ce processus peut prendre plusieurs minutes, pendant lesquelles CosmicLights restera indisponible. Une fois terminé, vous pourrez reprendre votre travail. Le processus peut être arrêté à tout moment.\n\nSouhaitez-vous continuer ?",
+    "denoiseConfirmAction": "Continuer"
+  },
+  "denoiseCompare": {
+    "button": "Comparer",
+    "title": "Avant et après le débruitage",
+    "before": "Avant",
+    "after": "Après"
   },
   "folderNav": {
     "home": "Accueil",

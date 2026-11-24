@@ -23,6 +23,7 @@
     "mantine-contextmenu": "^9.4.0",
     "piexifjs": "^1.0.6",
     "react": "^19.1.0",
+    "react-compare-image": "^3.5.23",
     "react-dom": "^19.1.0",
     "react-i18next": "^18.0.1"
   },

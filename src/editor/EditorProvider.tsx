@@ -7,9 +7,10 @@ import type { CropRegion } from './image'
 import { DEFAULT_CROP_ORIENTATION, IDENTITY_VIEW, type CanvasView } from './crop'
 import { decodeImage } from './decodeImage'
 import { denoiseBitmap } from './nlm/denoiseBitmap'
+import { bitmapToObjectUrl } from './bitmapToObjectUrl'
 import { CHROMA_NOISE_SIGMA_AT_100, denoiseParams, lumaShapeCurve } from './noise'
 import { nlmParams } from './nlm'
-import { EditorContext, ViewContext, type CropOverlayType, type DenoiseResult, type RotationSpin } from './editorContext'
+import { EditorContext, ViewContext, type CropOverlayType, type DenoiseComparison, type DenoiseResult, type RotationSpin } from './editorContext'
 import { editorReducer, buildInitialAdjustments, type CropOrientation } from './editorReducer'
 import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
 import { logger } from '../logger'
@@ -100,6 +101,13 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const [isDenoising, setIsDenoising] = useState(false)
   const denoiseController = useRef<AbortController | null>(null)
 
+  // The denoiser closes the original bitmap when it swaps in the result, so the
+  // before/after URLs have to be captured at that moment and kept here. Both the
+  // pair and the dialog flag are transient UI state, never part of undo.
+  const [denoiseComparison, setDenoiseComparison] = useState<DenoiseComparison | null>(null)
+  const [denoiseComparisonOpen, setDenoiseComparisonOpen] = useState(false)
+  const comparisonUrls = useRef<DenoiseComparison | null>(null)
+
   // Crop overlay guide choice ('thirds' | 'diagonal' | …). Transient, like the
   // canvas view: it only changes what gets drawn over the crop frame, never the
   // undo history.
@@ -126,10 +134,28 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const imageId = useRef(0)
   const objectRequests = useRef<Map<string, number>>(new Map())
 
+  /** Revokes the comparison's blob URLs and closes its dialog, if open. */
+  const clearComparison = (): void => {
+    const pair = comparisonUrls.current
+    comparisonUrls.current = null
+    setDenoiseComparison(null)
+    setDenoiseComparisonOpen(false)
+    if (pair !== null) {
+      URL.revokeObjectURL(pair.beforeUrl)
+      URL.revokeObjectURL(pair.afterUrl)
+    }
+  }
+
   useEffect(() => {
     return () => {
       providerRef.current?.dispose()
       providerRef.current = null
+      const pair = comparisonUrls.current
+      comparisonUrls.current = null
+      if (pair !== null) {
+        URL.revokeObjectURL(pair.beforeUrl)
+        URL.revokeObjectURL(pair.afterUrl)
+      }
     }
   }, [])
 
@@ -399,6 +425,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const clearImage = () => {
     state.image?.bitmap.close()
     imageId.current += 1
+    clearComparison()
     objectRequests.current.clear()
     maskAlphas.current.clear()
     setMaskStatus(new Map())
@@ -429,6 +456,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
       // really happens.
       state.image?.bitmap.close()
       imageId.current += 1
+      clearComparison()
       objectRequests.current.clear()
       dispatch({
         type: 'SET_IMAGE',
@@ -447,6 +475,23 @@ export function EditorProvider({ children }: EditorProviderProps) {
     } catch (error) {
       logger.error('loadImage failed', error)
       dispatch({ type: 'SET_IMAGE_STATUS', status: 'error' })
+    }
+  }
+
+  /** Captures both sides of a finished denoise before the original is closed. */
+  const publishComparison = async (before: ImageBitmap, after: ImageBitmap): Promise<void> => {
+    try {
+      const pair = {
+        beforeUrl: await bitmapToObjectUrl(before),
+        afterUrl: await bitmapToObjectUrl(after),
+      }
+      // A second denoise replaces — and frees — the previous pair.
+      clearComparison()
+      comparisonUrls.current = pair
+      setDenoiseComparison(pair)
+    } catch (error) {
+      // The filter succeeded: a failed preview must not be reported as an error.
+      logger.error('Could not build the denoise comparison', error)
     }
   }
 
@@ -484,7 +529,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
         lumaShape: lumaShapeCurve(current.noise),
       })
       // El bitmap original sigue intacto: solo se sustituye si no se detuvo.
+      // Codificarlo aquí, antes de cerrarlo, es lo que permite compararlo después.
       const previous = current.bitmap
+      await publishComparison(previous, filtered)
       imageId.current += 1
       previous.close()
       dispatch({
@@ -518,6 +565,12 @@ export function EditorProvider({ children }: EditorProviderProps) {
     denoiseController.current?.abort()
   }
 
+  const openDenoiseComparison = () => {
+    if (comparisonUrls.current !== null) setDenoiseComparisonOpen(true)
+  }
+
+  const closeDenoiseComparison = () => setDenoiseComparisonOpen(false)
+
   return (
     <EditorContext
       value={{
@@ -536,6 +589,10 @@ export function EditorProvider({ children }: EditorProviderProps) {
         loadImage,
         denoiseImage,
         cancelDenoise,
+        denoiseComparison,
+        denoiseComparisonOpen,
+        openDenoiseComparison,
+        closeDenoiseComparison,
         cropRegion: state.cropRegion,
         setCrop,
         clearCrop,

@@ -355,7 +355,16 @@
     "onlyRawCanDenoise": "RAW fitxategiak soilik denoiseitu daitezke",
     "alreadyDenoised": "Irudia dagoeneko denoiseitu da",
     "stopDenoise": "Gelditu",
-    "denoiseCancelled": "Geldituta"
+    "denoiseCancelled": "Geldituta",
+    "denoiseConfirmTitle": "Berretsi denoise",
+    "denoiseConfirmMessage": "Honek zure ordenagailuko hardwareari karga handia eragingo dion prozesu bat abiaraziko du. Prozesu hau minutu batzuk iraun ditzake, eta bitartean CosmicLights etenda egongo da. Amaitzen denean, lana jarraitu ahal izango duzu. Prozesua edonoiz gelditu daiteke.\n\nJarraitu nahi duzu?",
+    "denoiseConfirmAction": "Jarraitu"
+  },
+  "denoiseCompare": {
+    "button": "Konparatu",
+    "title": "Denoisearen aurretik eta ondoren",
+    "before": "Aurretik",
+    "after": "Ondoren"
   },
   "folderNav": {
     "home": "Hasiera",

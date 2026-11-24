@@ -73,7 +73,10 @@ html[data-high-contrast='on'] {
   flex: 0 0 min(320px, 32vw);
   min-width: 280px;
   max-width: 360px;
-  max-height: calc(100vh - 6.75rem - 5rem);
+  /* Sin max-height: el flex row ya lo estira a la altura de .editor-layout y
+     `overflow: auto` se encarga del scroll. Reservar 5rem extra dejaba un hueco
+     de 80px bajo el panel, porque la barra inferior mide 3.25rem, no 5rem. */
+  min-height: 0;
   overflow: auto;
   padding: var(--mantine-spacing-md);
   background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));

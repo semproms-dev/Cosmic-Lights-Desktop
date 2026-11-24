@@ -35,6 +35,14 @@ export type CropOverlayType = 'thirds' | 'diagonal' | 'spiral' | 'square';
 /** Resultado de un pase de denoise, usado por el badge del panel. */
 export type DenoiseResult = 'done' | 'cancelled' | 'error'
 
+/** Las dos imágenes del comparador del último denoise, como URLs de blob. */
+export interface DenoiseComparison {
+  /** Foto tal como llegó antes del filtro nativo. */
+  beforeUrl: string
+  /** Resultado del filtro nativo. */
+  afterUrl: string
+}
+
 
 /**
  * Shared editor state. For now it holds the live adjustment values; the canvas
@@ -64,6 +72,14 @@ export interface EditorState {
    * Devuelve si terminó, se detuvo o falló para que la insignia concuerde.
    */
   denoiseImage: (onProgress?: (percent: number) => void) => Promise<DenoiseResult>
+  /** Pareja antes/después del último denoise, o `null` si no hay comparación. */
+  denoiseComparison: DenoiseComparison | null
+  /** Whether the before/after comparison dialog is open. */
+  denoiseComparisonOpen: boolean
+  /** Opens the before/after comparison dialog. */
+  openDenoiseComparison: () => void
+  /** Closes the before/after comparison dialog (keeps the images for reuse). */
+  closeDenoiseComparison: () => void
   /** Updates a single adjustment value. */
   setAdjustment: (key: string, value: number) => void
   /** Replaces the control points of one curve channel. */
