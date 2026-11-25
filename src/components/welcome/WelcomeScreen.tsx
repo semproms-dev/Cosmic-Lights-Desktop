@@ -32,7 +32,7 @@ export function WelcomeScreen({
       <div className={classes.glow} aria-hidden="true" />
       <div className={classes.content}>
         <img className={classes.logo} src={logoCosmicLights} alt="Cosmic Lights" />
-        <Title order={1} className={classes.appName}>CosmicLights</Title>
+        <Title order={1} className={classes.appName}>Cosmic Lights</Title>
         <Text c="dimmed">{t('about.tagline')}</Text>
 
         <Title order={3} className={classes.question}>{t('welcome.title')}</Title>

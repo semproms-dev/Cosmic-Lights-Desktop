@@ -10,7 +10,6 @@ import 'mantine-contextmenu/styles.css'
 import { LateralNavBar, type ToolKey } from './navigation/elements/LateralNavBar'
 import { TopNavBar } from './navigation/elements/TopNavBar'
 import { useFullscreen } from './navigation/elements/useFullscreen'
-import { FolderNavBar } from './navigation/elements/FolderNavBar'
 import { PhotoStrip } from './navigation/elements/PhotoStrip'
 import { usePhotoLibrary } from './editor/usePhotoLibrary'
 import { AdjustmentsPanel } from './navigation/panels/AdjustmentsPanel'
@@ -62,6 +61,7 @@ function AppWindow() {
   const [activeTool, setActiveTool] = useState<string>('adjustments')
   // The welcome screen is a desktop-only first step; browser dev starts directly.
   const [showWelcome, setShowWelcome] = useState(() => isTauri())
+  const [previewsLoading, setPreviewsLoading] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false);
   const [settingsOpened, { open: openSettings, close: closeSettings }] = useDisclosure(false)
   const [aboutOpened, { open: openAbout, close: closeAbout }] = useDisclosure(false)
@@ -137,9 +137,10 @@ function AppWindow() {
               onToggleFullScreen={toggleFullscreen}
               menuPosition={preferences.menuPosition}
               navBarPosition={preferences.navBarPosition}
+              disabled={previewsLoading}
             />
             <OpenImageButton fileInputRef={fileInputRef} />
-            <div className="editor-layout">
+            <div className="editor-layout" inert={previewsLoading} aria-busy={previewsLoading}>
               <div
                 className="editor-stage"
                 aria-label={t('app.editorArea')}
@@ -180,9 +181,10 @@ function AppWindow() {
                 active={activeTool as ToolKey}
                 onChange={handleToolChange}
                 position={preferences.panelPosition}
+                disabled={previewsLoading}
               />
             </div>
-            <PhotoStrip library={photoLibrary} />
+            <PhotoStrip library={photoLibrary} onLoadingChange={setPreviewsLoading} />
             <Modal
               opened={settingsOpened}
               onClose={closeSettings}

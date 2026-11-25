@@ -68,6 +68,17 @@ export interface EditorStoreState {
   geometry: Geometry
 }
 
+export interface EditSnapshotState {
+  adjustments: Record<string, number>
+  curves: Curves
+  cropRegion: CropRegion | null
+  cropRatio: string
+  cropOrientation: CropOrientation
+  masks: Mask[]
+  orientation: Orientation
+  geometry: Geometry
+}
+
 export type EditorAction =
   | { type: 'SET'; key: string; value: number }
   | { type: 'SET_CURVE'; channel: ChannelId; points: CurvePoint[] }
@@ -108,6 +119,7 @@ export type EditorAction =
   | { type: 'SET_ROTATION_ANGLE', angleDeg: number }
   | { type: 'SET_GEOMETRY'; key: keyof Geometry; value: number }
   | { type: 'RESET_GEOMETRY' }
+  | { type: 'RESTORE_EDIT_SNAPSHOT'; snapshot: EditSnapshotState }
 
 /**
  * Construye el mapa inicial de sliders a partir de los cuatro grupos (Basic,
@@ -199,6 +211,20 @@ export function editorReducer(
       }
     case 'RESET_GEOMETRY':
       return { ...state, geometry: IDENTITY_GEOMETRY, imageDirty: false }
+    case 'RESTORE_EDIT_SNAPSHOT':
+      return {
+        ...state,
+        adjustments: { ...buildInitialAdjustments(), ...action.snapshot.adjustments },
+        curves: action.snapshot.curves,
+        cropRegion: action.snapshot.cropRegion,
+        cropRatio: action.snapshot.cropRatio,
+        cropOrientation: action.snapshot.cropOrientation,
+        masks: action.snapshot.masks,
+        orientation: action.snapshot.orientation,
+        geometry: { ...IDENTITY_GEOMETRY, ...action.snapshot.geometry },
+        activeMaskId: null,
+        imageDirty: true,
+      }
     case 'SET_MASK_RADIAL':
       // Changes the pixels → bump version, like SET_MASK_GRADIENT.
       return {

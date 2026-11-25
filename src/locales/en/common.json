@@ -328,7 +328,7 @@
     "hint": "Supported: ARW, CR2, CR3, NEF, DNG, RAF, ORF, RW2, JPG"
   },
   "about": {
-    "tagline": "Professional RAW photo processing in your browser",
+    "tagline": "Professional RAW photo processing in your computer",
     "sourceCode": "Source Code",
     "email": "Email",
     "website": "Website",
@@ -388,6 +388,8 @@
     "search": "Search folders and locations",
     "stripTitle": "Photo carousel",
     "openFolder": "Open folder",
+    "collapseStrip": "Minimize carousel",
+    "expandStrip": "Maximize carousel",
     "closeFolder": "Close folder",
     "photosCount": "{{count}} photos",
     "noPhotos": "No compatible photos in this folder",
@@ -396,6 +398,7 @@
     "photoError": "Could not open the photo",
     "rawPreview": "RAW",
     "loading": "Reading folder…",
+    "loadingPreviews": "Loading thumbnails…",
     "stripHint": "Open a folder to see its photos below",
     "openPhoto": "Open this photo",
     "stripScrollbar": "Scroll photos",

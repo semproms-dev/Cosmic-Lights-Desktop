@@ -12,11 +12,12 @@ import { CHROMA_NOISE_SIGMA_AT_100, denoiseParams, lumaShapeCurve } from './nois
 import { nlmParams } from './nlm'
 import { quickFilePreview } from './photoLibrary'
 import { EditorContext, ViewContext, type CropOverlayType, type DenoiseComparison, type DenoiseResult, type RotationSpin } from './editorContext'
-import { editorReducer, buildInitialAdjustments, type CropOrientation } from './editorReducer'
+import { editorReducer, buildInitialAdjustments, type CropOrientation, type EditorStoreState } from './editorReducer'
 import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
 import { logger } from '../logger'
-import { canRedo, canUndo, initHistory, undoable } from './editorHistory'
+import { canRedo, canUndo, editSnapshotOf, hasNonDefaultEdits, initHistory, undoable } from './editorHistory'
 import type { Preset } from './presets'
+import { readSidecar, writeSidecar, type EditSnapshot } from './sidecar'
 import { createMask, duplicateMask as cloneMask, DEFAULT_BRUSH, isPromptEmpty, MASK_TYPE_LABEL, MAX_MASKS, type BrushSettings, type BrushStroke, type DuplicateMaskOptions, type GradientLine, type MaskType, type ObjectPrompt, type RadialShape } from './masks'
 import { fitWithin } from './segmentation/alpha'
 import { TransformersSegmentationProvider, type SegmentationProvider } from './segmentation/TransformersSegmentationProvider'
@@ -118,6 +119,10 @@ export function EditorProvider({ children }: EditorProviderProps) {
   // view: it only cues a CSS transition, so it must not live in the history.
   // `spinId` mints a fresh id per turn so repeats re-fire the canvas effect.
   const [rotationSpin, setRotationSpin] = useState<RotationSpin | null>(null)
+
+  const activeSidecarPath = useRef<string | null>(null)
+  const saveTimer = useRef<number | null>(null)
+  const lastSavedSnapshot = useRef<string | null>(null)
   const spinId = useRef(0)
 
   // Generated alphas for AI masks. A ref, not state: the pixels are heavy and
@@ -444,7 +449,48 @@ export function EditorProvider({ children }: EditorProviderProps) {
     setCropOverlay(null)
   }
 
+  const snapshotOfState = (editorState: EditorStoreState): EditSnapshot => editSnapshotOf(editorState) as EditSnapshot
+
+  const persistSnapshot = async (path: string | null, editorState: EditorStoreState): Promise<void> => {
+    if (path === null) return
+    if (!hasNonDefaultEdits(editorState)) {
+      lastSavedSnapshot.current = null
+      return
+    }
+    const snapshot = snapshotOfState(editorState)
+    const serialized = JSON.stringify(snapshot)
+    if (serialized === lastSavedSnapshot.current) return
+    lastSavedSnapshot.current = serialized
+    await writeSidecar(path, snapshot)
+  }
+
+  const flushPersist = () => {
+    if (saveTimer.current !== null) {
+      window.clearTimeout(saveTimer.current)
+      saveTimer.current = null
+    }
+    void persistSnapshot(activeSidecarPath.current, state)
+  }
+
+  useEffect(() => {
+    if (saveTimer.current !== null) {
+      window.clearTimeout(saveTimer.current)
+    }
+    saveTimer.current = window.setTimeout(() => {
+      void persistSnapshot(activeSidecarPath.current, state)
+    }, 400)
+    return () => {
+      if (saveTimer.current !== null) {
+        window.clearTimeout(saveTimer.current)
+        saveTimer.current = null
+      }
+    }
+  }, [state])
+
   const clearImage = () => {
+    flushPersist()
+    activeSidecarPath.current = null
+    lastSavedSnapshot.current = null
     releaseImage()
     dispatch({ type: 'CLEAR_IMAGE' })
   }
@@ -463,10 +509,17 @@ export function EditorProvider({ children }: EditorProviderProps) {
     source: File | (() => Promise<File>),
     isCurrent?: () => boolean,
     preview?: () => Promise<{ bitmap: ImageBitmap; fileName: string; source: ImageSource } | null>,
+    options?: { sidecarPath?: string | null },
   ): Promise<void> => {
     const stale = (): boolean => isCurrent !== undefined && !isCurrent()
     if (stale()) return
     let previewShown = false
+    flushPersist()
+    const sidecarPath = options?.sidecarPath ?? null
+    const savedSnapshot = sidecarPath !== null ? await readSidecar(sidecarPath) : null
+    if (stale()) return
+    activeSidecarPath.current = sidecarPath
+    lastSavedSnapshot.current = savedSnapshot ? JSON.stringify(savedSnapshot) : null
     try {
       dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
 
@@ -505,6 +558,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
             preview: true,
           },
         })
+        if (savedSnapshot !== null) {
+          dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot: savedSnapshot })
+        }
         previewShown = true
       }
 
@@ -544,6 +600,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
         releaseImage()
         bitmapRef.current = decoded.bitmap
         dispatch({ type: 'SET_IMAGE', image })
+        if (savedSnapshot !== null) {
+          dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot: savedSnapshot })
+        }
       }
     } catch (error) {
       logger.error('loadImage failed', error)

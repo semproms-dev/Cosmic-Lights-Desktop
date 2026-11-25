@@ -36,11 +36,17 @@ interface PreferencesContextValue {
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null)
 
+const ENABLED_LANGUAGES: LanguageCode[] = ['en', 'es']
+
 function loadPreferences(): Preferences {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null')
     if (value === null || typeof value !== 'object') return DEFAULT_PREFERENCES
-    return { ...DEFAULT_PREFERENCES, ...value } as Preferences
+    const merged = { ...DEFAULT_PREFERENCES, ...value } as Preferences
+    if (!ENABLED_LANGUAGES.includes(merged.language)) {
+      merged.language = DEFAULT_PREFERENCES.language
+    }
+    return merged
   } catch {
     return DEFAULT_PREFERENCES
   }

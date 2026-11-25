@@ -1,5 +1,6 @@
 import { Stack, Tooltip, UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import logoCosmicLights from '../../assets/CosmicLightsLogo.png'
 import { useEditor } from '../../editor/editorContext'
 import {
   IconAdjustments,
@@ -28,9 +29,10 @@ interface LateralNavBarProps {
   active: ToolKey
   onChange: (key: ToolKey) => void
   position: 'left' | 'right'
+  disabled?: boolean
 }
 
-export function LateralNavBar({ active, onChange, position }: LateralNavBarProps) {
+export function LateralNavBar({ active, onChange, position, disabled = false }: LateralNavBarProps) {
   const { t } = useTranslation(['common'])
   const { isDenoising } = useEditor()
 
@@ -50,8 +52,8 @@ export function LateralNavBar({ active, onChange, position }: LateralNavBarProps
               data-active={key === active || undefined}
               aria-label={label}
               aria-pressed={key === active}
-              aria-disabled={isDenoising}
-              disabled={isDenoising}
+              aria-disabled={disabled || isDenoising}
+              disabled={disabled || isDenoising}
               onClick={() => onChange(key)}
             >
               <Icon size="1.375rem" stroke={1.5} />
@@ -60,6 +62,7 @@ export function LateralNavBar({ active, onChange, position }: LateralNavBarProps
           )
         })}
       </Stack>
+      {/*<img className={classes.logo} src={logoCosmicLights} alt="Cosmic Lights" />*/}
     </nav>
   )
 }

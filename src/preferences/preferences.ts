@@ -1,7 +1,7 @@
 export type PanelPosition = 'left' | 'right'
 export type MenuPosition = 'left' | 'right'
 export type NavBarPosition = 'top' | 'bottom'
-export type LanguageCode = 'ca' | 'de' | 'en' | 'es' | 'eu' | 'fr' | 'gl' | 'it'
+export type LanguageCode = 'en' | 'es'
 export type Appearance = 'light' | 'dark' | 'auto'
 export type HighContrast = 'auto' | 'on' | 'off'
 export type FocusRing = 'auto' | 'always' | 'never'

@@ -1,9 +1,9 @@
-import { CHANNELS, type Curves } from "./curves";
-import type { EditorAction, editorReducer, EditorStoreState } from "./editorReducer";
+import { CHANNELS, buildDefaultCurves, type Curves } from "./curves";
+import { buildInitialAdjustments, type EditorAction, editorReducer, type EditorStoreState } from "./editorReducer";
 import type { CropRegion } from "./image";
 import type { BrushStroke, GradientLine, Mask } from "./masks";
 import type { Orientation } from "./rotation";
-import { geometryEquals, type Geometry } from "./geometry";
+import { IDENTITY_GEOMETRY, geometryEquals, type Geometry } from "./geometry";
 import type { CropOrientation } from "./editorReducer";
 
 
@@ -43,6 +43,31 @@ const sliceOf = (s: EditorStoreState): HistorySlice => ({
     orientation: s.orientation,
     geometry: s.geometry
 });
+
+export const editSnapshotOf = (s: EditorStoreState) => ({
+  adjustments: s.adjustments,
+  curves: s.curves,
+  cropRegion: s.cropRegion,
+  cropRatio: s.cropRatio,
+  cropOrientation: s.cropOrientation,
+  masks: s.masks,
+  orientation: s.orientation,
+  geometry: s.geometry,
+});
+
+export const hasNonDefaultEdits = (s: EditorStoreState): boolean => {
+  const checkpoint: HistorySlice = {
+    adjustements: buildInitialAdjustments(),
+    cropRatio: 'Original',
+    cropOrientation: 'landscape',
+    cropRegion: null,
+    curves: buildDefaultCurves(),
+    masks: [],
+    orientation: { quarterTurns: 0, flipH: false, flipV: false, angleDeg: 0 },
+    geometry: IDENTITY_GEOMETRY,
+  }
+  return !sliceEquals(sliceOf(s), checkpoint)
+}
 
 const regionEquals = (a: CropRegion | null, b: CropRegion | null): boolean =>
   a === b || // ambos null o misma ref

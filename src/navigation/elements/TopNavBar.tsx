@@ -27,6 +27,7 @@ interface TopNavBarProps {
   onToggleFullScreen: () => void
   menuPosition: 'left' | 'right'
   navBarPosition: 'top' | 'bottom'
+  disabled?: boolean
 }
 
 export function TopNavBar({
@@ -37,6 +38,7 @@ export function TopNavBar({
   onToggleFullScreen,
   menuPosition,
   navBarPosition,
+  disabled = false,
 }: TopNavBarProps) {
   const { t } = useTranslation(['common'])
   const { isDenoising, image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canUndo, canRedo, clearImage } =
@@ -114,10 +116,12 @@ export function TopNavBar({
       <nav
         className={classes.navbar}
         aria-label={t('nav.mainToolbar')}
+        aria-busy={disabled}
+        inert={disabled}
         style={{ order: navBarPosition === 'bottom' ? 2 : 0 }}
       >
         <Group gap="xs" w="100%" justify={menuPosition === 'right' ? 'flex-end' : 'flex-start'}>
-          {items.map(({ label, icon: Icon, onClick, disabled }) => (
+          {items.map(({ label, icon: Icon, onClick, disabled: itemDisabled }) => (
             <Tooltip key={label} label={label} withArrow position="bottom">
               <ActionIcon
                 className={classes.action}
@@ -126,7 +130,7 @@ export function TopNavBar({
                 aria-label={label}
                 type="button"
                 onClick={onClick}
-                disabled={disabled}
+                disabled={disabled || itemDisabled}
               >
                 <Icon size="1.5rem" stroke={1.5} />
               </ActionIcon>

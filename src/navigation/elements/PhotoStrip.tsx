@@ -4,10 +4,10 @@ import type {
   PointerEvent as ReactPointerEvent,
   UIEvent as ReactUIEvent,
 } from 'react'
-import { ActionIcon, Badge, Group, Scroller, Text, TextInput, Tooltip } from '@mantine/core'
+import { ActionIcon, Badge, Group, Loader, Scroller, Text, TextInput, Tooltip } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
-import { FolderOpenIcon, ImagesIcon, XIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
+import { FolderOpenIcon, ImagesIcon, MagnifyingGlassIcon, MinusIcon, PlusIcon, XIcon } from '@phosphor-icons/react'
 import { photoThumbnail, type PhotoFile } from '../../editor/photoLibrary'
 import type { PhotoLibrary } from '../../editor/usePhotoLibrary'
 import classes from '../styles/PhotoStrip.module.css'
@@ -23,6 +23,8 @@ interface PhotoThumbnailProps {
   visible: boolean
   active: boolean
   onSelect: (index: number) => void
+  /** Notifies the strip that this slide's preview finished (or failed). */
+  onLoaded: (index: number) => void
   /** Translated once by the strip, not once per slide. */
   label: string
   rawLabel: string
@@ -38,6 +40,7 @@ const PhotoThumbnail = memo(function PhotoThumbnail({
   visible,
   active,
   onSelect,
+  onLoaded,
   label,
   rawLabel,
 }: PhotoThumbnailProps) {
@@ -48,12 +51,16 @@ const PhotoThumbnail = memo(function PhotoThumbnail({
     if (!visible) return
     let cancelled = false
     void photoThumbnail(photo).then((url) => {
-      if (!cancelled) setThumbnail(url)
+      if (cancelled) return
+      setThumbnail(url)
+      // A failed preview resolves to null: it must not keep the strip's
+      // loading indicator alive forever either.
+      onLoaded(index)
     })
     return () => {
       cancelled = true
     }
-  }, [photo, visible])
+  }, [photo, visible, index, onLoaded])
 
   return (
     <Tooltip label={photo.name}>
@@ -87,10 +94,14 @@ const PhotoThumbnail = memo(function PhotoThumbnail({
 
 interface PhotoStripProps {
   library: PhotoLibrary
+  /** Lets the app suspend the rest of the UI until the visible previews exist. */
+  onLoadingChange: (loading: boolean) => void
 }
 
 /** Pixels moved by the Scroller chevrons and by the scrollbar's arrow keys. */
-const SCROLL_AMOUNT = 300
+const SCROLL_AMOUNT = 500;
+
+const NO_INDICES: ReadonlySet<number> = new Set()
 
 /**
  * Bottom filmstrip for the photos of the currently open directory.
@@ -99,7 +110,7 @@ const SCROLL_AMOUNT = 300
  * so there is no carousel engine to keep in sync. The slim track underneath
  * mirrors the native scroll position and can be dragged to seek.
  */
-export function PhotoStrip({ library }: PhotoStripProps) {
+export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   const { t } = useTranslation(['common'])
   const {
     folderName,
@@ -125,7 +136,22 @@ export function PhotoStrip({ library }: PhotoStripProps) {
   const [debouncedQuery] = useDebouncedValue(query, 700);
   const [visible, setVisible] = useState<Set<number>>(() => new Set())
   const [scroll, setScroll] = useState({ progress: 0, span: 1 })
+  const [collapsed, setCollapsed] = useState(false)
   const {isDenoising} = useEditor();
+
+  // Previews are reported per slide, but the spinner is strip-wide: it waits
+  // only for the slides in the visible window (plus the open photo), never for
+  // the whole folder. Results are tagged with their folder so indices from a
+  // previous directory cannot be mistaken for ready ones.
+  const [ready, setReady] = useState<{ folderPath: string | null; indices: Set<number> }>({
+    folderPath: null,
+    indices: new Set(),
+  })
+  const [measured, setMeasured] = useState(false)
+  const [primedFolderPath, setPrimedFolderPath] = useState<string | null>(null)
+  const folderPathRef = useRef(folderPath)
+  folderPathRef.current = folderPath
+  const readyIndices = ready.folderPath === folderPath ? ready.indices : NO_INDICES
 
   // Keep the index from `photos`: `selectPhoto` indexes that original array,
   // so a filtered-only index would open the wrong picture.
@@ -136,8 +162,21 @@ export function PhotoStrip({ library }: PhotoStripProps) {
       .filter(({ photo }) => needle === '' || normalize(photo.name).includes(needle))
   }, [photos, debouncedQuery])
 
-  // A different folder starts without a filter.
-  useEffect(() => setQuery(''), [folderPath])
+  // A different folder starts without a filter, and its slides must be
+  // measured again: the old indices no longer refer to the same photos.
+  useEffect(() => {
+    setQuery('')
+    setVisible(new Set())
+    setMeasured(false)
+    setPrimedFolderPath(null)
+  }, [folderPath])
+
+  // Filtering replaces the slides. Indices that dropped out would linger in
+  // `visible` forever, since the observer no longer reports those nodes.
+  useEffect(() => {
+    setVisible(new Set())
+    setMeasured(false)
+  }, [matches])
 
   /** Scroller forwards its `ref` to the root; the actual scroller is inside. */
   const getContainer = (): HTMLElement | null =>
@@ -176,6 +215,7 @@ export function PhotoStrip({ library }: PhotoStripProps) {
     // when a slide enters or leaves, not on every scroll frame.
     const observer = new IntersectionObserver(
       (entries) => {
+        setMeasured(true)
         setVisible((current) => {
           const next = new Set(current)
           for (const entry of entries) {
@@ -206,7 +246,7 @@ export function PhotoStrip({ library }: PhotoStripProps) {
       observer.disconnect()
       container.removeEventListener('wheel', onWheel)
     }
-  }, [matches, refreshScroll])
+  }, [matches, refreshScroll, collapsed])
 
   useEffect(() => {
     const container = getContainer()
@@ -222,25 +262,48 @@ export function PhotoStrip({ library }: PhotoStripProps) {
     void selectRef.current(index)
   }, [])
 
-  const scrollToFraction = (fraction: number): void => {
-    const container = getContainer()
-    if (container === null) return
-    const max = container.scrollWidth - container.clientWidth
-    container.scrollTo({ left: fraction * max, behavior: 'smooth' })
-  }
+  // Stable so memoized slides are not re-rendered when a sibling's preview
+  // finishes; `folderPathRef` supplies the current folder without a dependency.
+  const handleThumbnailLoaded = useCallback((index: number) => {
+    setReady((current) => {
+      const path = folderPathRef.current
+      const indices = current.folderPath === path ? current.indices : new Set<number>()
+      if (indices.has(index)) return current
+      const next = new Set(indices)
+      next.add(index)
+      return { folderPath: path, indices: next }
+    })
+  }, [])
 
-  const onScrollbarKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    if (isDenoising) {
-      event.preventDefault()
-      return
+  const pendingPreviews = useMemo(() => {
+    const wanted = new Set(visible)
+    // A filtered-out photo has no slide to report its thumbnail as ready.
+    if (selectedIndex >= 0 && matches.some(({ index }) => index === selectedIndex)) {
+      wanted.add(selectedIndex)
     }
-    const container = getContainer()
-    if (container === null) return
-    if (event.key === 'ArrowRight') container.scrollBy({ left: SCROLL_AMOUNT, behavior: 'smooth' })
-    else if (event.key === 'ArrowLeft') container.scrollBy({ left: -SCROLL_AMOUNT, behavior: 'smooth' })
-    else return
-    event.preventDefault()
-  }
+    let count = 0
+    for (const index of wanted) if (!readyIndices.has(index)) count += 1
+    return count
+  }, [visible, selectedIndex, matches, readyIndices])
+
+  const previewsReady = folderPath !== null && primedFolderPath === folderPath
+  const loadingPreviews = matches.length > 0 && !previewsReady
+
+  // Only the first visible batch gates the spinner. Slides reached later by
+  // scrolling or searching keep their own placeholder while they decode, but
+  // never bring the strip-wide loader back.
+  useEffect(() => {
+    if (folderPath === null || !measured || pendingPreviews !== 0 || previewsReady) return
+    setPrimedFolderPath(folderPath)
+  }, [folderPath, measured, pendingPreviews, previewsReady])
+
+  // Publish the gate so the toolbar and the editor panels can stay out of the
+  // user's way until the first visible thumbnails are on screen.
+  useEffect(() => {
+    onLoadingChange(loadingPreviews)
+  }, [loadingPreviews, onLoadingChange])
+
+  useEffect(() => () => onLoadingChange(false), [onLoadingChange])
 
   const label = t('folderNav.openPhoto')
   const rawLabel = t('folderNav.rawPreview')
@@ -248,10 +311,10 @@ export function PhotoStrip({ library }: PhotoStripProps) {
   // Size the field to its localized placeholder (one extra character for the
   // magnifier's room) instead of letting TextInput stretch across the strip.
   const searchWidth = `${searchPlaceholder.length + 1}ch`
-  const trackWidth = Math.round(scroll.span * 100)
-  const trackLeft = Math.round(
+  //const trackWidth = Math.round(scroll.span * 100)
+  /*const trackLeft = Math.round(
     Math.min(1, Math.max(0, scroll.progress)) * (1 - scroll.span) * 100,
-  )
+  )*/
 
   return (
     <section id="photo-strip" className={classes.strip} aria-label={t('folderNav.stripTitle')}>
@@ -279,6 +342,22 @@ export function PhotoStrip({ library }: PhotoStripProps) {
             <FolderOpenIcon size={15} aria-hidden="true" />
             {t('folderNav.openFolder')}
           </button>
+          <Tooltip
+            label={collapsed ? t('folderNav.expandStrip') : t('folderNav.collapseStrip')}
+            withArrow
+            position="top"
+          >
+            <ActionIcon
+              variant="subtle"
+              size="sm"
+              aria-label={collapsed ? t('folderNav.expandStrip') : t('folderNav.collapseStrip')}
+              aria-expanded={!collapsed}
+              aria-controls="photo-strip-content"
+              onClick={() => setCollapsed(current => !current)}
+            >
+              {collapsed ? <PlusIcon size={15} /> : <MinusIcon size={15} />}
+            </ActionIcon>
+          </Tooltip>
           {folderName !== null && (
             <Tooltip label={t('folderNav.closeFolder')} withArrow position="top">
               <ActionIcon
@@ -294,122 +373,99 @@ export function PhotoStrip({ library }: PhotoStripProps) {
         </Group>
       </div>
 
-      {photos.length > 0 && (
-        <TextInput
-          size="xs"
-          w={searchWidth}
-          maw="100%"
-          aria-label={searchPlaceholder}
-          placeholder={searchPlaceholder}
-          leftSection={<MagnifyingGlassIcon size={15} />}
-          disabled={isDenoising}
-          value={query}
-          rightSection={
-            query === '' ? null : (
-              <ActionIcon
-                variant="subtle"
-                size="xs"
-                aria-label={t('folderNav.clearSearch')}
+      {!collapsed && (
+        <div id="photo-strip-content" className={classes.content}>
+          {photos.length > 0 && (
+            <TextInput
+              size="xs"
+              w={searchWidth}
+              maw="100%"
+              aria-label={searchPlaceholder}
+              placeholder={searchPlaceholder}
+              leftSection={<MagnifyingGlassIcon size={15} />}
+              disabled={isDenoising}
+              value={query}
+              rightSection={
+                query === '' ? null : (
+                  <ActionIcon
+                    variant="subtle"
+                    size="xs"
+                    aria-label={t('folderNav.clearSearch')}
+                    onClick={() => setQuery('')}
+                  >
+                    <XIcon size={12} />
+                  </ActionIcon>
+                )
+              }
+              rightSectionPointerEvents="all"
+              onChange={(event) => setQuery(event.currentTarget.value)}
+            />
+          )}
+
+          {errorKey !== null && (
+            <Text c="red" size="xs" role="alert" className={classes.error}>
+              {t(errorKey)}
+            </Text>
+          )}
+
+          {photos.length === 0 ? (
+            <div className={classes.empty}>
+              <ImagesIcon size={22} aria-hidden="true" />
+              <Text size="sm" c="dimmed">
+                {loading
+                  ? t('folderNav.loading')
+                  : t(folderName !== null ? 'folderNav.noPhotos' : 'folderNav.stripHint')}
+              </Text>
+            </div>
+          ) : matches.length === 0 ? (
+            <div className={classes.empty}>
+              <MagnifyingGlassIcon size={22} aria-hidden="true" />
+              <Text size="sm" c="dimmed">{t('folderNav.noSearchResults')}</Text>
+              <button
+                type="button"
+                className={classes.openButton}
                 onClick={() => setQuery('')}
               >
-                <XIcon size={12} />
-              </ActionIcon>
-            )
-          }
-          rightSectionPointerEvents="all"
-          onChange={(event) => setQuery(event.currentTarget.value)}
-        />
-      )}
-
-      {errorKey !== null && (
-        <Text c="red" size="xs" role="alert" className={classes.error}>
-          {t(errorKey)}
-        </Text>
-      )}
-
-      {photos.length === 0 ? (
-        <div className={classes.empty}>
-          <ImagesIcon size={22} aria-hidden="true" />
-          <Text size="sm" c="dimmed">
-            {loading
-              ? t('folderNav.loading')
-              : t(folderName !== null ? 'folderNav.noPhotos' : 'folderNav.stripHint')}
-          </Text>
+                {t('folderNav.clearSearch')}
+              </button>
+            </div>
+          ) : (
+            <div className={classes.scrollerWrap}>
+              <Scroller
+                ref={rootRef}
+                className={classes.scroller}
+                classNames={{ container: classes.scrollerContainer, content: classes.scrollerContent }}
+                scrollAmount={SCROLL_AMOUNT}
+                onScrollCapture={onScrollCapture}
+              >
+                {matches.map(({ photo, index }) => (
+                  <div key={photo.path} className={classes.slide} data-photo-index={index}>
+                    <PhotoThumbnail
+                      index={index}
+                      photo={photo}
+                      visible={visible.has(index) || index === selectedIndex}
+                      active={index === selectedIndex}
+                      onSelect={showPhoto}
+                      onLoaded={handleThumbnailLoaded}
+                      label={label}
+                      rawLabel={rawLabel}
+                    />
+                  </div>
+                ))}
+              </Scroller>
+              {loadingPreviews && (
+                <div
+                  className={classes.preloader}
+                  role="status"
+                  aria-label={t('folderNav.loadingPreviews')}
+                >
+                  <Loader size="sm" />
+                  <Text size="xs" c="dimmed">{t('folderNav.loadingPreviews')}</Text>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-      ) : matches.length === 0 ? (
-        <div className={classes.empty}>
-          <MagnifyingGlassIcon size={22} aria-hidden="true" />
-          <Text size="sm" c="dimmed">{t('folderNav.noSearchResults')}</Text>
-          <button
-            type="button"
-            className={classes.openButton}
-            onClick={() => setQuery('')}
-          >
-            {t('folderNav.clearSearch')}
-          </button>
-        </div>
-      ) : (
-        <>
-          <Scroller
-            ref={rootRef}
-            className={classes.scroller}
-            classNames={{ container: classes.scrollerContainer, content: classes.scrollerContent }}
-            scrollAmount={SCROLL_AMOUNT}
-            onScrollCapture={onScrollCapture}
-          >
-            {matches.map(({ photo, index }) => (
-              <div key={photo.path} className={classes.slide} data-photo-index={index}>
-                <PhotoThumbnail
-                  index={index}
-                  photo={photo}
-                  visible={visible.has(index) || index === selectedIndex}
-                  active={index === selectedIndex}
-                  onSelect={showPhoto}
-                  label={label}
-                  rawLabel={rawLabel}
-                />
-              </div>
-            ))}
-          </Scroller>
-          <div
-            className={classes.scrollbar}
-            role="scrollbar"
-            aria-label={t('folderNav.stripScrollbar')}
-            aria-orientation="horizontal"
-            aria-controls="photo-strip"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(scroll.progress * 100)}
-            aria-disabled={isDenoising}
-            data-disabled={isDenoising}
-            tabIndex={isDenoising ? -1 : 0}
-            onPointerDown={(event: ReactPointerEvent<HTMLDivElement>) => {
-              // Suppress the browser's default drag-selection before it can
-              // paint a blue highlight over the thumbnails. Keep keyboard
-              // access by focusing the scrollbar explicitly.
-              event.preventDefault()
-              if (isDenoising) return
-              event.currentTarget.focus()
-              event.currentTarget.setPointerCapture(event.pointerId)
-              const rect = event.currentTarget.getBoundingClientRect()
-              if (rect.width > 0) {
-                scrollToFraction((event.clientX - rect.left) / rect.width)
-              }
-            }}
-            onPointerMove={(event: ReactPointerEvent<HTMLDivElement>) => {
-              if (isDenoising || event.buttons !== 1) return
-              event.preventDefault()
-              const rect = event.currentTarget.getBoundingClientRect()
-              if (rect.width > 0) scrollToFraction((event.clientX - rect.left) / rect.width)
-            }}
-            onKeyDown={onScrollbarKeyDown}
-          >
-            <div
-              className={classes.scrollThumb}
-              style={{ width: `${trackWidth}%`, left: `${trackLeft}%` }}
-            />
-          </div>
-        </>
       )}
     </section>
   )

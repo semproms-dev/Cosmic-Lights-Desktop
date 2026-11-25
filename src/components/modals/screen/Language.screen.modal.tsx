@@ -4,14 +4,8 @@ import { usePreferences } from '../../../preferences/PreferencesProvider'
 import type { LanguageCode } from '../../../preferences/preferences'
 
 const LANGUAGES = [
-  { value: 'ca', label: 'Català' },
-  { value: 'de', label: 'Deutsch' },
   { value: 'en', label: 'English' },
   { value: 'es', label: 'Castellano' },
-  { value: 'eu', label: 'Euskara' },
-  { value: 'fr', label: 'Français' },
-  { value: 'gl', label: 'Galego' },
-  { value: 'it', label: 'Italiano' },
 ]
 
 export function Language() {

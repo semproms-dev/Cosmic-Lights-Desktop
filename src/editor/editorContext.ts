@@ -18,6 +18,7 @@ import type { Preset } from './presets'
 import type { MaskAlphaCache, MaskStatus } from './segmentation/types'
 import type { Orientation, TurnDirection } from './rotation'
 import type { Geometry } from './geometry'
+// import type { EditSnapshot } from './sidecar'
 
 /**
  * One-shot signal that a 90° rotation was just applied, so the canvas can play
@@ -81,6 +82,7 @@ export interface EditorState {
     source: File | (() => Promise<File>),
     isCurrent?: () => boolean,
     preview?: () => Promise<{ bitmap: ImageBitmap; fileName: string; source: ImageSource } | null>,
+    options?: { sidecarPath?: string | null },
   ) => Promise<void>
   /**
    * Applies the native NLM denoiser to the open image and replaces its pixels.

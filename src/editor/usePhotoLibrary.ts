@@ -84,6 +84,7 @@ export function usePhotoLibrary(): PhotoLibrary {
                   source: photo.isRaw ? 'raw' : 'developed',
                 }
           },
+          { sidecarPath: photo.path },
         )
         if (request !== photoRequest.current) return
         localStorage.setItem(LAST_PHOTO_KEY, photo.path)
