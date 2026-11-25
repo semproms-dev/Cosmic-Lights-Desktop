@@ -11,6 +11,9 @@ import { LateralNavBar, type ToolKey } from './navigation/elements/LateralNavBar
 import { TopNavBar } from './navigation/elements/TopNavBar'
 import { useFullscreen } from './navigation/elements/useFullscreen'
 import { PhotoStrip } from './navigation/elements/PhotoStrip'
+import { FileExplorer } from './navigation/elements/FileExplorer'
+import { PathBar } from './navigation/elements/PathBar'
+import { useFileExplorer } from './editor/useFileExplorer'
 import { usePhotoLibrary } from './editor/usePhotoLibrary'
 import { AdjustmentsPanel } from './navigation/panels/AdjustmentsPanel'
 import { MasksPanel } from './navigation/panels/MaskPanel'
@@ -57,8 +60,12 @@ function AppWindow() {
   const { preferences } = usePreferences()
   const { image, imageStatus, masks, activeMaskId, maskOverlayHidden, loadImage } = useEditor()
   const photoLibrary = usePhotoLibrary()
+  const explorer = useFileExplorer()
   const { fullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [activeTool, setActiveTool] = useState<string>('adjustments')
+  // The folder tree is a dockable panel, independent of the editing tools: on
+  // desktop it starts open on the left, like Lightroom Classic.
+  const [explorerOpen, setExplorerOpen] = useState(() => isTauri())
   // The welcome screen is a desktop-only first step; browser dev starts directly.
   const [showWelcome, setShowWelcome] = useState(() => isTauri())
   const [previewsLoading, setPreviewsLoading] = useState(false)
@@ -68,6 +75,10 @@ function AppWindow() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const testImageLoaded = useRef(false)
   const ActivePanel = PANELS[activeTool];
+  const explorerOnLeft = preferences.explorerPosition === 'left'
+  const stageOrder = explorerOpen && explorerOnLeft ? 1 : (preferences.panelPosition === 'left' ? 1 : 0)
+  const toolsOrder = preferences.panelPosition === 'left' ? 0 : (explorerOpen ? 2 : 1)
+  const navSide = explorerOpen && explorerOnLeft ? 'left' as const : preferences.panelPosition
 
   const activeMask = masks.find((mask) => mask.id === activeMaskId) ?? null
   const brushMaskId =
@@ -97,8 +108,37 @@ function AppWindow() {
       setInfoOpen((open) => !open)
       return
     }
+    if (key === 'explorer') {
+      if (!explorerOpen && explorer.path === null) void explorer.openLocation('home')
+      setExplorerOpen((open) => !open)
+      return
+    }
     setActiveTool((current) => (current === key ? '' : key))
   }
+
+  const handleOpenFolder = () => {
+    // Native dialog remains available next to the integrated explorer.
+    void photoLibrary.runAction('choose-folder')
+  }
+
+  const handleSelectTreeFolder = (directory: string) => {
+    // Keep the tree's current location and the photo library in step with the
+    // folder the user clicked.
+    void explorer.openPath(directory)
+    void photoLibrary.openPath(directory)
+  }
+
+  // Folder changes made through the native dialog (or the welcome screen) are
+  // reflected in the explorer. Only react to a *change* of the library folder:
+  // browsing elsewhere in the explorer must not be pulled back to it.
+  const syncedLibraryPath = useRef<string | null>(null)
+  useEffect(() => {
+    if (photoLibrary.folderPath === syncedLibraryPath.current) return
+    syncedLibraryPath.current = photoLibrary.folderPath
+    if (photoLibrary.folderPath !== null && photoLibrary.folderPath !== explorer.path) {
+      void explorer.openPath(photoLibrary.folderPath)
+    }
+  }, [photoLibrary.folderPath, explorer.path, explorer.openPath])
 
   const handleContinue = async () => {
     await photoLibrary.resumeLastSession()
@@ -144,43 +184,66 @@ function AppWindow() {
               <div
                 className="editor-stage"
                 aria-label={t('app.editorArea')}
-                style={{ order: preferences.panelPosition === 'left' ? 1 : 0 }}
+                style={{ order: stageOrder }}
               >
-                {/* A low-quality frame is already on screen: refine in place
-                    instead of covering the editor with a blocking loader. */}
-                <LoadingOverlay visible={imageStatus === 'loading' && image?.preview !== true} />
-                {image?.preview === true && imageStatus === 'loading' && (
-                  <div className="quality-badge" role="status">
-                    <Loader size="xs" />
-                    {t('folderNav.refining')}
-                  </div>
-                )}
-                <Canvas
-                  cropping={activeTool === 'crop'}
-                  brushMaskId={brushMaskId}
-                  gradientMaskId={gradientMaskId}
-                  radialMaskId={radialMaskId}
-                  overlayMaskId={overlayMaskId}
-                  objectMaskId={objectMaskId}
+                <PathBar
+                  explorer={explorer}
+                  onOpenFolder={handleOpenFolder}
+                  disabled={previewsLoading}
                 />
-                {activeTool === 'crop' && <CropOverlay onDone={() => setActiveTool('')} />}
-                {gradientMaskId !== null && <GradientOverlay maskId={gradientMaskId} />}
-                {radialMaskId !== null && <RadialOverlay maskId={radialMaskId} />}
-                {objectMaskId !== null && <ObjectPromptOverlay maskId={objectMaskId} />}
+                <div className="stage-viewport">
+                  {/* A low-quality frame is already on screen: refine in place
+                      instead of covering the editor with a blocking loader. */}
+                  <LoadingOverlay visible={imageStatus === 'loading' && image?.preview !== true} />
+                  {image?.preview === true && imageStatus === 'loading' && (
+                    <div className="quality-badge" role="status">
+                      <Loader size="xs" />
+                      {t('folderNav.refining')}
+                    </div>
+                  )}
+                  <Canvas
+                    cropping={activeTool === 'crop'}
+                    brushMaskId={brushMaskId}
+                    gradientMaskId={gradientMaskId}
+                    radialMaskId={radialMaskId}
+                    overlayMaskId={overlayMaskId}
+                    objectMaskId={objectMaskId}
+                  />
+                  {activeTool === 'crop' && <CropOverlay onDone={() => setActiveTool('')} />}
+                  {gradientMaskId !== null && <GradientOverlay maskId={gradientMaskId} />}
+                  {radialMaskId !== null && <RadialOverlay maskId={radialMaskId} />}
+                  {objectMaskId !== null && <ObjectPromptOverlay maskId={objectMaskId} />}
+                </div>
               </div>
-              {ActivePanel && (
+              {explorerOpen && (
+                <aside
+                  className="adjustments-panel-shell"
+                  aria-label={t('folderNav.explorer')}
+                  style={{ order: explorerOnLeft ? 0 : 2 }}
+                >
+                  <FileExplorer
+                    explorer={explorer}
+                    onSelectFolder={handleSelectTreeFolder}
+                    onOpenFolder={handleOpenFolder}
+                    onClose={() => setExplorerOpen(false)}
+                    disabled={previewsLoading}
+                  />
+                </aside>
+              )}
+              {ActivePanel !== undefined && (
                 <aside
                   className="adjustments-panel-shell"
                   aria-label={t('app.toolPanel', { tool: t(`nav.${activeTool}`) })}
-                  style={{ order: preferences.panelPosition === 'left' ? 0 : 1 }}
+                  style={{ order: toolsOrder }}
                 >
                   <ActivePanel />
                 </aside>
               )}
               <LateralNavBar
                 active={activeTool as ToolKey}
+                explorerOpen={explorerOpen}
                 onChange={handleToolChange}
-                position={preferences.panelPosition}
+                position={navSide}
                 disabled={previewsLoading}
               />
             </div>

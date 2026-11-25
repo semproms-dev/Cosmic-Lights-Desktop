@@ -1,9 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type {
-  KeyboardEvent as ReactKeyboardEvent,
-  PointerEvent as ReactPointerEvent,
-  UIEvent as ReactUIEvent,
-} from 'react'
+import type { UIEvent as ReactUIEvent } from 'react'
 import { ActionIcon, Badge, Group, Loader, Scroller, Text, TextInput, Tooltip } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
@@ -135,7 +131,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   // re-attached) on every keystroke.
   const [debouncedQuery] = useDebouncedValue(query, 700);
   const [visible, setVisible] = useState<Set<number>>(() => new Set())
-  const [scroll, setScroll] = useState({ progress: 0, span: 1 })
+  const [, setScroll] = useState({ progress: 0, span: 1 })
   const [collapsed, setCollapsed] = useState(false)
   const {isDenoising} = useEditor();
 

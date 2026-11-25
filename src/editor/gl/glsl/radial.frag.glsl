@@ -11,11 +11,6 @@ precision highp float;
  * non-square photo. The sample is rotated into the ellipse's own axes and each
  * axis divided by its radius, collapsing the ellipse to the unit circle, so a
  * single `length()` gives the normalised distance `d` (1 on the boundary).
- *
- * Feather is not a field on `RadialShape`, so the falloff spans the whole radius
- * (`smoothstep(0,1,d)`). To get a Lightroom-style solid core + edge feather,
- * add a `feather` (0..1) to `RadialShape`, pass it as a uniform and ramp over
- * `smoothstep(1.0 - feather, 1.0, d)` instead.
  */
 in vec2 vUv;
 out vec4 fragColor;

@@ -50,7 +50,8 @@
     "presets": "Predefinidos",
     "export": "Exportar",
     "editingTools": "Ferramentas de edición",
-    "mainToolbar": "Barra principal"
+    "mainToolbar": "Barra principal",
+    "explorer": "Explorador de ficheiros"
   },
   "topNav": {
     "file": "Ficheiro",
@@ -172,7 +173,8 @@
     "focusRing": "Anel de foco",
     "focusRingAuto": "Automático",
     "focusRingAlways": "Sempre",
-    "focusRingNever": "Nunca"
+    "focusRingNever": "Nunca",
+    "explorerPosition": "Posición do panel de cartafoles"
   },
   "export": {
     "title": "Exportar",
@@ -405,7 +407,22 @@
     "refining": "Mellorando a calidade…",
     "searchPhotos": "Buscar fotos por nome",
     "noSearchResults": "Non hai fotos que coincidan",
-    "clearSearch": "Borrar a busca"
+    "clearSearch": "Borrar a busca",
+    "explorer": "Explorador de ficheiros",
+    "explorerHint": "Explora o disco para abrir unha foto ou unha cartafol.",
+    "locations": "Localizacións",
+    "folders": "Cartafoles",
+    "files": "Ficheiros",
+    "openAsLibrary": "Abrir este cartafol na biblioteca",
+    "back": "Atrás",
+    "forward": "Adiante",
+    "up": "Subir un nivel",
+    "refresh": "Actualizar",
+    "unsupportedFile": "Ficheiro non compatible",
+    "computer": "Este ordenador",
+    "expandFolder": "Expandir cartafol",
+    "collapseFolder": "Contraer cartafol",
+    "closeExplorer": "Ocultar o panel de cartafoles"
   },
   "welcome": {
     "title": "Que queres facer?",

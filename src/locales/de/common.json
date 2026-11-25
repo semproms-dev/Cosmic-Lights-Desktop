@@ -50,7 +50,8 @@
     "presets": "Presets",
     "export": "Exportieren",
     "editingTools": "Bearbeitungswerkzeuge",
-    "mainToolbar": "Hauptleiste"
+    "mainToolbar": "Hauptleiste",
+    "explorer": "Datei-Explorer"
   },
   "topNav": {
     "file": "Datei",
@@ -172,7 +173,8 @@
     "focusRing": "Fokusring",
     "focusRingAuto": "Automatisch",
     "focusRingAlways": "Immer",
-    "focusRingNever": "Nie"
+    "focusRingNever": "Nie",
+    "explorerPosition": "Position des Ordnerbereichs"
   },
   "export": {
     "title": "Exportieren",
@@ -405,7 +407,22 @@
     "refining": "Qualität wird verbessert…",
     "searchPhotos": "Fotos nach Name suchen",
     "noSearchResults": "Keine passenden Fotos gefunden",
-    "clearSearch": "Suche zurücksetzen"
+    "clearSearch": "Suche zurücksetzen",
+    "explorer": "Datei-Explorer",
+    "explorerHint": "Durchsuchen Sie Ihre Festplatte, um ein Foto oder einen Ordner zu öffnen.",
+    "locations": "Speicherorte",
+    "folders": "Ordner",
+    "files": "Dateien",
+    "openAsLibrary": "Diesen Ordner in der Bibliothek öffnen",
+    "back": "Zurück",
+    "forward": "Vorwärts",
+    "up": "Eine Ebene höher",
+    "refresh": "Aktualisieren",
+    "unsupportedFile": "Nicht unterstützte Datei",
+    "computer": "Dieser Computer",
+    "expandFolder": "Ordner erweitern",
+    "collapseFolder": "Ordner reduzieren",
+    "closeExplorer": "Ordnerbereich ausblenden"
   },
   "welcome": {
     "title": "Was möchtest du tun?",

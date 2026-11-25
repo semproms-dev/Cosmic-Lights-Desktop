@@ -9,6 +9,7 @@ export function General() {
   const {
     preferences,
     setPanelPosition,
+    setExplorerPosition,
     setAppearance,
     setTheme,
     setFontSize,
@@ -25,6 +26,19 @@ export function General() {
         onChange={value => value && setPanelPosition(value as PanelPosition)}
         name="panelPosition"
         label={t('settings.panelPosition')}
+        mt="xs"
+      >
+        <Group mt="xs">
+          <Radio value="left" label={t('settings.left')} />
+          <Radio value="right" label={t('settings.right')} />
+        </Group>
+      </Radio.Group>
+
+      <Radio.Group
+        value={preferences.explorerPosition}
+        onChange={value => value && setExplorerPosition(value as PanelPosition)}
+        name="explorerPosition"
+        label={t('settings.explorerPosition')}
         mt="xs"
       >
         <Group mt="xs">

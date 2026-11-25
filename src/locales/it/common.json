@@ -50,7 +50,8 @@
     "presets": "Preset",
     "export": "Esporta",
     "editingTools": "Strumenti di modifica",
-    "mainToolbar": "Barra principale"
+    "mainToolbar": "Barra principale",
+    "explorer": "Esplora file"
   },
   "topNav": {
     "file": "File",
@@ -172,7 +173,8 @@
     "focusRing": "Anello di messa a fuoco",
     "focusRingAuto": "Automatico",
     "focusRingAlways": "Sempre",
-    "focusRingNever": "Mai"
+    "focusRingNever": "Mai",
+    "explorerPosition": "Posizione del pannello cartelle"
   },
   "export": {
     "title": "Esporta",
@@ -405,7 +407,22 @@
     "refining": "Miglioramento della qualità…",
     "searchPhotos": "Cerca foto per nome",
     "noSearchResults": "Nessuna foto corrisponde",
-    "clearSearch": "Cancella ricerca"
+    "clearSearch": "Cancella ricerca",
+    "explorer": "Esplora file",
+    "explorerHint": "Esplora il disco per aprire una foto o una cartella.",
+    "locations": "Percorsi",
+    "folders": "Cartelle",
+    "files": "File",
+    "openAsLibrary": "Apri questa cartella nella libreria",
+    "back": "Indietro",
+    "forward": "Avanti",
+    "up": "Sali di un livello",
+    "refresh": "Aggiorna",
+    "unsupportedFile": "File non supportato",
+    "computer": "Questo computer",
+    "expandFolder": "Espandi cartella",
+    "collapseFolder": "Comprimi cartella",
+    "closeExplorer": "Nascondi pannello cartelle"
   },
   "welcome": {
     "title": "Cosa vuoi fare?",

@@ -9,6 +9,7 @@ export type ThemePresetId = 'violet' | 'pink' | 'yellow' | 'blue' | 'teal' | 'or
 
 export interface Preferences {
   panelPosition: PanelPosition
+  explorerPosition: PanelPosition
   fontSize: number
   language: LanguageCode
   helper: boolean
@@ -23,6 +24,7 @@ export interface Preferences {
 
 export const DEFAULT_PREFERENCES: Preferences = {
   panelPosition: 'right',
+  explorerPosition: 'left',
   fontSize: 16,
   language: 'es',
   helper: true,

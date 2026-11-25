@@ -50,7 +50,8 @@
     "presets": "Presets",
     "export": "Export",
     "editingTools": "Editing tools",
-    "mainToolbar": "Main toolbar"
+    "mainToolbar": "Main toolbar",
+    "explorer": "File explorer"
   },
   "topNav": {
     "file": "File",
@@ -172,7 +173,8 @@
     "focusRing": "Focus ring",
     "focusRingAuto": "Auto",
     "focusRingAlways": "Always",
-    "focusRingNever": "Never"
+    "focusRingNever": "Never",
+    "explorerPosition": "Folder panel position"
   },
   "export": {
     "title": "Export",
@@ -328,7 +330,7 @@
     "hint": "Supported: ARW, CR2, CR3, NEF, DNG, RAF, ORF, RW2, JPG"
   },
   "about": {
-    "tagline": "Professional RAW photo processing in your computer",
+    "tagline": "Professional photo processing in your computer",
     "sourceCode": "Source Code",
     "email": "Email",
     "website": "Website",
@@ -405,7 +407,22 @@
     "refining": "Improving quality…",
     "searchPhotos": "Search photos by name",
     "noSearchResults": "No photos match your search",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "explorer": "File explorer",
+    "explorerHint": "Browse your disk to open a photo or a folder.",
+    "locations": "Locations",
+    "folders": "Folders",
+    "files": "Files",
+    "openAsLibrary": "Open this folder in the library",
+    "back": "Back",
+    "forward": "Forward",
+    "up": "Up one level",
+    "refresh": "Refresh",
+    "unsupportedFile": "Unsupported file",
+    "computer": "This computer",
+    "expandFolder": "Expand folder",
+    "collapseFolder": "Collapse folder",
+    "closeExplorer": "Hide folder panel"
   },
   "welcome": {
     "title": "What would you like to do?",

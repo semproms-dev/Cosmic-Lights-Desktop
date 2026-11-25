@@ -50,7 +50,8 @@
     "presets": "Predefinits",
     "export": "Exporta",
     "editingTools": "Eines d'edició",
-    "mainToolbar": "Barra principal"
+    "mainToolbar": "Barra principal",
+    "explorer": "Explorador de fitxers"
   },
   "topNav": {
     "file": "Fitxer",
@@ -172,7 +173,8 @@
     "focusRing": "Anell de focus",
     "focusRingAuto": "Automàtic",
     "focusRingAlways": "Sempre",
-    "focusRingNever": "Mai"
+    "focusRingNever": "Mai",
+    "explorerPosition": "Posició del panell de carpetes"
   },
   "export": {
     "title": "Exporta",
@@ -405,7 +407,22 @@
     "refining": "Millorant la qualitat…",
     "searchPhotos": "Cercar fotos per nom",
     "noSearchResults": "No hi ha fotos que coincideixin",
-    "clearSearch": "Esborrar la cerca"
+    "clearSearch": "Esborrar la cerca",
+    "explorer": "Explorador de fitxers",
+    "explorerHint": "Explora el disc per obrir una foto o una carpeta.",
+    "locations": "Ubicacions",
+    "folders": "Carpetes",
+    "files": "Fitxers",
+    "openAsLibrary": "Obre aquesta carpeta a la biblioteca",
+    "back": "Enrere",
+    "forward": "Endavant",
+    "up": "Puja un nivell",
+    "refresh": "Actualitza",
+    "unsupportedFile": "Fitxer no compatible",
+    "computer": "Aquest equip",
+    "expandFolder": "Amplia la carpeta",
+    "collapseFolder": "Redueix la carpeta",
+    "closeExplorer": "Amagar el panell de carpetes"
   },
   "welcome": {
     "title": "Què vols fer?",

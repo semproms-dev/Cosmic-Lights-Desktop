@@ -50,7 +50,8 @@
     "presets": "Aurrezarpenak",
     "export": "Esportatu",
     "editingTools": "Edizio-tresnak",
-    "mainToolbar": "Tresna-barra nagusia"
+    "mainToolbar": "Tresna-barra nagusia",
+    "explorer": "Fitxategien arakatzailea"
   },
   "topNav": {
     "file": "Fitxategia",
@@ -172,7 +173,8 @@
     "focusRing": "Foku-eraztuna",
     "focusRingAuto": "Automatikoa",
     "focusRingAlways": "Beti",
-    "focusRingNever": "Inoiz"
+    "focusRingNever": "Inoiz",
+    "explorerPosition": "Karpeta-panelaren posizioa"
   },
   "export": {
     "title": "Esportatu",
@@ -405,7 +407,22 @@
     "refining": "Kalitatea hobetzen…",
     "searchPhotos": "Bilatu argazkiak izenaren arabera",
     "noSearchResults": "Ez dago bat datorren argazkirik",
-    "clearSearch": "Garbitu bilaketa"
+    "clearSearch": "Garbitu bilaketa",
+    "explorer": "Fitxategien arakatzailea",
+    "explorerHint": "Arakatu diskoa argazki edo karpeta bat irekitzeko.",
+    "locations": "Kokapenak",
+    "folders": "Karpetak",
+    "files": "Fitxategiak",
+    "openAsLibrary": "Ireki karpeta hau liburutegian",
+    "back": "Atzera",
+    "forward": "Aurrera",
+    "up": "Igo maila bat",
+    "refresh": "Freshatu",
+    "unsupportedFile": "Fitxategi bateraezina",
+    "computer": "Ordenagailu hau",
+    "expandFolder": "Zabatu karpeta",
+    "collapseFolder": "Tolestu karpeta",
+    "closeExplorer": "Ezkutatu karpeta-panela"
   },
   "welcome": {
     "title": "Zer egin nahi duzu?",

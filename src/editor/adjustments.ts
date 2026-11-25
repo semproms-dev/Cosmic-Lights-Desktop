@@ -159,10 +159,7 @@ export const detailsAdjustement: DetailOption[] = [
 ]
 
 /**
- * Frame effects: they act on the displayed frame, not on the pixel. Post-crop,
- * like Lightroom's Post-Crop Vignetting — the oval recentres on the crop and
- * turns with the image. Kept out of `MASK_ADJUSTMENT_KEYS` on purpose: a mask
- * with its own vignette means nothing.
+ * Frame effects: they act on the displayed frame, not on the pixel.
  */
 export const effectsAdjustement: EffectOption[] = [
   { key: 'vignette', label: 'Vignette', min: -100, max: 100, step: 1, defaultValue: 0, group: '' },

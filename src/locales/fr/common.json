@@ -50,7 +50,8 @@
     "presets": "Préréglages",
     "export": "Exporter",
     "editingTools": "Outils d'édition",
-    "mainToolbar": "Barre principale"
+    "mainToolbar": "Barre principale",
+    "explorer": "Explorateur de fichiers"
   },
   "topNav": {
     "file": "Fichier",
@@ -172,7 +173,8 @@
     "focusRing": "Anneau de focus",
     "focusRingAuto": "Automatique",
     "focusRingAlways": "Toujours",
-    "focusRingNever": "Jamais"
+    "focusRingNever": "Jamais",
+    "explorerPosition": "Position du panneau des dossiers"
   },
   "export": {
     "title": "Exporter",
@@ -405,7 +407,22 @@
     "refining": "Amélioration de la qualité…",
     "searchPhotos": "Rechercher des photos par nom",
     "noSearchResults": "Aucune photo ne correspond",
-    "clearSearch": "Effacer la recherche"
+    "clearSearch": "Effacer la recherche",
+    "explorer": "Explorateur de fichiers",
+    "explorerHint": "Parcourez votre disque pour ouvrir une photo ou un dossier.",
+    "locations": "Emplacements",
+    "folders": "Dossiers",
+    "files": "Fichiers",
+    "openAsLibrary": "Ouvrir ce dossier dans la bibliothèque",
+    "back": "Retour",
+    "forward": "Suivant",
+    "up": "Niveau supérieur",
+    "refresh": "Actualiser",
+    "unsupportedFile": "Fichier non pris en charge",
+    "computer": "Cet ordinateur",
+    "expandFolder": "Développer le dossier",
+    "collapseFolder": "Réduire le dossier",
+    "closeExplorer": "Masquer le panneau des dossiers"
   },
   "welcome": {
     "title": "Que souhaitez-vous faire ?",

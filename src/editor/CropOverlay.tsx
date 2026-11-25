@@ -255,7 +255,6 @@ export function CropOverlay({ onDone }: CropOverlayProps) {
   // under any zoom its edges sit outside the viewport and the overlay is simply
   // not there to grab — and it cannot be recovered, because this overlay covers
   // the canvas that listens for wheel/drag, freezing the view while it is up.
-  // Lightroom fits on entering Crop for the same reason.
   useEffect(() => { setView(IDENTITY_VIEW) }, [setView])
 
   // Commit the pending draft when the overlay unmounts — i.e. when the user

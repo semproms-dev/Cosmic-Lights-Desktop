@@ -2,8 +2,7 @@
 precision highp float;
 /*
  * Linear-gradient rasteriser — fragment stage. Writes a weight that is 1 on the
- * line through `uP1` (perpendicular to P1→P2), 0 on the line through `uP2`, and
- * ramps linearly between — Lightroom's three-line model.
+ * line through `uP1` (perpendicular to P1→P2), 0 on the line through `uP2`
  *
  * The projection runs in image PIXELS, not normalised UV: in UV the aspect ratio
  * warps the metric, so the iso-lines would not come out perpendicular to the

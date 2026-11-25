@@ -1,6 +1,5 @@
 /**
- * Maps the load-time luma histogram to the six Basic tone sliders, the way
- * Lightroom's Auto button does.
+ * Maps the load-time luma histogram to the six Basic tone sliders
  *
  * The mapping is deliberately *replace* not *accumulate*: it recomputes all six
  * from the histogram, so the result does not depend on what the user had

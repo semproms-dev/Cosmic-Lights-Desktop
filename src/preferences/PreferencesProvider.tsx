@@ -22,6 +22,7 @@ import type {
 interface PreferencesContextValue {
   preferences: Preferences
   setPanelPosition: (value: PanelPosition) => void
+  setExplorerPosition: (value: PanelPosition) => void
   setFontSize: (value: number) => void
   setLanguage: (value: LanguageCode) => void
   setHelpers: (value: boolean) => void
@@ -81,6 +82,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const value = useMemo<PreferencesContextValue>(() => ({
     preferences,
     setPanelPosition: panelPosition => update({ panelPosition }),
+    setExplorerPosition: explorerPosition => update({ explorerPosition }),
     setFontSize: fontSize => update({ fontSize: Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, Math.round(fontSize))) }),
     setLanguage: language => update({ language }),
     setHelpers: helper => update({ helper }),

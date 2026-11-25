@@ -35,8 +35,17 @@ body {
 
 .editor-stage {
   position: relative;
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stage-viewport {
+  position: relative;
+  flex: 1;
   min-height: 0;
   overflow: hidden;
 }
