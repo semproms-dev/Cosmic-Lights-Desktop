@@ -41,6 +41,13 @@ export interface LoadedImage {
      * twice.
      */
     denoised: boolean | undefined
+    /**
+     * True for the first, low-resolution frame shown while the full photo is
+     * still decoding. Transient: the editor replaces it with the real frame as
+     * soon as the decode finishes, and the UI uses it to hide the blocking
+     * loader and to show a "refining" badge instead.
+     */
+    preview?: boolean
 }
 
 export type ImageState = LoadedImage | null;

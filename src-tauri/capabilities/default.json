@@ -7,6 +7,9 @@
   ],
   "permissions": [
     "core:default",
+    "dialog:allow-open",
+    "fs:allow-read-dir",
+    "fs:allow-read-file",
     "opener:default",
     "core:window:allow-set-fullscreen"
   ]

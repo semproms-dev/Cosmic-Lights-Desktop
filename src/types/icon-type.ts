@@ -1,0 +1,1 @@
+import type * as Icons from '../assets/CosmicLightsLogo.png';

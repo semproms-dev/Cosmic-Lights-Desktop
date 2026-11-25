@@ -1,0 +1,241 @@
+import { useCallback, useRef, useState } from 'react'
+import { invoke, isTauri } from '@tauri-apps/api/core'
+import { basename, homeDir, join, pictureDir } from '@tauri-apps/api/path'
+import { open as openDirectoryDialog } from '@tauri-apps/plugin-dialog'
+import { readDir } from '@tauri-apps/plugin-fs'
+import { useTranslation } from 'react-i18next'
+import {
+  isRawPhotoName,
+  isSupportedPhotoName,
+} from '../components/canvas/rawFormats'
+import { logger } from '../logger'
+import { useEditor } from './editorContext'
+import { photoPreviewBitmap, readPhotoFile, type PhotoFile } from './photoLibrary'
+
+const LAST_FOLDER_KEY = 'cosmiclights.lastPhotoDirectory'
+const LAST_PHOTO_KEY = 'cosmiclights.lastPhoto'
+
+export type PhotoLibraryAction = 'home' | 'recent' | 'images' | 'choose-folder'
+
+export interface PhotoLibrary {
+  folderPath: string | null
+  folderName: string | null
+  photos: PhotoFile[]
+  selectedIndex: number
+  loading: boolean
+  /** Persisted session, read on startup for the welcome screen. */
+  lastFolderPath: string | null
+  lastPhotoPath: string | null
+  /** Translation key of the last failure, shown inline by the strip. */
+  errorKey: string | null
+  runAction: (action: PhotoLibraryAction) => Promise<void>
+  resumeLastSession: () => Promise<void>
+  clearFolder: () => void
+  openPath: (path: string, restorePhoto?: boolean) => Promise<void>
+  selectPhoto: (index: number) => Promise<void>
+}
+
+/**
+ * Browses one directory at a time and feeds the selected photo to the editor.
+ *
+ * The native dialog grants access to the chosen folder, the Rust side extends
+ * both the fs and asset scopes for it, and `readDir` supplies the photo list.
+ * Every photo — RAW or developed — gets a tiny JPEG thumbnail on demand (see
+ * `photoThumbnail`), shared with the editor as the first frame of a photo.
+ */
+export function usePhotoLibrary(): PhotoLibrary {
+  const { t } = useTranslation(['common'])
+  const { loadImage } = useEditor()
+  const [folderPath, setFolderPath] = useState<string | null>(null)
+  const [folderName, setFolderName] = useState<string | null>(null)
+  const [photos, setPhotos] = useState<PhotoFile[]>([])
+  const [selectedIndex, setSelectedIndex] = useState(-1)
+  const [loading, setLoading] = useState(false)
+  const [errorKey, setErrorKey] = useState<string | null>(null)
+  const [lastFolderPath, setLastFolderPath] = useState<string | null>(() =>
+    localStorage.getItem(LAST_FOLDER_KEY),
+  )
+  const [lastPhotoPath, setLastPhotoPath] = useState<string | null>(() =>
+    localStorage.getItem(LAST_PHOTO_KEY),
+  )
+  const folderRequest = useRef(0)
+  const photoRequest = useRef(0)
+
+  /**
+   * Decodes one photo into the editor; stale replies from slower files are
+   * ignored. The preview is requested first (from the strip's tiny JPEG cache)
+   * and the full bytes are only read once something is already on screen.
+   */
+  const loadPhoto = useCallback(
+    async (photo: PhotoFile, index: number): Promise<void> => {
+      const request = ++photoRequest.current
+      setSelectedIndex(index)
+      try {
+        await loadImage(
+          () => readPhotoFile(photo),
+          () => request === photoRequest.current,
+          async () => {
+            const bitmap = await photoPreviewBitmap(photo)
+            return bitmap === null
+              ? null
+              : {
+                  bitmap,
+                  fileName: photo.name,
+                  source: photo.isRaw ? 'raw' : 'developed',
+                }
+          },
+        )
+        if (request !== photoRequest.current) return
+        localStorage.setItem(LAST_PHOTO_KEY, photo.path)
+        setLastPhotoPath(photo.path)
+      } catch (error) {
+        if (request !== photoRequest.current) return
+        logger.error(`could not open ${photo.name}`, error)
+        setErrorKey('folderNav.photoError')
+      }
+    },
+    [loadImage],
+  )
+
+  const openPath = useCallback(
+    async (path: string, restorePhoto = false): Promise<void> => {
+      if (!isTauri()) {
+        setErrorKey('folderNav.desktopOnly')
+        return
+      }
+      const request = ++folderRequest.current
+      setLoading(true)
+      setErrorKey(null)
+      try {
+        // The chosen directory is added to both the fs and the asset scope by
+        // the backend, so the frontend never needs a broad, permanent scope.
+        await invoke<void>('grant_photo_directory', { path })
+        const entries = await readDir(path)
+        const supported = entries
+          .filter((entry) => entry.isFile && isSupportedPhotoName(entry.name))
+          .sort((a, b) =>
+            a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }),
+          )
+        const found: PhotoFile[] = await Promise.all(
+          supported.map(async (entry) => ({
+            path: await join(path, entry.name),
+            name: entry.name,
+            isRaw: isRawPhotoName(entry.name),
+          })),
+        )
+        if (request !== folderRequest.current) return
+
+        setFolderPath(path)
+        setFolderName(await basename(path))
+        setPhotos(found)
+        localStorage.setItem(LAST_FOLDER_KEY, path)
+        setLastFolderPath(path)
+        if (found.length > 0) {
+          // Resuming a session returns to the last photo; opening a directory
+          // always starts at the beginning.
+          const previous = restorePhoto ? localStorage.getItem(LAST_PHOTO_KEY) : null
+          const restored = previous === null ? -1 : found.findIndex((p) => p.path === previous)
+          const index = restored >= 0 ? restored : 0
+          await loadPhoto(found[index], index)
+        } else {
+          setSelectedIndex(-1)
+        }
+      } catch (error) {
+        if (request !== folderRequest.current) return
+        logger.error(`could not list ${path}`, error)
+        setErrorKey('folderNav.loadError')
+      } finally {
+        if (request === folderRequest.current) setLoading(false)
+      }
+    },
+    [loadPhoto],
+  )
+
+  const openFolder = useCallback(async (): Promise<void> => {
+    try {
+      const selected = await openDirectoryDialog({
+        directory: true,
+        multiple: false,
+        title: t('folderNav.chooseFolder'),
+      })
+      if (typeof selected === 'string') await openPath(selected)
+    } catch (error) {
+      logger.error('the folder dialog failed', error)
+      setErrorKey('folderNav.loadError')
+    }
+  }, [openPath, t])
+
+  const runAction = useCallback(
+    async (action: PhotoLibraryAction): Promise<void> => {
+      if (!isTauri()) {
+        setErrorKey('folderNav.desktopOnly')
+        return
+      }
+      try {
+        switch (action) {
+          case 'choose-folder':
+            await openFolder()
+            return
+          case 'images':
+            await openPath(await pictureDir())
+            return
+          case 'home':
+            await openPath(await homeDir())
+            return
+          case 'recent': {
+            const last = localStorage.getItem(LAST_FOLDER_KEY)
+            if (last !== null) await openPath(last, true)
+            else await openFolder()
+            return
+          }
+        }
+      } catch (error) {
+        logger.error(`folder action ${action} failed`, error)
+        setErrorKey('folderNav.loadError')
+      }
+    },
+    [openFolder, openPath],
+  )
+
+  /** Reopens the persisted directory and the photo that was active in it. */
+  const resumeLastSession = useCallback(async (): Promise<void> => {
+    const path = localStorage.getItem(LAST_FOLDER_KEY)
+    if (path === null) return
+    await openPath(path, true)
+  }, [openPath])
+
+  const clearFolder = useCallback((): void => {
+    folderRequest.current += 1
+    photoRequest.current += 1
+    setFolderPath(null)
+    setFolderName(null)
+    setPhotos([])
+    setSelectedIndex(-1)
+    setErrorKey(null)
+  }, [])
+
+  const selectPhoto = useCallback(
+    async (index: number): Promise<void> => {
+      const photo = photos[index]
+      if (photo === undefined || index === selectedIndex) return
+      await loadPhoto(photo, index)
+    },
+    [loadPhoto, photos, selectedIndex],
+  )
+
+  return {
+    folderPath,
+    folderName,
+    photos,
+    selectedIndex,
+    loading,
+    lastFolderPath,
+    lastPhotoPath,
+    errorKey,
+    runAction,
+    resumeLastSession,
+    clearFolder,
+    openPath,
+    selectPhoto,
+  }
+}

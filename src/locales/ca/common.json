@@ -364,7 +364,12 @@
     "button": "Comparar",
     "title": "Abans i després del denoise",
     "before": "Abans",
-    "after": "Després"
+    "after": "Després",
+    "zoomIn": "Apropar",
+    "zoomOut": "Allunyar",
+    "resetZoom": "Restablir el zoom",
+    "zoom": "Zoom",
+    "zoomHint": "Ctrl + roda per acostar · Maj + arrossegar per moure"
   },
   "folderNav": {
     "home": "Inici",
@@ -380,6 +385,33 @@
     "searchLocation": "Cerca o obre una ubicació",
     "nothingFound": "No s'han trobat ubicacions",
     "searchPlaceholder": "Cerca carpetes i ubicacions…",
-    "search": "Cerca carpetes i ubicacions"
+    "search": "Cerca carpetes i ubicacions",
+    "stripTitle": "Carrusel de fotos",
+    "openFolder": "Obrir carpeta",
+    "closeFolder": "Tancar carpeta",
+    "photosCount": "{{count}} fotos",
+    "noPhotos": "No hi ha fotos compatibles en aquesta carpeta",
+    "desktopOnly": "La navegació per carpetes està disponible a l’aplicació d’escriptori",
+    "loadError": "No s’ha pogut obrir la carpeta",
+    "photoError": "No s’ha pogut obrir la foto",
+    "rawPreview": "RAW",
+    "loading": "S’està llegint la carpeta…",
+    "stripHint": "Obre una carpeta per veure les fotos a baix",
+    "openPhoto": "Obrir aquesta foto",
+    "stripScrollbar": "Desplaçar fotos",
+    "refining": "Millorant la qualitat…",
+    "searchPhotos": "Cercar fotos per nom",
+    "noSearchResults": "No hi ha fotos que coincideixin",
+    "clearSearch": "Esborrar la cerca"
+  },
+  "welcome": {
+    "title": "Què vols fer?",
+    "continue": "Continuar la sessió anterior",
+    "continueDesc": "Reobrir «{{folder}}» i l’última foto oberta",
+    "continueFolderOnly": "Reobrir «{{folder}}»",
+    "noPrevious": "No hi ha cap sessió anterior desada",
+    "newDirectory": "Obrir un directori nou",
+    "newDirectoryDesc": "Triar una carpeta de fotos des de l’equip",
+    "footer": "Si cancel·les el diàleg, CosmicLights s’obrirà sense carpeta."
   }
 }

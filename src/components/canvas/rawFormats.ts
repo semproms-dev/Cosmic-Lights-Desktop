@@ -73,3 +73,16 @@ export function isRawFile(file: File): boolean {
 export function isSupportedFile(file: File): boolean {
   return hasExtension(file.name, SUPPORTED_EXTENSIONS) || file.type === 'image/jpeg'
 }
+
+/**
+ * Same check as {@link isSupportedFile} for directory entries, which are names
+ * rather than `File` objects. Used by the folder carousel to decide what to list.
+ */
+export function isSupportedPhotoName(name: string): boolean {
+  return hasExtension(name, SUPPORTED_EXTENSIONS)
+}
+
+/** Whether `name` needs the LibRaw decoder instead of the browser's. */
+export function isRawPhotoName(name: string): boolean {
+  return hasExtension(name, RAW_EXTENSIONS)
+}

@@ -13,8 +13,12 @@
   display: inline-flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
+  max-width: 45vw;
+  overflow: hidden;
   color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-0));
   font-size: var(--mantine-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .searchButton {

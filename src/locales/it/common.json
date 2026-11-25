@@ -364,7 +364,12 @@
     "button": "Confronta",
     "title": "Prima e dopo la riduzione rumore",
     "before": "Prima",
-    "after": "Dopo"
+    "after": "Dopo",
+    "zoomIn": "Ingrandisci",
+    "zoomOut": "Riduci",
+    "resetZoom": "Reimposta zoom",
+    "zoom": "Zoom",
+    "zoomHint": "Ctrl + rotella per ingrandire · Maiusc + trascina per spostare"
   },
   "folderNav": {
     "home": "Home",
@@ -380,6 +385,33 @@
     "searchLocation": "Cerca o apri una posizione",
     "nothingFound": "Nessuna posizione trovata",
     "searchPlaceholder": "Cerca cartelle e posizioni…",
-    "search": "Cerca cartelle e posizioni"
+    "search": "Cerca cartelle e posizioni",
+    "stripTitle": "Carosello foto",
+    "openFolder": "Apri cartella",
+    "closeFolder": "Chiudi cartella",
+    "photosCount": "{{count}} foto",
+    "noPhotos": "Nessuna foto compatibile in questa cartella",
+    "desktopOnly": "La navigazione tra cartelle è disponibile nell’app desktop",
+    "loadError": "Impossibile aprire la cartella",
+    "photoError": "Impossibile aprire la foto",
+    "rawPreview": "RAW",
+    "loading": "Lettura della cartella…",
+    "stripHint": "Apri una cartella per vedere le foto qui sotto",
+    "openPhoto": "Apri questa foto",
+    "stripScrollbar": "Scorri le foto",
+    "refining": "Miglioramento della qualità…",
+    "searchPhotos": "Cerca foto per nome",
+    "noSearchResults": "Nessuna foto corrisponde",
+    "clearSearch": "Cancella ricerca"
+  },
+  "welcome": {
+    "title": "Cosa vuoi fare?",
+    "continue": "Continua la sessione precedente",
+    "continueDesc": "Riaprire «{{folder}}» e l’ultima foto aperta",
+    "continueFolderOnly": "Riaprire «{{folder}}»",
+    "noPrevious": "Nessuna sessione precedente salvata",
+    "newDirectory": "Apri una nuova cartella",
+    "newDirectoryDesc": "Scegli una cartella di foto dal computer",
+    "footer": "Se annulli la finestra, CosmicLights si aprirà senza cartella."
   }
 }

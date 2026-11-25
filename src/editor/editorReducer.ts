@@ -73,6 +73,8 @@ export type EditorAction =
   | { type: 'SET_CURVE'; channel: ChannelId; points: CurvePoint[] }
   | { type: 'RESET_CURVES' }
   | { type: 'SET_IMAGE'; image: LoadedImage }
+  /** Swaps the low-quality first frame for the fully decoded photo. */
+  | { type: 'UPGRADE_IMAGE'; image: LoadedImage }
   | { type: 'REPLACE_IMAGE'; image: LoadedImage; nativeDenoised?: boolean }
   | { type: 'SET_IMAGE_STATUS'; status: ImageStatus }
   | { type: 'CLEAR_IMAGE' }
@@ -246,6 +248,53 @@ export function editorReducer(
            adjustments: buildInitialAdjustments(), curves: buildDefaultCurves(),
            masks: [], activeMaskId: null, orientation: IDENTITY_ORIENTATION,
            geometry: IDENTITY_GEOMETRY, nativeDenoised: false }
+    case 'UPGRADE_IMAGE': {
+      const previous = state.image
+      const sx = previous !== null && previous.width > 0 ? action.image.width / previous.width : 1
+      const sy = previous !== null && previous.height > 0 ? action.image.height / previous.height : 1
+      const sameSize = sx === 1 && sy === 1
+      const scalePoint = (point: { x: number; y: number }) => ({
+        x: point.x * sx,
+        y: point.y * sy,
+      })
+      // The preview is only ~640 px long. Anything the user managed to draw in
+      // the second it was on screen was measured in those pixels, so it has to
+      // follow the frame up to full resolution — otherwise the crop jumps to a
+      // corner and hand-painted masks slide away from the subject.
+      return {
+        ...state,
+        image: action.image,
+        imageStatus: 'idle',
+        cropRegion: sameSize || state.cropRegion === null ? state.cropRegion : {
+          ...state.cropRegion,
+          x: state.cropRegion.x * sx,
+          y: state.cropRegion.y * sy,
+          width: state.cropRegion.width * sx,
+          height: state.cropRegion.height * sy,
+        },
+        masks: sameSize ? state.masks : state.masks.map((mask) => ({
+          ...mask,
+          strokes: mask.strokes.map((stroke) => ({
+            ...stroke,
+            radius: stroke.radius * sx,
+            points: stroke.points.map(scalePoint),
+          })),
+          gradient: mask.gradient === null ? null : {
+            x1: mask.gradient.x1 * sx,
+            y1: mask.gradient.y1 * sy,
+            x2: mask.gradient.x2 * sx,
+            y2: mask.gradient.y2 * sy,
+          },
+          radial: mask.radial === null ? null : {
+            ...mask.radial,
+            cx: mask.radial.cx * sx,
+            cy: mask.radial.cy * sy,
+            rx: mask.radial.rx * sx,
+            ry: mask.radial.ry * sy,
+          },
+        })),
+      }
+    }
     case 'REPLACE_IMAGE':
       return {
         ...state,

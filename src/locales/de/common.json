@@ -364,7 +364,12 @@
     "button": "Vergleichen",
     "title": "Vor und nach dem Entrauschen",
     "before": "Vorher",
-    "after": "Nachher"
+    "after": "Nachher",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "resetZoom": "Zoom zurücksetzen",
+    "zoom": "Zoom",
+    "zoomHint": "Strg + Rad zum Zoomen · Umschalt + Ziehen zum Verschieben"
   },
   "folderNav": {
     "home": "Start",
@@ -380,6 +385,33 @@
     "searchLocation": "Speicherort suchen oder öffnen",
     "nothingFound": "Keine Speicherorte gefunden",
     "searchPlaceholder": "Ordner und Speicherorte suchen…",
-    "search": "Ordner und Speicherorte suchen"
+    "search": "Ordner und Speicherorte suchen",
+    "stripTitle": "Fotoskarussell",
+    "openFolder": "Ordner öffnen",
+    "closeFolder": "Ordner schließen",
+    "photosCount": "{{count}} Fotos",
+    "noPhotos": "Keine kompatiblen Fotos in diesem Ordner",
+    "desktopOnly": "Die Ordnernavigation ist in der Desktop-App verfügbar",
+    "loadError": "Ordner konnte nicht geöffnet werden",
+    "photoError": "Foto konnte nicht geöffnet werden",
+    "rawPreview": "RAW",
+    "loading": "Ordner wird gelesen…",
+    "stripHint": "Öffne einen Ordner, um seine Fotos unten zu sehen",
+    "openPhoto": "Dieses Foto öffnen",
+    "stripScrollbar": "Fotos scrollen",
+    "refining": "Qualität wird verbessert…",
+    "searchPhotos": "Fotos nach Name suchen",
+    "noSearchResults": "Keine passenden Fotos gefunden",
+    "clearSearch": "Suche zurücksetzen"
+  },
+  "welcome": {
+    "title": "Was möchtest du tun?",
+    "continue": "Vorherige Sitzung fortsetzen",
+    "continueDesc": "»{{folder}}« und das zuletzt geöffnete Foto erneut öffnen",
+    "continueFolderOnly": "»{{folder}}« erneut öffnen",
+    "noPrevious": "Keine vorherige Sitzung gespeichert",
+    "newDirectory": "Neues Verzeichnis öffnen",
+    "newDirectoryDesc": "Fotoordner vom Computer auswählen",
+    "footer": "Wenn du den Dialog abbrichst, öffnet CosmicLights ohne Ordner."
   }
 }

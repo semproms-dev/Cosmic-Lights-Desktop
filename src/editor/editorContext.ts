@@ -3,6 +3,7 @@ import { type CanvasView } from './crop'
 import type { CropOrientation } from './editorReducer'
 import type { ChannelId, CurvePoint, Curves } from './curves'
 import type { CropRegion, ImageState, ImageStatus } from './image'
+import type { ImageSource } from './decodeImage'
 import type {
   BrushSettings,
   BrushStroke,
@@ -65,8 +66,22 @@ export interface EditorState {
   isDenoising: boolean
   /** Detiene el pase en curso, también dentro del filtro nativo. */
   cancelDenoise: () => void
-  /** Decodes a RAW file and stores it for the canvas to draw. */
-  loadImage: (file: File) => Promise<void>
+  /**
+   * Decodes a photo and stores the result for the canvas to draw.
+   *
+   * `source` may be a `File` (picker/drop) or a reader (folder library). A
+   * reader is only invoked after the optional preview is on screen, so opening
+   * a photo never waits for a 40 MB disk read before showing something.
+   *
+   * `isCurrent` lets a caller cancel a decode that became stale while it was
+   * running (e.g. the user kept scrolling the strip): the decoded frame is
+   * discarded instead of overwriting the newer photo.
+   */
+  loadImage: (
+    source: File | (() => Promise<File>),
+    isCurrent?: () => boolean,
+    preview?: () => Promise<{ bitmap: ImageBitmap; fileName: string; source: ImageSource } | null>,
+  ) => Promise<void>
   /**
    * Applies the native NLM denoiser to the open image and replaces its pixels.
    * Devuelve si terminó, se detuvo o falló para que la insignia concuerde.

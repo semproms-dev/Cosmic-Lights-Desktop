@@ -364,7 +364,12 @@
     "button": "Comparer",
     "title": "Avant et après le débruitage",
     "before": "Avant",
-    "after": "Après"
+    "after": "Après",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "resetZoom": "Réinitialiser le zoom",
+    "zoom": "Zoom",
+    "zoomHint": "Ctrl + molette pour zoomer · Maj + glisser pour déplacer"
   },
   "folderNav": {
     "home": "Accueil",
@@ -380,6 +385,33 @@
     "searchLocation": "Rechercher ou ouvrir un emplacement",
     "nothingFound": "Aucun emplacement trouvé",
     "searchPlaceholder": "Rechercher des dossiers et des emplacements…",
-    "search": "Rechercher des dossiers et des emplacements"
+    "search": "Rechercher des dossiers et des emplacements",
+    "stripTitle": "Carrousel de photos",
+    "openFolder": "Ouvrir le dossier",
+    "closeFolder": "Fermer le dossier",
+    "photosCount": "{{count}} photos",
+    "noPhotos": "Aucune photo compatible dans ce dossier",
+    "desktopOnly": "La navigation par dossiers est disponible dans l’application de bureau",
+    "loadError": "Impossible d’ouvrir le dossier",
+    "photoError": "Impossible d’ouvrir la photo",
+    "rawPreview": "RAW",
+    "loading": "Lecture du dossier…",
+    "stripHint": "Ouvrez un dossier pour voir ses photos en bas",
+    "openPhoto": "Ouvrir cette photo",
+    "stripScrollbar": "Défiler les photos",
+    "refining": "Amélioration de la qualité…",
+    "searchPhotos": "Rechercher des photos par nom",
+    "noSearchResults": "Aucune photo ne correspond",
+    "clearSearch": "Effacer la recherche"
+  },
+  "welcome": {
+    "title": "Que souhaitez-vous faire ?",
+    "continue": "Continuer la session précédente",
+    "continueDesc": "Rouvrir « {{folder}} » et la dernière photo ouverte",
+    "continueFolderOnly": "Rouvrir « {{folder}} »",
+    "noPrevious": "Aucune session précédente enregistrée",
+    "newDirectory": "Ouvrir un nouveau dossier",
+    "newDirectoryDesc": "Choisir un dossier de photos sur l’ordinateur",
+    "footer": "Si vous annulez le dialogue, CosmicLights s’ouvrira sans dossier."
   }
 }

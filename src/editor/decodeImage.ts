@@ -17,6 +17,15 @@ import { computeHistogram, HISTOGRAM_MAX_EDGE, type LumaHistogram } from './hist
  */
 export type ImageSource = 'raw' | 'developed'
 
+/**
+ * What the caller needs from a decode. A thumbnail only needs pixels; the full
+ * editor load also wants the noise estimate and histogram, which are measured
+ * from every pixel and are by far the most expensive part of a decode.
+ */
+export interface DecodeImageOptions {
+  analyze?: boolean
+}
+
 /** One decoded frame, whichever of the two decoders produced it. */
 export interface DecodedImage {
   bitmap: ImageBitmap
@@ -49,7 +58,7 @@ export interface DecodedImage {
  * @returns The decoded frame and the camera metadata LibRaw parsed with it.
  * @throws Whatever LibRaw raised, so the caller can fall back on it.
  */
-async function decodeAsRaw(file: File): Promise<DecodedImage> {
+async function decodeAsRaw(file: File, analyze: boolean): Promise<DecodedImage> {
   try {
     const decoded = await decodeRaw(await file.arrayBuffer())
     const rgba = rgbToRgba(decoded.data, decoded.width, decoded.height)
@@ -60,10 +69,11 @@ async function decodeAsRaw(file: File): Promise<DecodedImage> {
       source: 'raw',
       // The pixels are already in memory here, and they are exactly what the
       // denoise pass will filter — so the estimate is free and correct by
-      // construction.
-      noise: estimateNoise(rgba, decoded.width, decoded.height),
-      // The same RGBA doubles as the Auto adjust input; share the one pass.
-      histogram: computeHistogram(rgba, decoded.width, decoded.height),
+      // construction. Thumbnails opt out: measuring noise/histogram over a full
+      // frame just to draw a 180px preview is the single slowest part of opening
+      // a directory of RAW files.
+      noise: analyze ? estimateNoise(rgba, decoded.width, decoded.height) : null,
+      histogram: analyze ? computeHistogram(rgba, decoded.width, decoded.height) : null,
     }
   } catch (error) {
     // Debug, not error: a rejection here is an ordinary step of the fallback, and
@@ -85,7 +95,7 @@ async function decodeAsRaw(file: File): Promise<DecodedImage> {
  * @returns The decoded frame and its EXIF, which is null when it carries none.
  * @throws Whatever the browser raised when it cannot decode the file.
  */
-async function decodeAsDeveloped(file: File): Promise<DecodedImage> {
+async function decodeAsDeveloped(file: File, analyze: boolean): Promise<DecodedImage> {
   try {
     // Decode and EXIF run together: neither needs the other's answer, and the
     // metadata read is pure parsing over a slice of the same file.
@@ -93,7 +103,13 @@ async function decodeAsDeveloped(file: File): Promise<DecodedImage> {
       createImageBitmap(file, { imageOrientation: 'from-image' }),
       readJpegMetadata(file),
     ])
-    return { bitmap, metadata, source: 'developed', noise: readNoiseFromBitmap(bitmap), histogram: readHistogramFromBitmap(bitmap) }
+    return {
+      bitmap,
+      metadata,
+      source: 'developed',
+      noise: analyze ? readNoiseFromBitmap(bitmap) : null,
+      histogram: analyze ? readHistogramFromBitmap(bitmap) : null,
+    }
   } catch (error) {
     logger.debug(`the browser declined ${file.name}: ${String(error)}`)
     throw error
@@ -216,12 +232,16 @@ function readHistogramFromBitmap(bitmap: ImageBitmap): LumaHistogram | null {
  * @returns The decoded frame, its metadata and which decoder produced it.
  * @throws The second decoder's error when both refuse the file.
  */
-export async function decodeImage(file: File): Promise<DecodedImage> {
+export async function decodeImage(
+  file: File,
+  options: DecodeImageOptions = {},
+): Promise<DecodedImage> {
+  const analyze = options.analyze !== false
   try {
     const rawFirst = isRawFile(file) && !(await isFileJpg(file))
     const [preferred, fallback] = rawFirst
-      ? [decodeAsRaw, decodeAsDeveloped]
-      : [decodeAsDeveloped, decodeAsRaw]
+      ? [(f: File) => decodeAsRaw(f, analyze), (f: File) => decodeAsDeveloped(f, analyze)]
+      : [(f: File) => decodeAsDeveloped(f, analyze), (f: File) => decodeAsRaw(f, analyze)]
     try {
       return await preferred(file)
     } catch {

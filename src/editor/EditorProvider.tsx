@@ -3,13 +3,14 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buildDefaultCurves } from './curves'
 import type { ChannelId, CurvePoint } from './curves'
-import type { CropRegion } from './image'
+import type { CropRegion, LoadedImage } from './image'
 import { DEFAULT_CROP_ORIENTATION, IDENTITY_VIEW, type CanvasView } from './crop'
-import { decodeImage } from './decodeImage'
+import { decodeImage, type ImageSource } from './decodeImage'
 import { denoiseBitmap } from './nlm/denoiseBitmap'
 import { bitmapToObjectUrl } from './bitmapToObjectUrl'
 import { CHROMA_NOISE_SIGMA_AT_100, denoiseParams, lumaShapeCurve } from './noise'
 import { nlmParams } from './nlm'
+import { quickFilePreview } from './photoLibrary'
 import { EditorContext, ViewContext, type CropOverlayType, type DenoiseComparison, type DenoiseResult, type RotationSpin } from './editorContext'
 import { editorReducer, buildInitialAdjustments, type CropOrientation } from './editorReducer'
 import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
@@ -132,6 +133,10 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const [modelProgress, setModelProgress] = useState<number | null>(null)
   const providerRef = useRef<SegmentationProvider | null>(null)
   const imageId = useRef(0)
+  // The bitmap currently uploaded to the canvas. A ref, not the reducer's
+  // `state.image`: async loads close "the previous frame" after awaits, when
+  // the render closure still points at the photo from before the click.
+  const bitmapRef = useRef<ImageBitmap | null>(null)
   const objectRequests = useRef<Map<string, number>>(new Map())
 
   /** Revokes the comparison's blob URLs and closes its dialog, if open. */
@@ -150,6 +155,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
     return () => {
       providerRef.current?.dispose()
       providerRef.current = null
+      bitmapRef.current?.close()
+      bitmapRef.current = null
       const pair = comparisonUrls.current
       comparisonUrls.current = null
       if (pair !== null) {
@@ -422,8 +429,10 @@ export function EditorProvider({ children }: EditorProviderProps) {
     dispatch({ type: 'RESET_GEOMETRY' })
   }
 
-  const clearImage = () => {
-    state.image?.bitmap.close()
+  /** Frees the on-canvas frame and everything tied to that specific photo. */
+  const releaseImage = (): void => {
+    bitmapRef.current?.close()
+    bitmapRef.current = null
     imageId.current += 1
     clearComparison()
     objectRequests.current.clear()
@@ -433,45 +442,109 @@ export function EditorProvider({ children }: EditorProviderProps) {
     setShowOriginal(false)
     setRotationSpin(null)
     setCropOverlay(null)
+  }
+
+  const clearImage = () => {
+    releaseImage()
     dispatch({ type: 'CLEAR_IMAGE' })
   }
 
   /**
-   * Decodes a photo and stores the result for the canvas to draw. Runs the async
-   * decode off the reducer (which stays pure); reports failures through
-   * `imageStatus`.
+   * Opens a photo in two frames, like an image viewer that shows a blurred
+   * preview before the original. The first frame comes from the low-quality
+   * thumbnail (already cached by the strip) or from a browser-scaled decode of
+   * a dropped file; the second is the full decode. Only the second carries
+   * metadata, histogram and noise, so the panels fill in once it lands.
    *
-   * Which decoder runs, and how a mislabelled file is rescued, is `decodeImage`'s
-   * business; this only stores what came back. `metadata` stays null when the
-   * file genuinely carries none, and `source` records which decoder won, so
-   * nothing downstream has to guess from the file name.
+   * The reducer stays pure: all decoding and bitmap ownership lives here.
+   * `isCurrent` drops replies from a photo the user has already left behind.
    */
-  const loadImage = async (file: File): Promise<void> => {
+  const loadImage = async (
+    source: File | (() => Promise<File>),
+    isCurrent?: () => boolean,
+    preview?: () => Promise<{ bitmap: ImageBitmap; fileName: string; source: ImageSource } | null>,
+  ): Promise<void> => {
+    const stale = (): boolean => isCurrent !== undefined && !isCurrent()
+    if (stale()) return
+    let previewShown = false
     try {
       dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
+
+      // Cheap first frame. For a folder photo the library hands us the cached
+      // JPEG — no disk read, no demosaic. For a picked/dropped file the browser
+      // scales during decode. RAW drops have no browser preview and skip it.
+      const first = preview !== undefined
+        ? await preview()
+        : typeof source !== 'function'
+          ? await (async () => {
+              const bitmap = await quickFilePreview(source)
+              return bitmap === null
+                ? null
+                : { bitmap, fileName: source.name, source: 'developed' as const }
+            })()
+          : null
+      if (stale()) {
+        first?.bitmap.close()
+        return
+      }
+      if (first !== null) {
+        releaseImage()
+        bitmapRef.current = first.bitmap
+        dispatch({
+          type: 'SET_IMAGE',
+          image: {
+            bitmap: first.bitmap,
+            width: first.bitmap.width,
+            height: first.bitmap.height,
+            fileName: first.fileName,
+            metadata: null,
+            source: first.source,
+            noise: null,
+            histogram: null,
+            denoised: false,
+            preview: true,
+          },
+        })
+        previewShown = true
+      }
+
+      // Only now — with something already on screen — read the full bytes.
+      const file = typeof source === 'function' ? await source() : source
+      if (stale()) return
+      // SET_IMAGE above set the status to idle; keep it `loading` while the real
+      // decode runs. The App's blocking overlay stays hidden while a preview is
+      // up, so this only drives the disabled states and the refining badge.
+      dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
       const decoded = await decodeImage(file)
-      // Only now is the previous frame safe to free (frames are large). Closing
-      // it before the decode would leave the canvas holding a closed bitmap on
-      // every failed open — and a file that no decoder accepts is a path that
-      // really happens.
-      state.image?.bitmap.close()
-      imageId.current += 1
-      clearComparison()
-      objectRequests.current.clear()
-      dispatch({
-        type: 'SET_IMAGE',
-        image: {
-          bitmap: decoded.bitmap,
-          width: decoded.bitmap.width,
-          height: decoded.bitmap.height,
-          fileName: file.name,
-          metadata: decoded.metadata,
-          source: decoded.source,
-          noise: decoded.noise,
-          histogram: decoded.histogram,
-          denoised: false,
-        },
-      })
+      if (stale()) {
+        decoded.bitmap.close()
+        return
+      }
+      const image: LoadedImage = {
+        bitmap: decoded.bitmap,
+        width: decoded.bitmap.width,
+        height: decoded.bitmap.height,
+        fileName: file.name,
+        metadata: decoded.metadata,
+        source: decoded.source,
+        noise: decoded.noise,
+        histogram: decoded.histogram,
+        denoised: false,
+        preview: false,
+      }
+      if (previewShown) {
+        // Same photo, better pixels: keep sliders/crop/masks the user may have
+        // touched while the preview was up. UPGRADE_IMAGE rescales any pixel
+        // coordinates from the small frame to the full one.
+        const previous = bitmapRef.current
+        bitmapRef.current = decoded.bitmap
+        previous?.close()
+        dispatch({ type: 'UPGRADE_IMAGE', image })
+      } else {
+        releaseImage()
+        bitmapRef.current = decoded.bitmap
+        dispatch({ type: 'SET_IMAGE', image })
+      }
     } catch (error) {
       logger.error('loadImage failed', error)
       dispatch({ type: 'SET_IMAGE_STATUS', status: 'error' })
@@ -533,6 +606,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
       const previous = current.bitmap
       await publishComparison(previous, filtered)
       imageId.current += 1
+      bitmapRef.current = filtered
       previous.close()
       dispatch({
         type: 'REPLACE_IMAGE',

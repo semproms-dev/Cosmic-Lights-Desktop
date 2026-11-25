@@ -1,14 +1,37 @@
 mod nlm;
 
+use tauri::Manager;
+use tauri_plugin_fs::FsExt;
+
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+/// Grants the frontend read access to one directory chosen in the native dialog.
+///
+/// The filesystem plugin needs the path in its scope for `readDir`/`readFile`,
+/// and the asset protocol needs it to serve JPEG thumbnails to `<img>` tags.
+/// Both grants are limited to that single directory (no subdirectories), so no
+/// broad scope has to be baked into `tauri.conf.json`.
+#[tauri::command]
+fn grant_photo_directory(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    let directory = std::path::Path::new(&path);
+    app.asset_protocol_scope()
+        .allow_directory(directory, false)
+        .map_err(|error| error.to_string())?;
+    app.fs_scope()
+        .allow_directory(directory, false)
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
         .on_window_event(|_window, _event| {
             #[cfg(target_os = "linux")]
@@ -16,6 +39,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             greet,
+            grant_photo_directory,
             nlm::nlm_denoise_native,
             nlm::nlm_cancel_native
         ])

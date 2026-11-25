@@ -356,7 +356,7 @@
     "alreadyDenoised": "La imagen ya ha sido mejorada",
     "stopDenoise": "Detener",
     "denoiseCancelled": "Detenido",
-    "denoiseConfirmTitle": "Confirmar el denoise",
+    "denoiseConfirmTitle": "Confirmar la eliminación del ruido",
     "denoiseConfirmMessage": "Esto iniciará un proceso que somete a una carga pesada al hardware de tu ordenador. Este proceso puede durar varios minutos, durante los cuales CosmicLights quedará en espera. Cuando termine, podrás continuar con tu trabajo. El proceso se puede detener en cualquier momento.\n\n¿Deseas continuar?",
     "denoiseConfirmAction": "Continuar"
   },
@@ -364,7 +364,12 @@
     "button": "Comparar",
     "title": "Antes y después del denoise",
     "before": "Antes",
-    "after": "Después"
+    "after": "Después",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "resetZoom": "Restablecer zoom",
+    "zoom": "Zoom",
+    "zoomHint": "Ctrl + rueda para acercar · Mayús + arrastrar para mover"
   },
   "folderNav": {
     "home": "Inicio",
@@ -380,6 +385,33 @@
     "searchLocation": "Buscar o abrir una ubicación",
     "nothingFound": "No se encontraron ubicaciones",
     "searchPlaceholder": "Buscar carpetas y ubicaciones…",
-    "search": "Buscar carpetas y ubicaciones"
+    "search": "Buscar carpetas y ubicaciones",
+    "stripTitle": "Carrusel de fotos",
+    "openFolder": "Abrir carpeta",
+    "closeFolder": "Cerrar carpeta",
+    "photosCount": "{{count}} fotos",
+    "noPhotos": "No hay fotos compatibles en esta carpeta",
+    "desktopOnly": "La navegación por carpetas está disponible en la aplicación de escritorio",
+    "loadError": "No se pudo abrir la carpeta",
+    "photoError": "No se pudo abrir la foto",
+    "rawPreview": "RAW",
+    "loading": "Leyendo carpeta…",
+    "stripHint": "Abre una carpeta para ver sus fotos abajo",
+    "openPhoto": "Abrir esta foto",
+    "stripScrollbar": "Desplazar fotos",
+    "refining": "Mejorando calidad…",
+    "searchPhotos": "Buscar fotos por nombre",
+    "noSearchResults": "No hay fotos que coincidan",
+    "clearSearch": "Borrar búsqueda"
+  },
+  "welcome": {
+    "title": "¿Qué quieres hacer?",
+    "continue": "Continuar la sesión anterior",
+    "continueDesc": "Reabrir «{{folder}}» y la última foto abierta",
+    "continueFolderOnly": "Reabrir «{{folder}}»",
+    "noPrevious": "No hay una sesión anterior guardada",
+    "newDirectory": "Abrir un nuevo directorio",
+    "newDirectoryDesc": "Elegir una carpeta de fotos desde el equipo",
+    "footer": "Si cancelas el diálogo, CosmicLights se abrirá sin carpeta."
   }
 }

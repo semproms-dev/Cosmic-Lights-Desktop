@@ -6,16 +6,15 @@ import {
   Group,
   Modal,
   NumberInput,
-  Progress,
   Slider,
   Stack,
   Text,
   Tooltip,
 } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import ReactCompareImage from 'react-compare-image'
 import { useEditor } from '../../editor/editorContext'
 import { ConfirmDialog } from '../../components/window/ConfirmDialog'
+import { DenoiseComparison } from '../../components/window/DenoiseComparison'
 
 import { BasicAdjustments } from '../../components/sliders/elements/BasicAsjustmants'
 import { ColorAdjustments } from '../../components/sliders/elements/ColorAdjustments'
@@ -229,18 +228,6 @@ export function AdjustmentsPanel() {
                     )}
                   </Group>
                 </Group>
-                {denoiseState === 'running' && (
-                  <Stack gap={4}>
-                    <Progress
-                      value={denoiseProgress}
-                      size="sm"
-                      radius="xl"
-                      color="blue"
-                      aria-label={t('adjustments.denoiseProgress')}
-                    />
-                    <Text size="xs" ta="right" c="dimmed">{denoiseProgress}%</Text>
-                  </Stack>
-                )}
                 {NOISE.map((spec) => slider(spec))}
               </Stack>
             </Stack>
@@ -276,15 +263,7 @@ export function AdjustmentsPanel() {
         size="90vw"
         centered
       >
-        {denoiseComparison && (
-          <ReactCompareImage
-            leftImage={denoiseComparison.beforeUrl}
-            rightImage={denoiseComparison.afterUrl}
-            leftImageLabel={t('denoiseCompare.before')}
-            rightImageLabel={t('denoiseCompare.after')}
-            sliderLineColor="var(--mantine-color-blue-5)"
-          />
-        )}
+        {denoiseComparison && <DenoiseComparison comparison={denoiseComparison} />}
       </Modal>
     </>
   )

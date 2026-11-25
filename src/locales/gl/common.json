@@ -364,7 +364,12 @@
     "button": "Comparar",
     "title": "Antes e despois do denoise",
     "before": "Antes",
-    "after": "Despois"
+    "after": "Despois",
+    "zoomIn": "Acercar",
+    "zoomOut": "Afastar",
+    "resetZoom": "Restablecer o zoom",
+    "zoom": "Zoom",
+    "zoomHint": "Ctrl + roda para acercar · Maiús + arrastrar para mover"
   },
   "folderNav": {
     "home": "Inicio",
@@ -380,6 +385,33 @@
     "searchLocation": "Buscar ou abrir unha localización",
     "nothingFound": "Non se atoparon localizacións",
     "searchPlaceholder": "Buscar cartafoles e localizacións…",
-    "search": "Buscar cartafoles e localizacións"
+    "search": "Buscar cartafoles e localizacións",
+    "stripTitle": "Carrusel de fotos",
+    "openFolder": "Abrir cartafol",
+    "closeFolder": "Pechar cartafol",
+    "photosCount": "{{count}} fotos",
+    "noPhotos": "Non hai fotos compatíbeis neste cartafol",
+    "desktopOnly": "A navegación por cartafoles está dispoñíbel na aplicación de escritorio",
+    "loadError": "Non se puido abrir o cartafol",
+    "photoError": "Non se puido abrir a foto",
+    "rawPreview": "RAW",
+    "loading": "Lendo o cartafol…",
+    "stripHint": "Abre un cartafol para ver as fotos abaixo",
+    "openPhoto": "Abrir esta foto",
+    "stripScrollbar": "Desprazar fotos",
+    "refining": "Mellorando a calidade…",
+    "searchPhotos": "Buscar fotos por nome",
+    "noSearchResults": "Non hai fotos que coincidan",
+    "clearSearch": "Borrar a busca"
+  },
+  "welcome": {
+    "title": "Que queres facer?",
+    "continue": "Continuar a sesión anterior",
+    "continueDesc": "Reabrir «{{folder}}» e a última foto aberta",
+    "continueFolderOnly": "Reabrir «{{folder}}»",
+    "noPrevious": "Non hai ningunha sesión anterior gardada",
+    "newDirectory": "Abrir un novo directorio",
+    "newDirectoryDesc": "Escoller un cartafol de fotos desde o equipo",
+    "footer": "Se cancelas o diálogo, CosmicLights abrirase sen cartafol."
   }
 }

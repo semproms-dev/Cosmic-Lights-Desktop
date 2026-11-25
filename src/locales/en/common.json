@@ -364,7 +364,12 @@
     "button": "Compare",
     "title": "Before and after denoising",
     "before": "Before",
-    "after": "After"
+    "after": "After",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetZoom": "Reset zoom",
+    "zoom": "Zoom",
+    "zoomHint": "Ctrl + wheel to zoom · Shift + drag to pan"
   },
   "folderNav": {
     "home": "Home",
@@ -380,6 +385,33 @@
     "searchLocation": "Search or open a location",
     "nothingFound": "No locations found",
     "searchPlaceholder": "Search folders and locations…",
-    "search": "Search folders and locations"
+    "search": "Search folders and locations",
+    "stripTitle": "Photo carousel",
+    "openFolder": "Open folder",
+    "closeFolder": "Close folder",
+    "photosCount": "{{count}} photos",
+    "noPhotos": "No compatible photos in this folder",
+    "desktopOnly": "Folder navigation is available in the desktop app",
+    "loadError": "Could not open the folder",
+    "photoError": "Could not open the photo",
+    "rawPreview": "RAW",
+    "loading": "Reading folder…",
+    "stripHint": "Open a folder to see its photos below",
+    "openPhoto": "Open this photo",
+    "stripScrollbar": "Scroll photos",
+    "refining": "Improving quality…",
+    "searchPhotos": "Search photos by name",
+    "noSearchResults": "No photos match your search",
+    "clearSearch": "Clear search"
+  },
+  "welcome": {
+    "title": "What would you like to do?",
+    "continue": "Continue previous session",
+    "continueDesc": "Reopen «{{folder}}» and the last photo you had open",
+    "continueFolderOnly": "Reopen «{{folder}}»",
+    "noPrevious": "No previous session saved",
+    "newDirectory": "Open a new directory",
+    "newDirectoryDesc": "Choose a photo folder from your computer",
+    "footer": "If you cancel the dialog, CosmicLights will open without a folder."
   }
 }

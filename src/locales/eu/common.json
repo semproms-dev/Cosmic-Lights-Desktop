@@ -364,7 +364,12 @@
     "button": "Konparatu",
     "title": "Denoisearen aurretik eta ondoren",
     "before": "Aurretik",
-    "after": "Ondoren"
+    "after": "Ondoren",
+    "zoomIn": "Handitu",
+    "zoomOut": "Txikitu",
+    "resetZoom": "Berrezarri zooma",
+    "zoom": "Zooma",
+    "zoomHint": "Ctrl + gurpila handitzeko · Maius + arrastatu mugitzeko"
   },
   "folderNav": {
     "home": "Hasiera",
@@ -380,6 +385,33 @@
     "searchLocation": "Bilatu edo ireki kokapena",
     "nothingFound": "Ez da kokapenik aurkitu",
     "searchPlaceholder": "Bilatu karpetak eta kokapenak…",
-    "search": "Bilatu karpetak eta kokapenak"
+    "search": "Bilatu karpetak eta kokapenak",
+    "stripTitle": "Argazki-karrusela",
+    "openFolder": "Ireki karpeta",
+    "closeFolder": "Itxi karpeta",
+    "photosCount": "{{count}} argazki",
+    "noPhotos": "Ez dago bateragarriak diren argazkirik karpeta honetan",
+    "desktopOnly": "Karpeta-nabigazioa mahaigaineko aplikazioan dago soilik",
+    "loadError": "Ezin izan da karpeta ireki",
+    "photoError": "Ezin izan da argazkia ireki",
+    "rawPreview": "RAW",
+    "loading": "Karpeta irakurtzen…",
+    "stripHint": "Ireki karpeta bat azpian argazkiak ikusteko",
+    "openPhoto": "Ireki argazki hau",
+    "stripScrollbar": "Argazkiak korritu",
+    "refining": "Kalitatea hobetzen…",
+    "searchPhotos": "Bilatu argazkiak izenaren arabera",
+    "noSearchResults": "Ez dago bat datorren argazkirik",
+    "clearSearch": "Garbitu bilaketa"
+  },
+  "welcome": {
+    "title": "Zer egin nahi duzu?",
+    "continue": "Jarraitu aurreko saioa",
+    "continueDesc": "Ireki berriro «{{folder}}» eta azken argazkia",
+    "continueFolderOnly": "Ireki berriro «{{folder}}»",
+    "noPrevious": "Ez dago gordetako aurreko saiorik",
+    "newDirectory": "Ireki direktorio berria",
+    "newDirectoryDesc": "Aukeratu argazki-karpeta bat ordenagailutik",
+    "footer": "Elkarrizketa bertan behera uzten baduzu, CosmicLights karpetarik gabe irekiko da."
   }
 }
