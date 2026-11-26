@@ -29,11 +29,12 @@ export function WelcomeScreen({
 
   return (
     <div className={classes.screen}>
-      <div className={classes.glow} aria-hidden="true" />
+      <div className={classes.visual} aria-hidden="true" />
       <div className={classes.content}>
+        <div className={classes.glow} aria-hidden="true" />
         <img className={classes.logo} src={logoCosmicLights} alt="Cosmic Lights" />
         <Title order={1} className={classes.appName}>Cosmic Lights</Title>
-        <Text c="dimmed">{t('about.tagline')}</Text>
+        <Text c="dimmed" style={{fontWeight: 'bold'}}>{t('about.tagline')}</Text>
 
         <Title order={3} className={classes.question}>{t('welcome.title')}</Title>
         <div className={classes.options}>

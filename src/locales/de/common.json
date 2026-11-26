@@ -420,6 +420,7 @@
     "refresh": "Aktualisieren",
     "unsupportedFile": "Nicht unterstützte Datei",
     "computer": "Dieser Computer",
+    "pathNotAllowed": "Dieser Speicherort kann nicht durchsucht werden.",
     "expandFolder": "Ordner erweitern",
     "collapseFolder": "Ordner reduzieren",
     "closeExplorer": "Ordnerbereich ausblenden"

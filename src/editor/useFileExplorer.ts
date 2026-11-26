@@ -4,6 +4,7 @@ import { dirname, homeDir, join, pictureDir, sep } from '@tauri-apps/api/path'
 import { readDir } from '@tauri-apps/plugin-fs'
 import { isRawPhotoName, isSupportedPhotoName } from '../components/canvas/rawFormats'
 import { logger } from '../logger'
+import { isBrowsableDirectory } from './explorerPaths'
 
 const RECENT_KEY = 'cosmiclights.explorerRecent'
 const RECENT_LIMIT = 8
@@ -62,7 +63,9 @@ export interface FileExplorer {
 function readRecent(): string[] {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]')
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string' && isBrowsableDirectory(item))
+      : []
   } catch {
     return []
   }
@@ -163,12 +166,16 @@ export function useFileExplorer(): FileExplorer {
           isRaw: entry.isFile && isRawPhotoName(entry.name),
         })),
     )
-    return sortEntries(found)
+    return sortEntries(found.filter((entry) => !entry.isDirectory || isBrowsableDirectory(entry.path)))
   }, [])
 
   const listDirectory = useCallback(async (directory: string): Promise<void> => {
     if (!isTauri()) {
       setErrorKey('folderNav.desktopOnly')
+      return
+    }
+    if (!isBrowsableDirectory(directory)) {
+      setErrorKey('folderNav.pathNotAllowed')
       return
     }
     const request = ++requestRef.current
@@ -194,6 +201,7 @@ export function useFileExplorer(): FileExplorer {
 
   /** Lists the directories of one tree node, once per node. */
   const loadChildren = useCallback((directory: string): Promise<void> => {
+    if (!isBrowsableDirectory(directory)) return Promise.resolve()
     const pending = childRequests.current.get(directory)
     if (pending !== undefined) return pending
     const request = (async () => {
@@ -228,11 +236,14 @@ export function useFileExplorer(): FileExplorer {
         const pictures = await pictureDir()
         const root = (await breadcrumbsOf(home))[0]?.path ?? home
         if (cancelled) return
-        setRoots([
+        // On Unix the "computer" root is `/`: hide it instead of offering a
+        // location that cannot be listed safely. Drive roots stay available.
+        const candidates: ExplorerRoot[] = [
           { key: 'computer', path: root },
           { key: 'home', path: home },
           { key: 'images', path: pictures },
-        ])
+        ]
+        setRoots(candidates.filter((candidate) => isBrowsableDirectory(candidate.path)))
         // Open the home branch once so the tree shows usable content as soon as
         // the panel appears, without walking any deeper than one level.
         if (!autoExpanded.current) {
@@ -257,7 +268,7 @@ export function useFileExplorer(): FileExplorer {
   /** Expands every ancestor of a folder so the tree reveals the current one. */
   const reveal = useCallback(async (directory: string): Promise<void> => {
     const crumbs = await breadcrumbsOf(directory)
-    const ancestors = crumbs.slice(0, -1).map((crumb) => crumb.path)
+    const ancestors = crumbs.slice(0, -1).map((crumb) => crumb.path).filter(isBrowsableDirectory)
     if (ancestors.length === 0) return
     setExpanded((current) => [...new Set([...current, ...ancestors])])
     await Promise.all(ancestors.map((item) => loadChildren(item)))
@@ -271,6 +282,10 @@ export function useFileExplorer(): FileExplorer {
 
   const openPath = useCallback(
     async (directory: string): Promise<void> => {
+      if (!isBrowsableDirectory(directory)) {
+        setErrorKey('folderNav.pathNotAllowed')
+        return
+      }
       const trimmed = historyRef.current.slice(0, indexRef.current + 1)
       if (trimmed[trimmed.length - 1] !== directory) trimmed.push(directory)
       const overflow = Math.max(0, trimmed.length - HISTORY_LIMIT)

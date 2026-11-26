@@ -420,6 +420,7 @@
     "refresh": "Freshatu",
     "unsupportedFile": "Fitxategi bateraezina",
     "computer": "Ordenagailu hau",
+    "pathNotAllowed": "Kokapen hau ezin da arakatu.",
     "expandFolder": "Zabatu karpeta",
     "collapseFolder": "Tolestu karpeta",
     "closeExplorer": "Ezkutatu karpeta-panela"

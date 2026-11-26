@@ -420,6 +420,7 @@
     "refresh": "Actualizar",
     "unsupportedFile": "Ficheiro non compatible",
     "computer": "Este ordenador",
+    "pathNotAllowed": "Non se pode explorar esta localización.",
     "expandFolder": "Expandir cartafol",
     "collapseFolder": "Contraer cartafol",
     "closeExplorer": "Ocultar o panel de cartafoles"

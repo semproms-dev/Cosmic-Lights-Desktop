@@ -420,6 +420,7 @@
     "refresh": "Actualiser",
     "unsupportedFile": "Fichier non pris en charge",
     "computer": "Cet ordinateur",
+    "pathNotAllowed": "Cet emplacement ne peut pas être parcouru.",
     "expandFolder": "Développer le dossier",
     "collapseFolder": "Réduire le dossier",
     "closeExplorer": "Masquer le panneau des dossiers"

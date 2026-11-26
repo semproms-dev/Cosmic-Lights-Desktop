@@ -78,7 +78,9 @@ function AppWindow() {
   const explorerOnLeft = preferences.explorerPosition === 'left'
   const stageOrder = explorerOpen && explorerOnLeft ? 1 : (preferences.panelPosition === 'left' ? 1 : 0)
   const toolsOrder = preferences.panelPosition === 'left' ? 0 : (explorerOpen ? 2 : 1)
-  const navSide = explorerOpen && explorerOnLeft ? 'left' as const : preferences.panelPosition
+  // The nav bar stays on the explorer's configured side whether the panel is
+  // open or closed; toggling the explorer must not move it.
+  const navSide = preferences.explorerPosition
 
   const activeMask = masks.find((mask) => mask.id === activeMaskId) ?? null
   const brushMaskId =

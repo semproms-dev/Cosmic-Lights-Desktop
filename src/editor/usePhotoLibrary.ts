@@ -10,6 +10,7 @@ import {
 } from '../components/canvas/rawFormats'
 import { logger } from '../logger'
 import { useEditor } from './editorContext'
+import { isBrowsableDirectory } from './explorerPaths'
 import { photoPreviewBitmap, readPhotoFile, type PhotoFile } from './photoLibrary'
 
 const LAST_FOLDER_KEY = 'cosmiclights.lastPhotoDirectory'
@@ -52,9 +53,10 @@ export function usePhotoLibrary(): PhotoLibrary {
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const [loading, setLoading] = useState(false)
   const [errorKey, setErrorKey] = useState<string | null>(null)
-  const [lastFolderPath, setLastFolderPath] = useState<string | null>(() =>
-    localStorage.getItem(LAST_FOLDER_KEY),
-  )
+  const [lastFolderPath, setLastFolderPath] = useState<string | null>(() => {
+    const saved = localStorage.getItem(LAST_FOLDER_KEY)
+    return saved !== null && isBrowsableDirectory(saved) ? saved : null
+  })
   const [lastPhotoPath, setLastPhotoPath] = useState<string | null>(() =>
     localStorage.getItem(LAST_PHOTO_KEY),
   )
@@ -102,6 +104,10 @@ export function usePhotoLibrary(): PhotoLibrary {
     async (path: string, restorePhoto = false): Promise<void> => {
       if (!isTauri()) {
         setErrorKey('folderNav.desktopOnly')
+        return
+      }
+      if (!isBrowsableDirectory(path)) {
+        setErrorKey('folderNav.pathNotAllowed')
         return
       }
       const request = ++folderRequest.current
@@ -185,7 +191,7 @@ export function usePhotoLibrary(): PhotoLibrary {
             return
           case 'recent': {
             const last = localStorage.getItem(LAST_FOLDER_KEY)
-            if (last !== null) await openPath(last, true)
+            if (last !== null && isBrowsableDirectory(last)) await openPath(last, true)
             else await openFolder()
             return
           }

@@ -420,6 +420,7 @@
     "refresh": "Refresh",
     "unsupportedFile": "Unsupported file",
     "computer": "This computer",
+    "pathNotAllowed": "This location cannot be browsed.",
     "expandFolder": "Expand folder",
     "collapseFolder": "Collapse folder",
     "closeExplorer": "Hide folder panel"

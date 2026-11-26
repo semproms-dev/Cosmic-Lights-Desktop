@@ -1,12 +1,47 @@
 .screen {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: clamp(18rem, 50%, 100rem) minmax(22rem, 1fr);
   min-height: 100vh;
   overflow: hidden;
-  padding: var(--mantine-spacing-xl);
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+  background-color: light-dark(var(--mantine-color-gray-3), #000);
+}
+
+.visual {
+  position: relative;
+  min-width: 0;
+  min-height: 100vh;
+  box-shadow: inset -2.5rem 0 3.5rem -1.5rem rgb(0 0 0 / 65%);
+  background-color: var(--mantine-color-dark-8);
+  /* Dark overlay lowers the photo's exposure; tune the alpha to taste. */
+  background-image:
+    linear-gradient(rgb(0 0 0 / 35%), rgb(0 0 0 / 35%)),
+    url('/welcome.jpg');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+@keyframes fadecarrousel {
+  0% {opacity: 0;}
+  8% {opacity: 1;}
+  33% {opacity: 1;}
+  41% {opacity: 0;}
+  100% {opacity: 0;}
+}
+
+/* Fades the photo into the panel colour instead of ending abruptly. */
+.visual::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: clamp(3rem, 8vw, 7rem);
+  background: linear-gradient(
+    to right,
+    transparent,
+    light-dark(var(--mantine-color-gray-3), #000)
+  );
+  pointer-events: none;
 }
 
 .glow {
@@ -26,13 +61,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(38rem, 100%);
+  justify-content: center;
+  width: 100%;
+  overflow: hidden;
+  padding: clamp(var(--mantine-spacing-lg), 4vw, var(--mantine-spacing-xl));
   text-align: center;
+  background: light-dark(var(--mantine-color-gray-3), #000);
 }
 
 .logo {
-  width: 96px;
-  height: 96px;
+  width: 144px;
+  height: 144px;
   object-fit: contain;
 }
 
@@ -96,4 +135,27 @@
 
 .footer {
   margin-top: var(--mantine-spacing-lg);
+}
+
+@media (max-width: 850px) {
+  .screen {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(12rem, 35vh) 1fr;
+  }
+
+  .visual {
+    min-height: 0;
+    box-shadow: inset 0 -2.5rem 3.5rem -1.5rem rgb(0 0 0 / 65%);
+  }
+
+  .visual::after {
+    inset: auto 0 0;
+    width: auto;
+    height: clamp(3rem, 8vh, 5rem);
+    background: linear-gradient(
+      to top,
+      transparent,
+      light-dark(var(--mantine-color-gray-3), #000)
+    );
+  }
 }

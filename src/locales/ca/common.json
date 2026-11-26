@@ -420,6 +420,7 @@
     "refresh": "Actualitza",
     "unsupportedFile": "Fitxer no compatible",
     "computer": "Aquest equip",
+    "pathNotAllowed": "Aquesta ubicació no es pot explorar.",
     "expandFolder": "Amplia la carpeta",
     "collapseFolder": "Redueix la carpeta",
     "closeExplorer": "Amagar el panell de carpetes"

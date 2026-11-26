@@ -420,6 +420,7 @@
     "refresh": "Aggiorna",
     "unsupportedFile": "File non supportato",
     "computer": "Questo computer",
+    "pathNotAllowed": "Questa posizione non può essere esplorata.",
     "expandFolder": "Espandi cartella",
     "collapseFolder": "Comprimi cartella",
     "closeExplorer": "Nascondi pannello cartelle"
