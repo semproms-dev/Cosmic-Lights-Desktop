@@ -12,9 +12,8 @@ interface PathBarProps {
 }
 
 /** Back/forward/up, breadcrumbs, refresh and the native-folder alternative. */
-export function PathBar({ explorer, onOpenFolder, inPanel = false, disabled = false }: PathBarProps) {
+export function PathBar({ explorer, inPanel = false }: PathBarProps) {
   const { t } = useTranslation(['common'])
-  const navigationDisabled = disabled || explorer.loading
 
   return (
     <div

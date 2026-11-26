@@ -1,19 +1,59 @@
-import { Text, Title } from '@mantine/core'
-import { ClockCounterClockwiseIcon, FolderOpenIcon } from '@phosphor-icons/react'
+import { CSSProperties, Text, Title, Tooltip } from '@mantine/core'
+import { ArrowRightIcon, ClockCounterClockwiseIcon, FolderOpenIcon, GearIcon } from '@phosphor-icons/react'
+import { openUrl } from '@tauri-apps/plugin-opener'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import packageJson from '../../../package.json'
 import logoCosmicLights from '../../assets/CosmicLightsLogo.png'
+import { logger } from '../../logger'
 import classes from './WelcomeScreen.module.css'
+
+interface Slide {
+  src: string
+  title: string
+  wikipedia: string
+}
+
+
+const SLIDES: Slide[] = [
+  {
+    src: '/welcome-1.jpg',
+    title: 'Pleiades open start cluster',
+    wikipedia: 'https://en.wikipedia.org/wiki/Pleiades',
+  },
+  {
+    src: '/welcome-2.jpg',
+    title: 'Swallow',
+    wikipedia: 'https://en.wikipedia.org/wiki/Swallow',
+  },
+  {
+    src: '/welcome-5.jpg',
+    title: 'Andromeda galaxy',
+    wikipedia: 'https://en.wikipedia.org/wiki/Andromeda_Galaxy',
+  },
+]
+
+const SECONDS_PER_SLIDE = 5
 
 interface WelcomeScreenProps {
   lastFolderPath: string | null
   lastPhotoPath: string | null
   onContinue: () => void
   onNewDirectory: () => void
+  onOpenSettings: () => void
+  onOpenEmpty: () => void
 }
 
 /** File-name part of a path, without needing the async Tauri path helper. */
 function fileLabel(path: string | null): string {
   return path?.split(/[\\/]/).filter(Boolean).pop() ?? ''
+}
+
+function openExternal(url: string) {
+  void openUrl(url).catch((error: unknown) => {
+    logger.error('Welcome: could not open link', error)
+    window.open(url, '_blank', 'noopener,noreferrer')
+  })
 }
 
 /** First screen: resume the persisted session or choose a fresh directory. */
@@ -22,16 +62,61 @@ export function WelcomeScreen({
   lastPhotoPath,
   onContinue,
   onNewDirectory,
+  onOpenSettings,
+  onOpenEmpty,
 }: WelcomeScreenProps) {
   const { t } = useTranslation(['common'])
   const folder = fileLabel(lastFolderPath)
   const photo = fileLabel(lastPhotoPath)
+  const totalDuration = SECONDS_PER_SLIDE * SLIDES.length
+  const [active, setActive] = useState(0)
+
+  useEffect(() => {
+    const id = window.setInterval(
+      () => setActive((index) => (index + 1) % SLIDES.length),
+      SECONDS_PER_SLIDE * 1000
+    )
+    return () => window.clearInterval(id)
+  }, [])
+
+  const handleLinkClick = (url: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    openExternal(url)
+  }
 
   return (
     <div className={classes.screen}>
-      <div className={classes.visual} aria-hidden="true" />
+      <Tooltip.Floating
+        label={SLIDES[active].title}
+        position="right"
+        offset={16}
+      >
+        <div
+          className={classes.visual}
+          style={{ '--carousel-duration': `${totalDuration}s` } as CSSProperties}
+        >
+          {SLIDES.map((slide, index) => (
+            <a
+              key={slide.src}
+              className={classes.slide}
+              href={slide.wikipedia}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-hidden={index !== active}
+              tabIndex={index === active ? 0 : -1}
+              onClick={handleLinkClick(slide.wikipedia)}
+              style={{
+                backgroundImage: `url('${slide.src}')`,
+                animationDelay: `${index * SECONDS_PER_SLIDE}s`,
+                pointerEvents: index === active ? 'auto' : 'none',
+              }}
+            />
+          ))}
+        </div>
+      </Tooltip.Floating>
       <div className={classes.content}>
         <div className={classes.glow} aria-hidden="true" />
+        <Text size="sm" c="dimmed" className={classes.version}>v{packageJson.version}</Text>
         <img className={classes.logo} src={logoCosmicLights} alt="Cosmic Lights" />
         <Title order={1} className={classes.appName}>Cosmic Lights</Title>
         <Text c="dimmed" style={{fontWeight: 'bold'}}>{t('about.tagline')}</Text>
@@ -68,11 +153,34 @@ export function WelcomeScreen({
               <Text size="sm" c="dimmed">{t('welcome.newDirectoryDesc')}</Text>
             </span>
           </button>
+          
+          <button type="button" className={classes.option} onClick={onOpenEmpty}>
+            <span className={classes.icon} aria-hidden="true">
+              <ArrowRightIcon size={26} />
+            </span>
+            <span className={classes.optionText}>
+              <Text fw={600}>{t('welcome.openEmpty')}</Text>
+              <Text size="sm" c="dimmed">{t('welcome.openEmptyDesc')}</Text>
+            </span>
+          </button>
+
+          <button type="button" className={classes.option} onClick={onOpenSettings}>
+            <span className={classes.icon} aria-hidden="true">
+              <GearIcon size={26} />
+            </span>
+            <span className={classes.optionText}>
+              <Text fw={600}>{t('topNav.settings')}</Text>
+              <Text size="sm" c="dimmed">
+                {t('settings.theme')} · {t('settings.language')} · {t('settings.font')}
+              </Text>
+            </span>
+          </button>
         </div>
 
-        <Text size="xs" c="dimmed" className={classes.footer}>
+        <Text size="lg" c="dimmed" className={classes.footer}>
           {t('welcome.footer')}
         </Text>
+        <Text size="sm" c="dimmed" className={classes.credits}>Pictures by Luis Adelantado</Text>
       </div>
     </div>
   )

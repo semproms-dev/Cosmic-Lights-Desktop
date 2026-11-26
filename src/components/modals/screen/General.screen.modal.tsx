@@ -5,7 +5,7 @@ import { MAX_FONT_SIZE, MIN_FONT_SIZE } from '../../../preferences/preferences'
 import type { Appearance, NavBarPosition, PanelPosition, ThemePresetId } from '../../../preferences/preferences'
 import { THEME_PRESETS } from '../../../preferences/themePresets'
 
-export function General() {
+export function General({ compact = false }: { compact?: boolean }) {
   const {
     preferences,
     setPanelPosition,
@@ -21,57 +21,61 @@ export function General() {
 
   return (
     <Stack gap="md" w={260}>
-      <Radio.Group
-        value={preferences.panelPosition}
-        onChange={value => value && setPanelPosition(value as PanelPosition)}
-        name="panelPosition"
-        label={t('settings.panelPosition')}
-        mt="xs"
-      >
-        <Group mt="xs">
-          <Radio value="left" label={t('settings.left')} />
-          <Radio value="right" label={t('settings.right')} />
-        </Group>
-      </Radio.Group>
+      {!compact && (
+        <>
+          <Radio.Group
+            value={preferences.panelPosition}
+            onChange={value => value && setPanelPosition(value as PanelPosition)}
+            name="panelPosition"
+            label={t('settings.panelPosition')}
+            mt="xs"
+          >
+            <Group mt="xs">
+              <Radio value="left" label={t('settings.left')} />
+              <Radio value="right" label={t('settings.right')} />
+            </Group>
+          </Radio.Group>
 
-      <Radio.Group
-        value={preferences.explorerPosition}
-        onChange={value => value && setExplorerPosition(value as PanelPosition)}
-        name="explorerPosition"
-        label={t('settings.explorerPosition')}
-        mt="xs"
-      >
-        <Group mt="xs">
-          <Radio value="left" label={t('settings.left')} />
-          <Radio value="right" label={t('settings.right')} />
-        </Group>
-      </Radio.Group>
+          <Radio.Group
+            value={preferences.explorerPosition}
+            onChange={value => value && setExplorerPosition(value as PanelPosition)}
+            name="explorerPosition"
+            label={t('settings.explorerPosition')}
+            mt="xs"
+          >
+            <Group mt="xs">
+              <Radio value="left" label={t('settings.left')} />
+              <Radio value="right" label={t('settings.right')} />
+            </Group>
+          </Radio.Group>
 
-      <Radio.Group
-        value={preferences.menuPosition}
-        onChange={value => value && setMenuPosition(value as PanelPosition)}
-        name="menuPosition"
-        label={t('settings.menuPosition')}
-        mt="xs"
-      >
-        <Group mt="xs">
-          <Radio value="left" label={t('settings.left')} />
-          <Radio value="right" label={t('settings.right')} />
-        </Group>
-      </Radio.Group>
+          <Radio.Group
+            value={preferences.menuPosition}
+            onChange={value => value && setMenuPosition(value as PanelPosition)}
+            name="menuPosition"
+            label={t('settings.menuPosition')}
+            mt="xs"
+          >
+            <Group mt="xs">
+              <Radio value="left" label={t('settings.left')} />
+              <Radio value="right" label={t('settings.right')} />
+            </Group>
+          </Radio.Group>
 
-      <Radio.Group
-        value={preferences.navBarPosition}
-        onChange={value => value && setNavBarPosition(value as NavBarPosition)}
-        name="navBarPosition"
-        label={t('settings.navBarPosition')}
-        mt="xs"
-      >
-        <Group mt="xs">
-          <Radio value="top" label={t('settings.top')} />
-          <Radio value="bottom" label={t('settings.bottom')} />
-        </Group>
-      </Radio.Group>
+          <Radio.Group
+            value={preferences.navBarPosition}
+            onChange={value => value && setNavBarPosition(value as NavBarPosition)}
+            name="navBarPosition"
+            label={t('settings.navBarPosition')}
+            mt="xs"
+          >
+            <Group mt="xs">
+              <Radio value="top" label={t('settings.top')} />
+              <Radio value="bottom" label={t('settings.bottom')} />
+            </Group>
+          </Radio.Group>
+        </>
+      )}
 
       <Radio.Group
         value={preferences.appearance}
@@ -112,11 +116,13 @@ export function General() {
         mt="xs"
       />
 
-      <Switch
-        label={t('settings.helpers')}
-        checked={preferences.helper}
-        onChange={event => setHelpers(event.currentTarget.checked)}
-      />
+      {!compact && (
+        <Switch
+          label={t('settings.helpers')}
+          checked={preferences.helper}
+          onChange={event => setHelpers(event.currentTarget.checked)}
+        />
+      )}
 
       <NumberInput
         label={t('settings.font')}

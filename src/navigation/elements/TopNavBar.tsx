@@ -18,6 +18,8 @@ import { ConfirmDialog } from '../../components/window/ConfirmDialog'
 import { useEditor } from '../../editor/editorContext'
 import classes from '../styles/TopNavBar.module.css'
 import { RxCross2 } from 'react-icons/rx'
+import { ImExit } from 'react-icons/im'
+import { MdExitToApp } from 'react-icons/md'
 
 interface TopNavBarProps {
   onOpenImage: () => void
@@ -41,7 +43,7 @@ export function TopNavBar({
   disabled = false,
 }: TopNavBarProps) {
   const { t } = useTranslation(['common'])
-  const { isDenoising, image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canUndo, canRedo, clearImage } =
+  const { isDenoising, image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canUndo, canRedo, clearImage, openWelcome } =
     useEditor();
   const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false)
 
@@ -50,7 +52,7 @@ export function TopNavBar({
   }
 
   const handleConfirmClose = () => {
-    closeConfirm()
+    openWelcome()
     clearImage()
   }
 
@@ -98,16 +100,16 @@ export function TopNavBar({
       disabled: isDenoising,
     },
     {
-      label: t('topNav.close'),
-      icon: RxCross2,
-      disabled: image === null,
-      onClick: imageDirty ? confirmWindow : clearImage || isDenoising
-    },
-    {
       label: t('topNav.about'),
       icon: IconInfoCircle,
       onClick: onOpenAbout,
       disabled: isDenoising,
+    },
+    {
+      label: t('topNav.close'),
+      icon: MdExitToApp,
+      disabled: image === null,
+      onClick: confirmWindow
     },
   ]
 

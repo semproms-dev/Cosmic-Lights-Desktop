@@ -433,6 +433,8 @@
     "noPrevious": "No previous session saved",
     "newDirectory": "Open a new directory",
     "newDirectoryDesc": "Choose a photo folder from your computer",
+    "openEmpty": "Open CosmicLights without a folder",
+    "openEmptyDesc": "Start with an empty editor",
     "footer": "If you cancel the dialog, CosmicLights will open without a folder."
   }
 }

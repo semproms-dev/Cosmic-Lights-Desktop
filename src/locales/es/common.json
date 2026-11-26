@@ -67,7 +67,7 @@
     "redo": "Rehacer",
     "settings": "Ajustes",
     "about": "Acerca de",
-    "close": "Cerrar imagen"
+    "close": "Salir"
   },
   "directoryPreview": {
     "open": "Explorar una carpeta",
@@ -317,13 +317,13 @@
     "confirm": "Confirmar",
     "cancel": "Cancelar",
     "reset": "Restablecer",
-    "discard": "Descartar",
+    "discard": "Salir",
     "resetTitle": "Restablecer cambios",
     "resetMessage": "Esto restablecerá todos los controles de ajuste, el área de recorte y las curvas de tono a sus valores predeterminados.",
     "discardTitle": "¿Descartar cambios?",
     "discardMessage": "Abrir una nueva imagen descartará todos los ajustes no guardados. ¿Continuar?",
-    "closeTitle": "¿Cerrar imagen?",
-    "closeMessage": "Al cerrar esta imagen se descartarán todos los ajustes no guardados. ¿Continuar?"
+    "closeTitle": "Salir al menú principal",
+    "closeMessage": "¿Estás seguro de que quieres salir? Los progresos se guardarán automáticamente"
   },
   "dropzone": {
     "title": "Arrastra una foto aquí o haz clic para abrir",
@@ -335,7 +335,7 @@
     "email": "Correo",
     "website": "Sitio web",
     "builtWith": "Hecho con React, Mantine y Vite",
-    "copyright": "CosmicLights. Todos los derechos reservados."
+    "copyright": "Cosmic Lights. Todos los derechos reservados."
   },
   "common": {
     "reset": "Restablecer"
@@ -433,6 +433,8 @@
     "noPrevious": "No hay una sesión anterior guardada",
     "newDirectory": "Abrir un nuevo directorio",
     "newDirectoryDesc": "Elegir una carpeta de fotos desde el equipo",
+    "openEmpty": "Abrir CosmicLights sin carpeta",
+    "openEmptyDesc": "Empezar con el editor vacío",
     "footer": "Si cancelas el diálogo, CosmicLights se abrirá sin carpeta."
   }
 }

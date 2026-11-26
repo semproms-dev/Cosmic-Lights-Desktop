@@ -22,6 +22,7 @@ import { createMask, duplicateMask as cloneMask, DEFAULT_BRUSH, isPromptEmpty, M
 import { fitWithin } from './segmentation/alpha'
 import { TransformersSegmentationProvider, type SegmentationProvider } from './segmentation/TransformersSegmentationProvider'
 import type { MaskAlphaCache, MaskStatus, SegmentationKind } from './segmentation/types'
+import { isTauri } from '@tauri-apps/api/core'
 
 /**
  * Undo/redo wrapper around the editor reducer. Built once at module scope:
@@ -102,6 +103,10 @@ export function EditorProvider({ children }: EditorProviderProps) {
   // no image control may write a value while it is running. Not undoable.
   const [isDenoising, setIsDenoising] = useState(false)
   const denoiseController = useRef<AbortController | null>(null)
+
+  const [showWelcome, setShowWelcome] = useState(() => isTauri())
+  const openWelcome = () => setShowWelcome(true)
+  const closeWelcome = () => setShowWelcome(false)
 
   // The denoiser closes the original bitmap when it swaps in the result, so the
   // before/after URLs have to be captured at that moment and kept here. Both the
@@ -781,7 +786,10 @@ export function EditorProvider({ children }: EditorProviderProps) {
         geometry: state.geometry,
         setGeometry,
         resetGeometry,
-        clearImage
+        clearImage,
+        showWelcome,
+        openWelcome,
+        closeWelcome
       }}
     >
       <ViewProvider>{children}</ViewProvider>

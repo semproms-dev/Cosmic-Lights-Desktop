@@ -58,7 +58,7 @@ const PANELS: Record<string, ComponentType> = {
 function AppWindow() {
   const { t } = useTranslation(['common'])
   const { preferences } = usePreferences()
-  const { image, imageStatus, masks, activeMaskId, maskOverlayHidden, loadImage } = useEditor()
+  const { image, imageStatus, masks, activeMaskId, maskOverlayHidden, loadImage, showWelcome, closeWelcome } = useEditor()
   const photoLibrary = usePhotoLibrary()
   const explorer = useFileExplorer()
   const { fullscreen, toggle: toggleFullscreen } = useFullscreen()
@@ -66,8 +66,6 @@ function AppWindow() {
   // The folder tree is a dockable panel, independent of the editing tools: on
   // desktop it starts open on the left, like Lightroom Classic.
   const [explorerOpen, setExplorerOpen] = useState(() => isTauri())
-  // The welcome screen is a desktop-only first step; browser dev starts directly.
-  const [showWelcome, setShowWelcome] = useState(() => isTauri())
   const [previewsLoading, setPreviewsLoading] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false);
   const [settingsOpened, { open: openSettings, close: closeSettings }] = useDisclosure(false)
@@ -144,13 +142,13 @@ function AppWindow() {
 
   const handleContinue = async () => {
     await photoLibrary.resumeLastSession()
-    setShowWelcome(false)
+    closeWelcome()
   }
 
   const handleNewDirectory = async () => {
     // A cancelled dialog leaves the library empty; the editor opens normally.
     await photoLibrary.runAction('choose-folder')
-    setShowWelcome(false)
+    closeWelcome()
   }
 
   const theme = useMemo(
@@ -168,6 +166,8 @@ function AppWindow() {
             lastPhotoPath={photoLibrary.lastPhotoPath}
             onContinue={() => void handleContinue()}
             onNewDirectory={() => void handleNewDirectory()}
+            onOpenSettings={openSettings}
+            onOpenEmpty={closeWelcome}
           />
         ) : (
           <main className="app-shell">
@@ -251,17 +251,6 @@ function AppWindow() {
             </div>
             <PhotoStrip library={photoLibrary} onLoadingChange={setPreviewsLoading} />
             <Modal
-              opened={settingsOpened}
-              onClose={closeSettings}
-              title={t('topNav.settings')}
-              centered
-              size={620}
-              radius="md"
-              classNames={{ body: 'settings-modal-body' }}
-            >
-              <SettingsModal />
-            </Modal>
-            <Modal
               opened={aboutOpened}
               onClose={closeAbout}
               title={t('topNav.about')}
@@ -281,6 +270,17 @@ function AppWindow() {
             </Modal>
           </main>
         )}
+        <Modal
+          opened={settingsOpened}
+          onClose={closeSettings}
+          title={t('topNav.settings')}
+          centered
+          size={620}
+          radius="md"
+          classNames={{ body: 'settings-modal-body' }}
+        >
+          <SettingsModal compact={showWelcome} />
+        </Modal>
       </ContextMenuProvider>
     </MantineProvider>
   )

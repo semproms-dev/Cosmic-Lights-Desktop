@@ -282,6 +282,12 @@ export interface EditorState {
   cropOverlay: CropOverlayType | null
   setCropOverlay: (overlay: CropOverlayType | null) => void
   clearImage: () => void
+  /** Whether the first-run welcome screen is currently shown. */
+  showWelcome: boolean
+  /** Returns the user to the welcome screen. */
+  openWelcome: () => void
+  /** Leaves the welcome screen and opens the editor. */
+  closeWelcome: () => void
 }
 
 export const EditorContext = createContext<EditorState | null>(null)
