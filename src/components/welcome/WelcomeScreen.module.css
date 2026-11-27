@@ -95,6 +95,7 @@
   width: 144px;
   height: 144px;
   object-fit: contain;
+  border-radius: var(--mantine-radius-xl);
 }
 
 .appName {
@@ -170,6 +171,14 @@
   position: absolute;
   top: var(--mantine-spacing-lg);
   right: var(--mantine-spacing-lg);
+  z-index: 2;
+}
+
+.astley {
+  position: absolute;
+  bottom: var(--mantine-spacing-lg);
+  right: var(--mantine-spacing-lg);
+  text-decoration: none;
   z-index: 2;
 }
 
