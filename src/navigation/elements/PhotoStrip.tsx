@@ -1,24 +1,37 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { UIEvent as ReactUIEvent } from 'react'
-import { ActionIcon, Badge, Group, Loader, Scroller, Text, TextInput, Tooltip } from '@mantine/core'
+import { ActionIcon, Badge, Group, Loader, Scroller, Select, Text, TextInput, Tooltip } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { FolderOpenIcon, ImagesIcon, MagnifyingGlassIcon, MinusIcon, PlusIcon, XIcon } from '@phosphor-icons/react'
-import { photoThumbnail, type PhotoFile } from '../../editor/photoLibrary'
+import { photoMetadata, photoThumbnail, type PhotoFile, type PhotoMetadata } from '../../editor/photoLibrary'
 import type { PhotoLibrary } from '../../editor/usePhotoLibrary'
 import classes from '../styles/PhotoStrip.module.css'
 import { useEditor } from '../../editor/editorContext'
+import { useContextMenu } from 'mantine-contextmenu'
+import { IconFileExport } from '@tabler/icons-react'
+import { FaPaste } from 'react-icons/fa'
+import { formatAperture, formatShutterSpeed } from '../../utils'
 
 /** Accent-insensitive, case-insensitive key for matching file names. */
 const normalize = (value: string): string =>
   value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase()
+
+type SortKey = 'fileName' | 'edited' | 'shutter' | 'aperture' | 'iso' | 'rating' | 'dateModified'
 
 interface PhotoThumbnailProps {
   index: number
   photo: PhotoFile
   visible: boolean
   active: boolean
-  onSelect: (index: number) => void
+  onSelect: (index: number) => Promise<void>
+  onCopyAdjustments: (photoPath?: string) => Promise<void>
+  onPasteAdjustments: (index: number) => void
+  canPasteAdjustments: boolean
+  /** Exposure fields read from the photo's headers, when present. */
+  metadata: PhotoMetadata | null
+  /** Whether this photo currently has non-default saved settings. */
+  edited: boolean
   /** Notifies the strip that this slide's preview finished (or failed). */
   onLoaded: (index: number) => void
   /** Translated once by the strip, not once per slide. */
@@ -36,12 +49,24 @@ const PhotoThumbnail = memo(function PhotoThumbnail({
   visible,
   active,
   onSelect,
+  onCopyAdjustments,
+  onPasteAdjustments,
+  canPasteAdjustments,
+  metadata,
+  edited,
   onLoaded,
   label,
   rawLabel,
 }: PhotoThumbnailProps) {
   const [thumbnail, setThumbnail] = useState<string | null>(null)
-  const {isDenoising} = useEditor();
+  const [exposure, setExposure] = useState<PhotoMetadata | null>(metadata)
+  const { t } = useTranslation(['common'])
+  const { isDenoising } = useEditor()
+  const { showContextMenu } = useContextMenu()
+
+  useEffect(() => {
+    if (metadata !== null) setExposure(metadata)
+  }, [metadata])
 
   useEffect(() => {
     if (!visible) return
@@ -53,21 +78,63 @@ const PhotoThumbnail = memo(function PhotoThumbnail({
       // loading indicator alive forever either.
       onLoaded(index)
     })
+    void photoMetadata(photo).then((value) => {
+      if (!cancelled) setExposure(value)
+    })
     return () => {
       cancelled = true
     }
   }, [photo, visible, index, onLoaded])
 
+  const details = [
+    exposure?.iso ? `ISO ${exposure.iso}` : null,
+    exposure?.aperture ? formatAperture(exposure.aperture) : null,
+    exposure?.shutter ? formatShutterSpeed(exposure.shutter) : null,
+  ].filter((part): part is string => part !== null)
+  const editedLabel = t('folderNav.edited')
+  const tooltip = (
+    <div className={classes.tooltip}>
+      <Text size="xs" fw={600}>{photo.name}</Text>
+      {details.length > 0 && (
+        <Text size="xs" c="dimmed" className={classes.tooltipDetail}>
+          {details.join(' · ')}
+        </Text>
+      )}
+      {edited && (
+        <Text size="xs" c="orange" fw={600} className={classes.tooltipDetail}>
+          {editedLabel}
+        </Text>
+      )}
+    </div>
+  )
+
   return (
-    <Tooltip label={photo.name}>
+    <Tooltip label={tooltip} withArrow position="top">
       <button
         type="button"
         className={classes.photoButton}
         data-active={active}
+        data-edited={edited}
         aria-current={active || undefined}
         disabled={isDenoising}
-        aria-label={`${photo.name} — ${label}`}
+        aria-label={`${photo.name} — ${label}${edited ? ` — ${editedLabel}` : ''}`}
         onClick={() => onSelect(index)}
+        onContextMenu={showContextMenu([
+          {
+            key: 'copyadjustements',
+            icon: <IconFileExport size="1.5rem" />,
+            title: t('contextMenu.copyAdjustments'),
+            disabled: isDenoising,
+            onClick: () => void onCopyAdjustments(active ? undefined : photo.path),
+          },
+          {
+            key: 'pasteadjustments',
+            icon: <FaPaste size="1.5rem"/>,
+            title: t('contextMenu.pasteAdjustments'),
+            disabled: !canPasteAdjustments || isDenoising,
+            onClick: () => onPasteAdjustments(index),
+          }
+        ])}
       >
         {thumbnail !== null ? (
           <img
@@ -126,6 +193,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   const selectRef = useRef(selectPhoto)
   selectRef.current = selectPhoto
   const [query, setQuery] = useState('')
+  const [sortBy, setSortBy] = useState<SortKey | null>(null)
   // The field reacts immediately; filtering and the scroll reset wait for a
   // pause in typing, so a large folder is not re-filtered (and its observer
   // re-attached) on every keystroke.
@@ -133,7 +201,17 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   const [visible, setVisible] = useState<Set<number>>(() => new Set())
   const [, setScroll] = useState({ progress: 0, span: 1 })
   const [collapsed, setCollapsed] = useState(false)
-  const {isDenoising} = useEditor();
+  const {
+    isDenoising,
+    copyAdjustments,
+    pasteAdjustments,
+    hasCopiedAdjustments,
+    editedPaths,
+    activePhotoPath,
+    activePhotoEdited,
+  } = useEditor()
+  const selectedIndexRef = useRef(selectedIndex)
+  selectedIndexRef.current = selectedIndex
 
   // Previews are reported per slide, but the spinner is strip-wide: it waits
   // only for the slides in the visible window (plus the open photo), never for
@@ -149,19 +227,62 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   folderPathRef.current = folderPath
   const readyIndices = ready.folderPath === folderPath ? ready.indices : NO_INDICES
 
+  // Exposure sorts need every photo's headers, not just the visible ones. Load
+  // them only when such a sort is chosen; the library caches each result.
+  const [sortMetadata, setSortMetadata] = useState<Record<string, PhotoMetadata | null>>({})
+  const metadataSort = sortBy === 'shutter' || sortBy === 'aperture' || sortBy === 'iso'
+  useEffect(() => {
+    if (!metadataSort) return
+    let cancelled = false
+    void Promise.all(
+      photos.map(async (photo) => [photo.path, await photoMetadata(photo)] as const),
+    ).then((entries) => {
+      if (!cancelled) setSortMetadata(Object.fromEntries(entries))
+    })
+    return () => { cancelled = true }
+  }, [photos, metadataSort])
+
+  /** The open photo uses the live state; the rest use their sidecar mirror. */
+  const isEdited = (photo: PhotoFile): boolean =>
+    photo.path === activePhotoPath ? activePhotoEdited : editedPaths.has(photo.path)
+
   // Keep the index from `photos`: `selectPhoto` indexes that original array,
-  // so a filtered-only index would open the wrong picture.
+  // so sorting/filtering only changes the display order, never the open target.
   const matches = useMemo(() => {
     const needle = normalize(debouncedQuery.trim())
-    return photos
+    const result = photos
       .map((photo, index) => ({ photo, index }))
       .filter(({ photo }) => needle === '' || normalize(photo.name).includes(needle))
-  }, [photos, debouncedQuery])
+    const byName = (a: PhotoFile, b: PhotoFile): number =>
+      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })
+
+    if (sortBy === 'edited') {
+      result.sort((a, b) => Number(isEdited(b.photo)) - Number(isEdited(a.photo)) || byName(a.photo, b.photo))
+    } else if (metadataSort) {
+      const field = sortBy
+      const valueOf = (photo: PhotoFile): number => {
+        const value = sortMetadata[photo.path]
+        if (value === null || value === undefined) return 0
+        return field === 'shutter' ? value.shutter : field === 'aperture' ? value.aperture : value.iso
+      }
+      result.sort((a, b) => {
+        const av = valueOf(a.photo)
+        const bv = valueOf(b.photo)
+        if (av === 0 || bv === 0) return av === bv ? byName(a.photo, b.photo) : av === 0 ? 1 : -1
+        // Faster shutter first; wider aperture and higher ISO first.
+        return sortBy === 'shutter' ? av - bv : bv - av
+      })
+    } else {
+      result.sort((a, b) => byName(a.photo, b.photo))
+    }
+    return result
+  }, [photos, debouncedQuery, sortBy, metadataSort, sortMetadata, editedPaths, activePhotoPath, activePhotoEdited])
 
   // A different folder starts without a filter, and its slides must be
   // measured again: the old indices no longer refer to the same photos.
   useEffect(() => {
     setQuery('')
+    setSortMetadata({})
     setVisible(new Set())
     setMeasured(false)
     setPrimedFolderPath(null)
@@ -254,9 +375,16 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
    * Only clicking a thumbnail opens a photo. Scrolling or dragging just moves
    * the strip; the editor stays on the current photo until one is chosen.
    */
-  const showPhoto = useCallback((index: number) => {
-    void selectRef.current(index)
+  const showPhoto = useCallback(async (index: number) => {
+    await selectRef.current(index)
   }, [])
+
+  // Paste onto the right-clicked photo: open it first so the copied settings
+  // land on that image, never on whichever one happened to be active.
+  const pasteToPhoto = useCallback(async (index: number) => {
+    if (index !== selectedIndexRef.current) await selectRef.current(index)
+    pasteAdjustments()
+  }, [pasteAdjustments])
 
   // Stable so memoized slides are not re-rendered when a sibling's preview
   // finishes; `folderPathRef` supplies the current folder without a dependency.
@@ -304,6 +432,17 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   const label = t('folderNav.openPhoto')
   const rawLabel = t('folderNav.rawPreview')
   const searchPlaceholder = t('folderNav.searchPhotos')
+  const sortData = [
+    { value: 'fileName', label: t('folderNav.sortFileName') },
+    { value: 'edited', label: t('folderNav.sortEdited') },
+    { value: 'shutter', label: t('folderNav.sortShutter') },
+    { value: 'aperture', label: t('folderNav.sortAperture') },
+    { value: 'iso', label: t('folderNav.sortIso') },
+    // No stored rating or file timestamp in PhotoFile yet: keep the slots
+    // visible but honest about the fact that they cannot sort anything.
+    { value: 'rating', label: t('folderNav.sortRating'), disabled: true },
+    { value: 'dateModified', label: t('folderNav.sortDateModified'), disabled: true },
+  ]
   // Size the field to its localized placeholder (one extra character for the
   // magnifier's room) instead of letting TextInput stretch across the strip.
   const searchWidth = `${searchPlaceholder.length + 1}ch`
@@ -372,30 +511,42 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
       {!collapsed && (
         <div id="photo-strip-content" className={classes.content}>
           {photos.length > 0 && (
-            <TextInput
-              size="xs"
-              w={searchWidth}
-              maw="100%"
-              aria-label={searchPlaceholder}
-              placeholder={searchPlaceholder}
-              leftSection={<MagnifyingGlassIcon size={15} />}
-              disabled={isDenoising}
-              value={query}
-              rightSection={
-                query === '' ? null : (
-                  <ActionIcon
-                    variant="subtle"
-                    size="xs"
-                    aria-label={t('folderNav.clearSearch')}
-                    onClick={() => setQuery('')}
-                  >
-                    <XIcon size={12} />
-                  </ActionIcon>
-                )
-              }
-              rightSectionPointerEvents="all"
-              onChange={(event) => setQuery(event.currentTarget.value)}
-            />
+            <Group>
+              <TextInput
+                size="xs"
+                w={searchWidth}
+                maw="100%"
+                aria-label={searchPlaceholder}
+                placeholder={searchPlaceholder}
+                leftSection={<MagnifyingGlassIcon size={15} />}
+                disabled={isDenoising}
+                value={query}
+                rightSection={
+                  query === '' ? null : (
+                    <ActionIcon
+                      variant="subtle"
+                      size="xs"
+                      aria-label={t('folderNav.clearSearch')}
+                      onClick={() => setQuery('')}
+                    >
+                      <XIcon size={12} />
+                    </ActionIcon>
+                  )
+                }
+                rightSectionPointerEvents="all"
+                onChange={(event) => setQuery(event.currentTarget.value)}
+              />
+              <Select
+                size="xs"
+                aria-label={t('folderNav.sortBy')}
+                placeholder={t('folderNav.sortBy')}
+                data={sortData}
+                value={sortBy}
+                disabled={isDenoising}
+                allowDeselect
+                onChange={(value) => setSortBy(value as SortKey | null)}
+              />
+            </Group>
           )}
 
           {errorKey !== null && (
@@ -442,6 +593,11 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
                       visible={visible.has(index) || index === selectedIndex}
                       active={index === selectedIndex}
                       onSelect={showPhoto}
+                      onCopyAdjustments={copyAdjustments}
+                      onPasteAdjustments={pasteToPhoto}
+                      canPasteAdjustments={hasCopiedAdjustments}
+                      metadata={sortMetadata[photo.path] ?? null}
+                      edited={isEdited(photo)}
                       onLoaded={handleThumbnailLoaded}
                       label={label}
                       rawLabel={rawLabel}

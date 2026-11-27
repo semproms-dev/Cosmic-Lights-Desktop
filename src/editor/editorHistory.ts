@@ -5,6 +5,7 @@ import type { BrushStroke, GradientLine, Mask } from "./masks";
 import type { Orientation } from "./rotation";
 import { IDENTITY_GEOMETRY, geometryEquals, type Geometry } from "./geometry";
 import type { CropOrientation } from "./editorReducer";
+import type { EditSnapshot } from "./sidecar";
 
 
 
@@ -55,18 +56,39 @@ export const editSnapshotOf = (s: EditorStoreState) => ({
   geometry: s.geometry,
 });
 
-export const hasNonDefaultEdits = (s: EditorStoreState): boolean => {
-  const checkpoint: HistorySlice = {
-    adjustements: buildInitialAdjustments(),
-    cropRatio: 'Original',
-    cropOrientation: 'landscape',
-    cropRegion: null,
-    curves: buildDefaultCurves(),
-    masks: [],
-    orientation: { quarterTurns: 0, flipH: false, flipV: false, angleDeg: 0 },
-    geometry: IDENTITY_GEOMETRY,
+const defaultCheckpoint = (): HistorySlice => ({
+  adjustements: buildInitialAdjustments(),
+  cropRatio: 'Original',
+  cropOrientation: 'landscape',
+  cropRegion: null,
+  curves: buildDefaultCurves(),
+  masks: [],
+  orientation: { quarterTurns: 0, flipH: false, flipV: false, angleDeg: 0 },
+  geometry: IDENTITY_GEOMETRY,
+})
+
+export const hasNonDefaultEdits = (s: EditorStoreState): boolean =>
+  !sliceEquals(sliceOf(s), defaultCheckpoint())
+
+/**
+ * Same test as {@link hasNonDefaultEdits}, for a snapshot read from disk.
+ *
+ * Older versions could leave a sidecar behind after a reset. Treating that file
+ * as "edited" would keep a default photo at the top of the edited sort forever,
+ * so the persisted slice is compared against the very same defaults.
+ */
+export const snapshotHasNonDefaultEdits = (snapshot: EditSnapshot): boolean => {
+  const slice: HistorySlice = {
+    adjustements: snapshot.adjustments,
+    cropRatio: snapshot.cropRatio,
+    cropOrientation: snapshot.cropOrientation,
+    cropRegion: snapshot.cropRegion,
+    curves: snapshot.curves,
+    masks: snapshot.masks,
+    orientation: snapshot.orientation,
+    geometry: snapshot.geometry,
   }
-  return !sliceEquals(sliceOf(s), checkpoint)
+  return !sliceEquals(slice, defaultCheckpoint())
 }
 
 const regionEquals = (a: CropRegion | null, b: CropRegion | null): boolean =>

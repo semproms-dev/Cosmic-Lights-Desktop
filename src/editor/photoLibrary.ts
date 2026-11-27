@@ -1,8 +1,9 @@
-import LibRaw from 'libraw-wasm'
+import LibRaw, { type Metadata } from 'libraw-wasm'
 import { readFile } from '@tauri-apps/plugin-fs'
 import { logger } from '../logger'
 import { decodeImage } from './decodeImage'
 import { rgbToRgba } from './image'
+import { readJpegMetadata } from './jpegMetadata'
 
 /** One photo found while browsing a directory. */
 export interface PhotoFile {
@@ -11,6 +12,13 @@ export interface PhotoFile {
   name: string
   /** RAW files need a decoded thumbnail; developed files can be shown directly. */
   isRaw: boolean
+}
+
+/** The three exposure fields the filmstrip shows in each photo's tooltip. */
+export interface PhotoMetadata {
+  iso: number
+  aperture: number
+  shutter: number
 }
 
 const BYTE_CACHE_LIMIT = 4
@@ -25,10 +33,22 @@ const PREVIEW_EDGE = 640
 /** JPEG quality for both the strip and the first editor frame. */
 const PREVIEW_QUALITY = 0.62
 
+/** What one `LibRaw.open()` gives us without ever calling `imageData()`. */
+interface RawHeader {
+  metadata: PhotoMetadata | null
+  thumbnail: NonNullable<Awaited<ReturnType<LibRaw['thumbnailData']>>> | null
+}
+
 const fileCache = new Map<string, File>()
 const thumbCache = new Map<string, string>()
 const thumbRequests = new Map<string, Promise<string | null>>()
 const failedThumbs = new Set<string>()
+// EXIF is tiny compared with the pixels: keeping it for the whole strip costs
+// a few dozen bytes per photo and lets the tooltip/sort read it instantly.
+const METADATA_CACHE_LIMIT = 600
+const metadataCache = new Map<string, PhotoMetadata | null>()
+const metadataRequests = new Map<string, Promise<PhotoMetadata | null>>()
+const rawHeaderRequests = new Map<string, Promise<RawHeader>>()
 
 /** LRU insert: the least recently used entry is the first Map key. */
 function remember<T>(map: Map<string, T>, key: string, value: T, limit: number): void {
@@ -99,38 +119,113 @@ async function encodePreview(
   return URL.createObjectURL(blob)
 }
 
+/** Keeps only the exposure fields the UI uses; a photo with none has no tooltip line. */
+function pickMetadata(metadata: Metadata | null | undefined): PhotoMetadata | null {
+  if (metadata === null || metadata === undefined) return null
+  const iso = metadata.iso_speed ?? 0
+  const aperture = metadata.aperture ?? 0
+  const shutter = metadata.shutter ?? 0
+  return iso === 0 && aperture === 0 && shutter === 0 ? null : { iso, aperture, shutter }
+}
+
+/**
+ * One `open()` per RAW, shared by the thumbnail and the tooltip.
+ *
+ * LibRaw's worker serializes calls, so asking for `metadata()` and
+ * `thumbnailData()` on the same instance is cheap; opening a second instance
+ * for the very same file was the expensive part. In-flight requests are
+ * deduplicated for the case where a slide enters the viewport while its
+ * metadata is already being read by a sort.
+ */
+function readRawHeader(photo: PhotoFile): Promise<RawHeader> {
+  const pending = rawHeaderRequests.get(photo.path)
+  if (pending !== undefined) return pending
+
+  const request = (async (): Promise<RawHeader> => {
+    const bytes = await (await readPhotoFile(photo)).arrayBuffer()
+    const raw = new LibRaw()
+    try {
+      await raw.open(new Uint8Array(bytes), {})
+      let metadata: PhotoMetadata | null = null
+      try {
+        metadata = pickMetadata(await raw.metadata(false))
+      } catch (error) {
+        // Some bodies expose a preview but no standard EXIF block; the strip
+        // still gets its thumbnail, just without an exposure line.
+        logger.warn(`No EXIF for ${photo.name}: ${String(error)}`)
+      }
+      const thumb = await raw.thumbnailData()
+      return { metadata, thumbnail: thumb ?? null }
+    } finally {
+      raw.dispose()
+      rawHeaderRequests.delete(photo.path)
+    }
+  })()
+
+  rawHeaderRequests.set(photo.path, request)
+  return request
+}
+
 /**
  * Uses the camera's embedded JPEG preview when it has one. `LibRaw.open()` only
  * identifies the file; the expensive `unpack()` + `dcraw_process()` demosaic
  * happens in `imageData()`, which this path never calls. A 100-RAW directory
  * therefore costs 100 small preview extractions instead of 100 full decodes.
  *
- * The bytes come from {@link readPhotoFile} so the strip and the editor never
- * read the same file twice in a row.
+ * The bytes and the header come from {@link readPhotoFile} /
+ * {@link readRawHeader}, so the strip and the tooltip never open the same RAW
+ * twice in a row.
  *
  * @returns An object URL, or null when the file has no usable embedded preview.
  */
 async function embeddedRawPreview(photo: PhotoFile): Promise<string | null> {
-  const bytes = await (await readPhotoFile(photo)).arrayBuffer()
-  const raw = new LibRaw()
-  try {
-    await raw.open(new Uint8Array(bytes), {})
-    const thumb = await raw.thumbnailData()
-    if (thumb === undefined || thumb.data.length === 0) return null
-    if (thumb.format === 'jpeg') {
-      return URL.createObjectURL(new Blob([toArrayBuffer(thumb.data)], { type: 'image/jpeg' }))
-    }
-    if (thumb.format === 'bitmap' && thumb.width > 0 && thumb.height > 0) {
-      return await encodePreview(
-        rgbToRgba(thumb.data, thumb.width, thumb.height),
-        thumb.width,
-        thumb.height,
-      )
-    }
-    return null
-  } finally {
-    raw.dispose()
+  const { metadata, thumbnail: thumb } = await readRawHeader(photo)
+  remember(metadataCache, photo.path, metadata, METADATA_CACHE_LIMIT)
+  if (thumb === null || thumb.data.length === 0) return null
+  if (thumb.format === 'jpeg') {
+    return URL.createObjectURL(new Blob([toArrayBuffer(thumb.data)], { type: 'image/jpeg' }))
   }
+  if (thumb.format === 'bitmap' && thumb.width > 0 && thumb.height > 0) {
+    return await encodePreview(
+      rgbToRgba(thumb.data, thumb.width, thumb.height),
+      thumb.width,
+      thumb.height,
+    )
+  }
+  return null
+}
+
+/**
+ * Exposure data for one directory photo, read from headers only.
+ *
+ * JPEGs use the same 256 KB EXIF scan as the full image loader; RAW files share
+ * the `LibRaw.open()` already done for their embedded preview. Results live in
+ * a small LRU keyed by path, so hovering a slide twice never touches the disk.
+ */
+export async function photoMetadata(photo: PhotoFile): Promise<PhotoMetadata | null> {
+  const cached = metadataCache.get(photo.path)
+  if (cached !== undefined) return cached
+  const pending = metadataRequests.get(photo.path)
+  if (pending !== undefined) return pending
+
+  const request = (async (): Promise<PhotoMetadata | null> => {
+    try {
+      const metadata = photo.isRaw
+        ? (await readRawHeader(photo)).metadata
+        : pickMetadata(await readJpegMetadata(await readPhotoFile(photo)))
+      remember(metadataCache, photo.path, metadata, METADATA_CACHE_LIMIT)
+      return metadata
+    } catch (error) {
+      logger.warn(`Could not read EXIF for ${photo.name}: ${String(error)}`)
+      remember(metadataCache, photo.path, null, METADATA_CACHE_LIMIT)
+      return null
+    } finally {
+      metadataRequests.delete(photo.path)
+    }
+  })()
+
+  metadataRequests.set(photo.path, request)
+  return request
 }
 
 /**
@@ -191,6 +286,7 @@ export async function photoThumbnail(photo: PhotoFile): Promise<string | null> {
           // decode, but skip noise/histogram — a thumbnail needs only pixels.
           const file = await readPhotoFile(photo)
           const decoded = await decodeImage(file, { analyze: false })
+          remember(metadataCache, photo.path, pickMetadata(decoded.metadata), METADATA_CACHE_LIMIT)
           const bitmap = decoded.bitmap
           try {
             const scale = Math.min(1, THUMB_EDGE / Math.max(bitmap.width, bitmap.height))

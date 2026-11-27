@@ -46,7 +46,7 @@ export interface PhotoLibrary {
  */
 export function usePhotoLibrary(): PhotoLibrary {
   const { t } = useTranslation(['common'])
-  const { loadImage } = useEditor()
+  const { loadImage, syncEditedPaths } = useEditor()
   const [folderPath, setFolderPath] = useState<string | null>(null)
   const [folderName, setFolderName] = useState<string | null>(null)
   const [photos, setPhotos] = useState<PhotoFile[]>([])
@@ -132,6 +132,11 @@ export function usePhotoLibrary(): PhotoLibrary {
         )
         if (request !== folderRequest.current) return
 
+        // Sidecars are the source of truth for the "edited" marker and for the
+        // edited sort. Scan them once here; the strip then knows every photo's
+        // status without opening or decoding the whole folder.
+        await syncEditedPaths(found.map((photo) => photo.path))
+        if (request !== folderRequest.current) return
         setFolderPath(path)
         setFolderName(await basename(path))
         setPhotos(found)
@@ -155,7 +160,7 @@ export function usePhotoLibrary(): PhotoLibrary {
         if (request === folderRequest.current) setLoading(false)
       }
     },
-    [loadPhoto],
+    [loadPhoto, syncEditedPaths],
   )
 
   const openFolder = useCallback(async (): Promise<void> => {

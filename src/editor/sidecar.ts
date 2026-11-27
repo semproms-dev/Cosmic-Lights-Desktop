@@ -1,5 +1,5 @@
 import { isTauri } from '@tauri-apps/api/core'
-import { exists, readTextFile, writeTextFile } from '@tauri-apps/plugin-fs'
+import { exists, readTextFile, remove, writeTextFile } from '@tauri-apps/plugin-fs'
 import { logger } from '../logger'
 import type { Curves } from './curves'
 import type { CropRegion } from './image'
@@ -65,6 +65,23 @@ export async function readSidecar(photoPath: string): Promise<EditSnapshot | nul
   } catch (error) {
     logger.warn(`Could not read sidecar for ${photoPath}: ${String(error)}`)
     return null
+  }
+}
+
+/**
+ * Removes the sidecar when a photo goes back to its default settings.
+ *
+ * This is what makes "edited" a live state instead of "was edited once":
+ * the file on disk is the single source of truth the filmstrip reads. A missing
+ * file is a normal outcome, so it is never reported as an error.
+ */
+export async function deleteSidecar(photoPath: string): Promise<void> {
+  if (!isTauri()) return
+  const path = sidecarPathFor(photoPath)
+  try {
+    if (await exists(path)) await remove(path)
+  } catch (error) {
+    logger.warn(`Could not delete sidecar for ${photoPath}: ${String(error)}`)
   }
 }
 

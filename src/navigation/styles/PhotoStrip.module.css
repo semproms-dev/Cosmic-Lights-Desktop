@@ -139,6 +139,7 @@
 }
 
 .photoButton {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -160,6 +161,31 @@
 .photoButton[data-active='true'] {
   border-color: var(--mantine-primary-color-filled);
   background-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+}
+
+/* Small always-visible mark: the edited sort is useful even without hovering. */
+.photoButton[data-edited='true']::after {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--mantine-color-orange-5);
+  box-shadow: 0 0 0 2px light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-7));
+  content: '';
+}
+
+.tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  max-width: 22rem;
+  text-align: left;
+}
+
+.tooltipDetail {
+  line-height: 1.35;
 }
 
 .thumbnail,

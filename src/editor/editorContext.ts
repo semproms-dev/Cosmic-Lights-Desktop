@@ -112,6 +112,29 @@ export interface EditorState {
    * left alone.
    */
   applyPreset: (preset: Preset) => void
+  /**
+   * Copies edit settings to the app's internal clipboard. With no path it uses
+   * the open photo; otherwise it reads that photo's saved settings from disk.
+   */
+  copyAdjustments: (photoPath?: string) => Promise<void>
+  /** Applies the copied settings to the open photo. No-op if nothing was copied. */
+  pasteAdjustments: () => void
+  /** Whether there are copied settings ready to paste. */
+  hasCopiedAdjustments: boolean
+  /**
+   * Photos whose saved settings differ from the defaults, keyed by path.
+   * The sidecar on disk is the source of truth; this is its reactive mirror.
+   */
+  editedPaths: ReadonlySet<string>
+  /** Absolute path of the open photo, or `null` when none is open. */
+  activePhotoPath: string | null
+  /** Live edited state of the open photo, including changes not yet persisted. */
+  activePhotoEdited: boolean
+  /**
+   * Rebuilds the edited flags from the sidecars on disk when a folder opens.
+   * Only small JSON files are read — no photo is decoded or applied.
+   */
+  syncEditedPaths: (photoPaths: string[]) => Promise<void>
   /** Current crop region in image pixels, or `null` for the full frame. */
   cropRegion: CropRegion | null
   /** Sets (or replaces) the crop region; `null` clears it. */

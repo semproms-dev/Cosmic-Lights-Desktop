@@ -408,6 +408,15 @@
     "searchPhotos": "Buscar fotos por nombre",
     "noSearchResults": "No hay fotos que coincidan",
     "clearSearch": "Borrar búsqueda",
+    "edited": "Editada",
+    "sortBy": "Ordenar por",
+    "sortFileName": "Nombre de archivo",
+    "sortEdited": "Editadas primero",
+    "sortShutter": "Velocidad de obturación",
+    "sortAperture": "Apertura",
+    "sortIso": "ISO",
+    "sortRating": "Valoración (no disponible)",
+    "sortDateModified": "Fecha de modificación (no disponible)",
     "explorer": "Explorador de archivos",
     "explorerHint": "Explora tu disco para abrir una foto o una carpeta.",
     "locations": "Ubicaciones",
@@ -433,8 +442,6 @@
     "noPrevious": "No hay una sesión anterior guardada",
     "newDirectory": "Abrir un nuevo directorio",
     "newDirectoryDesc": "Elegir una carpeta de fotos desde el equipo",
-    "openEmpty": "Abrir CosmicLights sin carpeta",
-    "openEmptyDesc": "Empezar con el editor vacío",
     "footer": "Si cancelas el diálogo, CosmicLights se abrirá sin carpeta."
   }
 }

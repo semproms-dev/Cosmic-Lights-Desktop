@@ -153,7 +153,7 @@ export function WelcomeScreen({
               <Text size="sm" c="dimmed">{t('welcome.newDirectoryDesc')}</Text>
             </span>
           </button>
-          
+
           <button type="button" className={classes.option} onClick={onOpenEmpty}>
             <span className={classes.icon} aria-hidden="true">
               <ArrowRightIcon size={26} />
@@ -176,10 +176,6 @@ export function WelcomeScreen({
             </span>
           </button>
         </div>
-
-        <Text size="lg" c="dimmed" className={classes.footer}>
-          {t('welcome.footer')}
-        </Text>
         <Text size="sm" c="dimmed" className={classes.credits}>Pictures by Luis Adelantado</Text>
       </div>
     </div>

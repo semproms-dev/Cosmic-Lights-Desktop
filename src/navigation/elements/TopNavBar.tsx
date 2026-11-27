@@ -108,7 +108,7 @@ export function TopNavBar({
     {
       label: t('topNav.close'),
       icon: MdExitToApp,
-      disabled: image === null,
+      disabled: false,
       onClick: confirmWindow
     },
   ]

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buildDefaultCurves } from './curves'
@@ -14,10 +14,11 @@ import { quickFilePreview } from './photoLibrary'
 import { EditorContext, ViewContext, type CropOverlayType, type DenoiseComparison, type DenoiseResult, type RotationSpin } from './editorContext'
 import { editorReducer, buildInitialAdjustments, type CropOrientation, type EditorStoreState } from './editorReducer'
 import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
+import { IDENTITY_ORIENTATION } from './rotation'
 import { logger } from '../logger'
-import { canRedo, canUndo, editSnapshotOf, hasNonDefaultEdits, initHistory, undoable } from './editorHistory'
+import { canRedo, canUndo, editSnapshotOf, hasNonDefaultEdits, initHistory, snapshotHasNonDefaultEdits, undoable } from './editorHistory'
 import type { Preset } from './presets'
-import { readSidecar, writeSidecar, type EditSnapshot } from './sidecar'
+import { deleteSidecar, readSidecar, writeSidecar, type EditSnapshot } from './sidecar'
 import { createMask, duplicateMask as cloneMask, DEFAULT_BRUSH, isPromptEmpty, MASK_TYPE_LABEL, MAX_MASKS, type BrushSettings, type BrushStroke, type DuplicateMaskOptions, type GradientLine, type MaskType, type ObjectPrompt, type RadialShape } from './masks'
 import { fitWithin } from './segmentation/alpha'
 import { TransformersSegmentationProvider, type SegmentationProvider } from './segmentation/TransformersSegmentationProvider'
@@ -107,6 +108,37 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const [showWelcome, setShowWelcome] = useState(() => isTauri())
   const openWelcome = () => setShowWelcome(true)
   const closeWelcome = () => setShowWelcome(false)
+
+  // Edit settings copied from a photo. Lives outside the store: it is a UI
+  // clipboard, not an edit of the open image, and must survive photo switches.
+  const adjustmentsClipboard = useRef<EditSnapshot | null>(null)
+  const [hasCopiedAdjustments, setHasCopiedAdjustments] = useState(false)
+
+  // Reactive mirror of the sidecars on disk. The filmstrip needs to know which
+  // photos were edited without opening (or decoding) each one of them.
+  const [editedPaths, setEditedPaths] = useState<ReadonlySet<string>>(() => new Set())
+  const [activePhotoPath, setActivePhotoPath] = useState<string | null>(null)
+  const setPathEdited = useCallback((path: string, edited: boolean) => {
+    setEditedPaths((current) => {
+      if (current.has(path) === edited) return current
+      const next = new Set(current)
+      if (edited) next.add(path)
+      else next.delete(path)
+      return next
+    })
+  }, [])
+  const activePhotoEdited = activePhotoPath !== null && hasNonDefaultEdits(state)
+
+  /** Reads the folder's sidecars once so the whole strip is marked from the start. */
+  const syncEditedPaths = useCallback(async (photoPaths: string[]): Promise<void> => {
+    const edited = await Promise.all(photoPaths.map(async (path) => {
+      const snapshot = await readSidecar(path)
+      const isEdited = snapshot !== null && snapshotHasNonDefaultEdits(snapshot)
+      if (snapshot !== null && !isEdited) await deleteSidecar(path)
+      return isEdited ? path : null
+    }))
+    setEditedPaths(new Set(edited.filter((path): path is string => path !== null)))
+  }, [])
 
   // The denoiser closes the original bitmap when it swaps in the result, so the
   // before/after URLs have to be captured at that moment and kept here. Both the
@@ -456,10 +488,40 @@ export function EditorProvider({ children }: EditorProviderProps) {
 
   const snapshotOfState = (editorState: EditorStoreState): EditSnapshot => editSnapshotOf(editorState) as EditSnapshot
 
+  const copyAdjustments = async (photoPath?: string): Promise<void> => {
+    if (photoPath === undefined || photoPath === activeSidecarPath.current) {
+      adjustmentsClipboard.current = snapshotOfState(state)
+    } else {
+      const saved = await readSidecar(photoPath)
+      adjustmentsClipboard.current = saved ?? {
+        adjustments: buildInitialAdjustments(),
+        curves: buildDefaultCurves(),
+        cropRegion: null,
+        cropRatio: 'Original',
+        cropOrientation: DEFAULT_CROP_ORIENTATION,
+        masks: [],
+        orientation: IDENTITY_ORIENTATION,
+        geometry: IDENTITY_GEOMETRY,
+      }
+    }
+    setHasCopiedAdjustments(true)
+  }
+
+  const pasteAdjustments = () => {
+    const snapshot = adjustmentsClipboard.current
+    if (snapshot === null) return
+    dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot })
+    dispatch({ type: 'COMMIT' })
+  }
+
   const persistSnapshot = async (path: string | null, editorState: EditorStoreState): Promise<void> => {
     if (path === null) return
     if (!hasNonDefaultEdits(editorState)) {
+      // A reset is a real edit: remove the file so the strip stops marking the
+      // photo, and so the edited sort immediately moves it back down.
       lastSavedSnapshot.current = null
+      await deleteSidecar(path)
+      setPathEdited(path, false)
       return
     }
     const snapshot = snapshotOfState(editorState)
@@ -467,6 +529,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
     if (serialized === lastSavedSnapshot.current) return
     lastSavedSnapshot.current = serialized
     await writeSidecar(path, snapshot)
+    setPathEdited(path, true)
   }
 
   const flushPersist = () => {
@@ -496,6 +559,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
     flushPersist()
     activeSidecarPath.current = null
     lastSavedSnapshot.current = null
+    setActivePhotoPath(null)
     releaseImage()
     dispatch({ type: 'CLEAR_IMAGE' })
   }
@@ -524,7 +588,17 @@ export function EditorProvider({ children }: EditorProviderProps) {
     const savedSnapshot = sidecarPath !== null ? await readSidecar(sidecarPath) : null
     if (stale()) return
     activeSidecarPath.current = sidecarPath
-    lastSavedSnapshot.current = savedSnapshot ? JSON.stringify(savedSnapshot) : null
+    setActivePhotoPath(sidecarPath)
+    const savedIsEdited = savedSnapshot !== null && snapshotHasNonDefaultEdits(savedSnapshot)
+    if (sidecarPath !== null) setPathEdited(sidecarPath, savedIsEdited)
+    if (savedSnapshot !== null && !savedIsEdited && sidecarPath !== null) {
+      // A sidecar written by an older build can hold default values; drop it so
+      // the edited marker agrees with what the user sees.
+      await deleteSidecar(sidecarPath)
+    }
+    lastSavedSnapshot.current = savedIsEdited && savedSnapshot !== null
+      ? JSON.stringify(savedSnapshot)
+      : null
     try {
       dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
 
@@ -724,6 +798,13 @@ export function EditorProvider({ children }: EditorProviderProps) {
         resetCurves,
         resetAdjustements,
         applyPreset,
+        copyAdjustments,
+        pasteAdjustments,
+        hasCopiedAdjustments,
+        editedPaths,
+        activePhotoPath,
+        activePhotoEdited,
+        syncEditedPaths,
         loadImage,
         denoiseImage,
         cancelDenoise,
