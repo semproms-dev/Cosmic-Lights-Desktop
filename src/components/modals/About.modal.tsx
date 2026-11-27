@@ -8,11 +8,7 @@ import logoCosmicLights from '../../assets/CosmicLightsLogo.png'
 import { logger } from '../../logger'
 import packageJson from '../../../package.json'
 import classes from './About.modal.module.css'
-
-const SUPPORT_EMAIL = 'cosmiclights-support@proton.me'
-const SOURCE_URL = 'https://github.com/semproms-dev/Cosmic-Lights'
-const TRANSLATOR_URL = 'https://es.linkedin.com/in/cristina-serrano-baixauli';
-const DEVELOPER_URL = 'https://github.com/semproms-dev'
+import { SOURCE_URL, SUPPORT_EMAIL, DEVELOPER_URL, TRANSLATOR_URL } from '../../utils'
 
 export function AboutModal() {
   const { t } = useTranslation(['common'])

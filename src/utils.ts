@@ -1,12 +1,10 @@
-/**
- * Functions to use through the project
- */
-
 export type CropOverlayType = 'thirds' | 'diagonal' | 'spiral' | 'square';
-
 export const APP_NAME = 'CosmicLights';
-
 export const TIFF_BITS = ['8', '16'];
+export const SUPPORT_EMAIL = 'cosmiclights-support@proton.me';
+export const SOURCE_URL = 'https://github.com/semproms-dev/Cosmic-Lights';
+export const TRANSLATOR_URL = 'https://es.linkedin.com/in/cristina-serrano-baixauli';
+export const DEVELOPER_URL = 'https://github.com/semproms-dev';
 
 export const CropValues: CropOverlayType[] = ['thirds', 'diagonal', 'square', 'spiral'];
 
