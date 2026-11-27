@@ -341,6 +341,7 @@
     "emptyAction": "Vaciar papelera",
     "restore": "Restaurar",
     "restoreAll": "Restaurar todo",
+    "restoreAllSuccess": "Se restauraron {{count}} elementos.",
     "restoreSomeError": "No se pudieron restaurar {{count}} elementos. Resuelve los conflictos de nombre e inténtalo de nuevo.",
     "deletePermanently": "Eliminar",
     "deleteAll": "Eliminar todo",

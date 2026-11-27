@@ -1,7 +1,7 @@
 import { ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { useDisclosure } from '@mantine/hooks'
-import { createTheme, Loader, LoadingOverlay, MantineProvider, Modal, useMantineColorScheme } from '@mantine/core'
+import { createTheme, Loader, LoadingOverlay, MantineProvider, Modal, Notification, useMantineColorScheme } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { ContextMenuProvider } from 'mantine-contextmenu'
 import '@mantine/core/styles.css'
@@ -37,6 +37,7 @@ import { RadialOverlay } from './editor/RadialOverlay'
 import { ObjectPromptOverlay } from './editor/ObjectPromptOverlay'
 import { TrashPanel } from './navigation/panels/TrashPanel'
 import type { TrashBulkRequest } from './navigation/panels/TrashPanel'
+import { listTrashEntries, notifyPhotosRestored, restoreTrashEntry, type TrashEntry } from './editor/trash'
 
 function ColorSchemeSync({ appearance }: { appearance: 'light' | 'dark' | 'auto' }) {
   const { setColorScheme } = useMantineColorScheme()
@@ -60,7 +61,7 @@ const PANELS: Record<string, ComponentType> = {
 function AppWindow() {
   const { t } = useTranslation(['common'])
   const { preferences } = usePreferences()
-  const { image, imageStatus, masks, activeMaskId, maskOverlayHidden, loadImage, showWelcome, closeWelcome } = useEditor()
+  const { image, imageStatus, masks, activeMaskId, maskOverlayHidden, loadImage, showWelcome, closeWelcome, refreshTrashCount } = useEditor()
   const photoLibrary = usePhotoLibrary()
   const explorer = useFileExplorer()
   const { fullscreen, toggle: toggleFullscreen } = useFullscreen()
@@ -72,6 +73,8 @@ function AppWindow() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [trashOpened, { open: openTrash, close: closeTrash }] = useDisclosure(false)
   const [trashBulkRequest, setTrashBulkRequest] = useState<TrashBulkRequest | null>(null)
+  const [trashRestoreBusy, setTrashRestoreBusy] = useState(false)
+  const [trashRestoreNotice, setTrashRestoreNotice] = useState<{ color: 'green' | 'red'; message: string } | null>(null)
   const [settingsOpened, { open: openSettings, close: closeSettings }] = useDisclosure(false)
   const [aboutOpened, { open: openAbout, close: closeAbout }] = useDisclosure(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -124,9 +127,42 @@ function AppWindow() {
     setActiveTool((current) => (current === key ? '' : key))
   }
 
-  const handleTrashBulkAction = (action: TrashBulkRequest['action']) => {
-    openTrash()
-    setTrashBulkRequest((current) => ({ id: (current?.id ?? 0) + 1, action }))
+  const handleTrashBulkAction = (action: 'restore' | 'delete') => {
+    if (action === 'delete') {
+      openTrash()
+      setTrashBulkRequest((current) => ({ id: (current?.id ?? 0) + 1, action }))
+      return
+    }
+    if (trashRestoreBusy) return
+
+    setTrashRestoreBusy(true)
+    setTrashRestoreNotice(null)
+    void (async () => {
+      try {
+        const currentEntries = await listTrashEntries()
+        const restoredEntries: TrashEntry[] = []
+        let failedCount = 0
+        for (const entry of currentEntries) {
+          try {
+            restoredEntries.push(await restoreTrashEntry(entry.id))
+          } catch {
+            failedCount += 1
+          }
+        }
+        notifyPhotosRestored(restoredEntries)
+        await refreshTrashCount()
+        setTrashRestoreNotice({
+          color: failedCount > 0 ? 'red' : 'green',
+          message: failedCount > 0
+            ? t('trash.restoreSomeError', { count: failedCount })
+            : t('trash.restoreAllSuccess', { count: restoredEntries.length }),
+        })
+      } catch {
+        setTrashRestoreNotice({ color: 'red', message: t('trash.loadError') })
+      } finally {
+        setTrashRestoreBusy(false)
+      }
+    })()
   }
   const clearTrashBulkRequest = useCallback(() => setTrashBulkRequest(null), [])
 
@@ -185,6 +221,16 @@ function AppWindow() {
           />
         ) : (
           <main className="app-shell">
+            {trashRestoreNotice && (
+              <Notification
+                color={trashRestoreNotice.color}
+                title={trashRestoreNotice.color === 'red' ? t('trash.errorTitle') : t('trash.restoreAll')}
+                onClose={() => setTrashRestoreNotice(null)}
+                style={{ position: 'fixed', top: 16, right: 16, zIndex: 3000, maxWidth: 440 }}
+              >
+                {trashRestoreNotice.message}
+              </Notification>
+            )}
             <TopNavBar
               onOpenImage={() => fileInputRef.current?.click()}
               onOpenSettings={openSettings}
@@ -291,8 +337,10 @@ function AppWindow() {
               size="xl"
               radius="md"
               classNames={{ body: 'trash-modal-body' }}
+              keepMounted
             >
               <TrashPanel
+                opened={trashOpened}
                 bulkRequest={trashBulkRequest}
                 onBulkActionHandled={clearTrashBulkRequest}
               />

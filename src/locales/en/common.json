@@ -341,6 +341,7 @@
     "emptyAction": "Empty trash",
     "restore": "Restore",
     "restoreAll": "Restore all",
+    "restoreAllSuccess": "Restored {{count}} items.",
     "restoreSomeError": "Could not restore {{count}} items. Resolve filename conflicts and try again.",
     "deletePermanently": "Delete",
     "deleteAll": "Delete all",

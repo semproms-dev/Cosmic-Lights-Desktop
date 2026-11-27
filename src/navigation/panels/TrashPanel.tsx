@@ -10,7 +10,6 @@ import {
   emptyTrash,
   listTrashEntries,
   notifyPhotoRestored,
-  notifyPhotosRestored,
   permanentlyDeleteTrashEntry,
   restoreTrashEntry,
   type TrashEntry,
@@ -18,12 +17,13 @@ import {
 
 export interface TrashBulkRequest {
   id: number
-  action: 'restore' | 'delete'
+  action: 'delete'
 }
 
 type PendingDelete = { kind: 'entry'; entry: TrashEntry } | { kind: 'all' } | null
 
 interface TrashPanelProps {
+  opened: boolean
   bulkRequest: TrashBulkRequest | null
   onBulkActionHandled: () => void
 }
@@ -33,7 +33,7 @@ function parentPath(path: string): string {
   return separator > 0 ? path.slice(0, separator) : path
 }
 
-export function TrashPanel({ bulkRequest, onBulkActionHandled }: TrashPanelProps) {
+export function TrashPanel({ opened, bulkRequest, onBulkActionHandled }: TrashPanelProps) {
   const { t, i18n } = useTranslation(['common'])
   const { trashCount, refreshTrashCount } = useEditor()
   const [entries, setEntries] = useState<TrashEntry[]>([])
@@ -57,7 +57,9 @@ export function TrashPanel({ bulkRequest, onBulkActionHandled }: TrashPanelProps
     }
   }, [t])
 
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    if (opened) void refresh()
+  }, [opened, refresh])
 
   useEffect(() => {
     let cancelled = false
@@ -97,39 +99,12 @@ export function TrashPanel({ bulkRequest, onBulkActionHandled }: TrashPanelProps
     }
   }
 
-  const restoreAll = useCallback(async () => {
-    setBusyId('bulk')
-    setError(null)
-    try {
-      const currentEntries = await listTrashEntries()
-      let failedCount = 0
-      const restoredEntries: TrashEntry[] = []
-      for (const entry of currentEntries) {
-        try {
-          const restored = await restoreTrashEntry(entry.id)
-          restoredEntries.push(restored)
-        } catch {
-          failedCount += 1
-        }
-      }
-      notifyPhotosRestored(restoredEntries)
-      await refresh()
-      await refreshTrashCount()
-      if (failedCount > 0) setError(t('trash.restoreSomeError', { count: failedCount }))
-    } catch {
-      setError(t('trash.loadError'))
-    } finally {
-      setBusyId(null)
-    }
-  }, [refresh, refreshTrashCount, t])
-
   useEffect(() => {
     if (bulkRequest === null || handledBulkRequest.current === bulkRequest) return
     handledBulkRequest.current = bulkRequest
-    if (bulkRequest.action === 'restore') void restoreAll()
-    else setPendingDelete({ kind: 'all' })
+    setPendingDelete({ kind: 'all' })
     onBulkActionHandled()
-  }, [bulkRequest, onBulkActionHandled, restoreAll])
+  }, [bulkRequest, onBulkActionHandled])
 
   const confirmPermanentDelete = async () => {
     if (pendingDelete === null) return
