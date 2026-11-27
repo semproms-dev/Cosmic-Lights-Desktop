@@ -171,7 +171,7 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background-color: var(--mantine-color-orange-5);
+  background-color: var(--mantine-primary-color-5);
   box-shadow: 0 0 0 2px light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-7));
   content: '';
 }
