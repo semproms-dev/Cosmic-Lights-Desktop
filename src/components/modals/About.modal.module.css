@@ -81,6 +81,19 @@
   white-space: nowrap;
 }
 
+.thanksCard {
+  display: flex;
+  flex-direction: column;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+  border-radius: var(--mantine-radius-md);
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+}
+
+.thanksLink {
+  width: 100%;
+}
+
 .footer {
   display: flex;
   flex-direction: column;

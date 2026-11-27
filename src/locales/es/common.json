@@ -330,10 +330,12 @@
     "hint": "Compatibles: ARW, CR2, CR3, NEF, DNG, RAF, ORF, RW2, JPG"
   },
   "about": {
-    "tagline": "Procesamiento profesional de fotos RAW",
+    "tagline": "Procesamiento profesional de fotografías",
     "sourceCode": "Código fuente",
     "email": "Correo",
     "website": "Sitio web",
+    "thanksTitle": "Créditos y agradecimientos",
+    "thanksDescription": "Este proyecto no sería posible sin la comunidad y las personas que comparten su trabajo.",
     "builtWith": "Hecho con React, Mantine y Vite",
     "copyright": "Cosmic Lights. Todos los derechos reservados."
   },

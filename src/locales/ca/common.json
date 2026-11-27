@@ -334,6 +334,8 @@
     "sourceCode": "Codi font",
     "email": "Correu",
     "website": "Lloc web",
+    "thanksTitle": "Agraïments",
+    "thanksDescription": "Aquest projecte no seria possible sense la comunitat i les persones que comparteixen la seva feina.",
     "builtWith": "Creat amb React, Mantine i Vite",
     "copyright": "CosmicLights. Tots els drets reservats."
   },

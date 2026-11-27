@@ -334,6 +334,8 @@
     "sourceCode": "Código fonte",
     "email": "Correo",
     "website": "Sitio web",
+    "thanksTitle": "Agradecementos",
+    "thanksDescription": "Este proxecto non sería posible sen a comunidade e as persoas que comparten o seu traballo.",
     "builtWith": "Construído con React, Mantine e Vite",
     "copyright": "CosmicLights. Todos os dereitos reservados."
   },

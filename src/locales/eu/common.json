@@ -334,6 +334,8 @@
     "sourceCode": "Iturburu-kodea",
     "email": "Posta",
     "website": "Webgunea",
+    "thanksTitle": "Eskerrik askoak",
+    "thanksDescription": "Proiektu hau ez litzateke posible izango komunitatea eta beren lana partekatzen duten pertsonak gabe.",
     "builtWith": "React, Mantine eta Vite-rekin eraikia",
     "copyright": "CosmicLights. Eskubide guztiak erreserbatuta."
   },
