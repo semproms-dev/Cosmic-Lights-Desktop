@@ -130,6 +130,10 @@ export interface EditorState {
   activePhotoPath: string | null
   /** Live edited state of the open photo, including changes not yet persisted. */
   activePhotoEdited: boolean
+  /** Number of valid photos currently stored in the app's trash. */
+  trashCount: number
+  /** Refreshes the trash count from the desktop backend. */
+  refreshTrashCount: () => Promise<void>
   /**
    * Rebuilds the edited flags from the sidecars on disk when a folder opens.
    * Only small JSON files are read — no photo is decoded or applied.
@@ -305,6 +309,8 @@ export interface EditorState {
   cropOverlay: CropOverlayType | null
   setCropOverlay: (overlay: CropOverlayType | null) => void
   clearImage: () => void
+  /** Waits for the active photo's pending sidecar write to finish. */
+  flushActivePhoto: () => Promise<void>
   /** Whether the first-run welcome screen is currently shown. */
   showWelcome: boolean
   /** Returns the user to the welcome screen. */

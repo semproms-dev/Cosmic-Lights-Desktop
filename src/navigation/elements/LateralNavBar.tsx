@@ -1,4 +1,4 @@
-import { Stack, Tooltip, UnstyledButton } from '@mantine/core'
+import { Indicator, Stack, Tooltip, UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { useEditor } from '../../editor/editorContext'
 import {
@@ -10,8 +10,13 @@ import {
   IconKeyboard,
   IconMask,
   IconFolderSearch,
+  IconTrash,
+  IconRestore,
+  IconTrashX,
 } from '@tabler/icons-react'
 import classes from '../styles/LateralNavBar.module.css'
+import { usePreferences } from '../../preferences/PreferencesProvider'
+import { useContextMenu, type ContextMenuItemOptions } from 'mantine-contextmenu'
 
 const tools = [
   { key: 'explorer', icon: IconFolderSearch },
@@ -21,6 +26,7 @@ const tools = [
   { key: 'crop', icon: IconCrop },
   { key: 'shortcuts', icon: IconKeyboard },
   { key: 'presets', icon: IconGift },
+  { key: 'trash', icon: IconTrash},
   { key: 'export', icon: IconFileExport },
 ] as const
 
@@ -33,11 +39,30 @@ interface LateralNavBarProps {
   onChange: (key: ToolKey) => void
   position: 'left' | 'right'
   disabled?: boolean
+  onTrashBulkAction: (action: 'restore' | 'delete') => void
 }
 
-export function LateralNavBar({ active, explorerOpen, onChange, position, disabled = false }: LateralNavBarProps) {
+export function LateralNavBar({ active, explorerOpen, onChange, position, disabled = false, onTrashBulkAction }: LateralNavBarProps) {
   const { t } = useTranslation(['common'])
-  const { isDenoising } = useEditor()
+  const { isDenoising, trashCount } = useEditor();
+  const { preferences } = usePreferences();
+  const { showContextMenu } = useContextMenu()
+  const trashContextMenu: ContextMenuItemOptions[] = [
+    {
+      key: 'restore-all',
+      icon: <IconRestore size="1.25rem" />,
+      title: t('trash.restoreAll'),
+      disabled: trashCount === 0,
+      onClick: () => onTrashBulkAction('restore'),
+    },
+    {
+      key: 'delete-all',
+      icon: <IconTrashX size="1.25rem" />,
+      title: t('trash.deleteAll'),
+      disabled: trashCount === 0,
+      onClick: () => onTrashBulkAction('delete'),
+    },
+  ]
 
   return (
     <nav
@@ -51,17 +76,28 @@ export function LateralNavBar({ active, explorerOpen, onChange, position, disabl
           const isActive = key === 'explorer' ? explorerOpen : key === active
           return (
           <Tooltip key={key} label={label} position="left" withArrow>
-            <UnstyledButton
-              className={classes.toolLink}
-              data-active={isActive || undefined}
-              aria-label={label}
-              aria-pressed={isActive}
-              aria-disabled={disabled || isDenoising}
-              disabled={disabled || isDenoising}
-              onClick={() => onChange(key)}
+            <Indicator
+              disabled={trashCount === 0 || key !== 'trash'}
+              color={preferences.theme}
+              offset={12}
+              withBorder
+              label={trashCount}
+              size={15}
             >
-              <Icon size="1.375rem" stroke={1.5} />
-            </UnstyledButton>
+              <UnstyledButton
+                className={classes.toolLink}
+                data-active={isActive || undefined}
+                aria-label={label}
+                aria-pressed={isActive}
+                aria-disabled={disabled || isDenoising}
+                disabled={disabled || isDenoising}
+                onClick={() => onChange(key)}
+                onContextMenu={key === 'trash' ? showContextMenu(trashContextMenu) : undefined}
+              >
+                <Icon size="1.375rem" stroke={1.5} />
+              </UnstyledButton>
+            </Indicator>
+
           </Tooltip>
           )
         })}

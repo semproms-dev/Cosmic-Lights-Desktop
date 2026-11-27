@@ -120,6 +120,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     cropRegion,
     clearCrop,
     setCropRatio,
+    setCropOrientation,
     resetDialogOpen, 
     openResetDialog, 
     closeResetDialog, 
@@ -136,6 +137,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     commitToken,
     geometry,
     resetGeometry,
+    removeMask,
     nativeDenoised,
   } = useEditor()
   const { view, setView } = useView()
@@ -761,10 +763,12 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     resetCurves();
     clearCrop();
     setCropRatio('Original');
+    setCropOrientation('landscape');
     closeResetDialog();
     setView(IDENTITY_VIEW);
     resetOrientation();
     resetGeometry();
+    masks.forEach(({ id }) => removeMask(id));
     // Last, and it has to be last: COMMIT snapshots whatever the dispatches
     // above left behind. Without it the history's checkpoint stays on the
     // pre-reset photo, so the reset is not undoable and the next commit files

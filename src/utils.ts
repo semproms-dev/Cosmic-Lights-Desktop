@@ -18,7 +18,7 @@ export const SPECIAL_THANKS: Colaborator = [
     },
     {
       name: 'Cristina Serrano Baixauli',
-      roles: ['Translation', 'Localisation', 'Logo design'],
+      roles: ['Localisation', 'Logo design'],
       url: 'https://es.linkedin.com/in/cristina-serrano-baixauli'
     }
 ]

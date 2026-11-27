@@ -17,8 +17,6 @@ import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '../../components/window/ConfirmDialog'
 import { useEditor } from '../../editor/editorContext'
 import classes from '../styles/TopNavBar.module.css'
-import { RxCross2 } from 'react-icons/rx'
-import { ImExit } from 'react-icons/im'
 import { MdExitToApp } from 'react-icons/md'
 
 interface TopNavBarProps {

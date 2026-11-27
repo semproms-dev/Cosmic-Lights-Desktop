@@ -24,6 +24,7 @@ import { fitWithin } from './segmentation/alpha'
 import { TransformersSegmentationProvider, type SegmentationProvider } from './segmentation/TransformersSegmentationProvider'
 import type { MaskAlphaCache, MaskStatus, SegmentationKind } from './segmentation/types'
 import { isTauri } from '@tauri-apps/api/core'
+import { countTrashEntries } from './trash'
 
 /**
  * Undo/redo wrapper around the editor reducer. Built once at module scope:
@@ -117,6 +118,15 @@ export function EditorProvider({ children }: EditorProviderProps) {
   // Reactive mirror of the sidecars on disk. The filmstrip needs to know which
   // photos were edited without opening (or decoding) each one of them.
   const [editedPaths, setEditedPaths] = useState<ReadonlySet<string>>(() => new Set())
+  const [trashCount, setTrashCount] = useState(0)
+  const refreshTrashCount = useCallback(async (): Promise<void> => {
+    try {
+      setTrashCount(await countTrashEntries())
+    } catch (error) {
+      logger.warn(`could not refresh trash count: ${String(error)}`)
+    }
+  }, [])
+  useEffect(() => { void refreshTrashCount() }, [refreshTrashCount])
   const [activePhotoPath, setActivePhotoPath] = useState<string | null>(null)
   const setPathEdited = useCallback((path: string, edited: boolean) => {
     setEditedPaths((current) => {
@@ -537,7 +547,11 @@ export function EditorProvider({ children }: EditorProviderProps) {
       window.clearTimeout(saveTimer.current)
       saveTimer.current = null
     }
-    void persistSnapshot(activeSidecarPath.current, state)
+    return persistSnapshot(activeSidecarPath.current, state)
+  }
+
+  const flushActivePhoto = async (): Promise<void> => {
+    await flushPersist()
   }
 
   useEffect(() => {
@@ -556,7 +570,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
   }, [state])
 
   const clearImage = () => {
-    flushPersist()
+    void flushPersist()
     activeSidecarPath.current = null
     lastSavedSnapshot.current = null
     setActivePhotoPath(null)
@@ -583,7 +597,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
     const stale = (): boolean => isCurrent !== undefined && !isCurrent()
     if (stale()) return
     let previewShown = false
-    flushPersist()
+    await flushPersist()
     const sidecarPath = options?.sidecarPath ?? null
     const savedSnapshot = sidecarPath !== null ? await readSidecar(sidecarPath) : null
     if (stale()) return
@@ -804,7 +818,10 @@ export function EditorProvider({ children }: EditorProviderProps) {
         editedPaths,
         activePhotoPath,
         activePhotoEdited,
+        trashCount,
+        refreshTrashCount,
         syncEditedPaths,
+        flushActivePhoto,
         loadImage,
         denoiseImage,
         cancelDenoise,

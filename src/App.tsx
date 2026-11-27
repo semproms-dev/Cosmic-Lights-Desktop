@@ -1,4 +1,4 @@
-import { ComponentType, useEffect, useMemo, useRef, useState } from 'react'
+import { ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { useDisclosure } from '@mantine/hooks'
 import { createTheme, Loader, LoadingOverlay, MantineProvider, Modal, useMantineColorScheme } from '@mantine/core'
@@ -35,6 +35,8 @@ import { CropOverlay } from './editor/CropOverlay'
 import { GradientOverlay } from './editor/GradientOverlay'
 import { RadialOverlay } from './editor/RadialOverlay'
 import { ObjectPromptOverlay } from './editor/ObjectPromptOverlay'
+import { TrashPanel } from './navigation/panels/TrashPanel'
+import type { TrashBulkRequest } from './navigation/panels/TrashPanel'
 
 function ColorSchemeSync({ appearance }: { appearance: 'light' | 'dark' | 'auto' }) {
   const { setColorScheme } = useMantineColorScheme()
@@ -68,6 +70,8 @@ function AppWindow() {
   const [explorerOpen, setExplorerOpen] = useState(() => isTauri())
   const [previewsLoading, setPreviewsLoading] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false);
+  const [trashOpened, { open: openTrash, close: closeTrash }] = useDisclosure(false)
+  const [trashBulkRequest, setTrashBulkRequest] = useState<TrashBulkRequest | null>(null)
   const [settingsOpened, { open: openSettings, close: closeSettings }] = useDisclosure(false)
   const [aboutOpened, { open: openAbout, close: closeAbout }] = useDisclosure(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -104,6 +108,10 @@ function AppWindow() {
   }, [loadImage])
 
   const handleToolChange = (key: ToolKey) => {
+    if (key === 'trash') {
+      openTrash()
+      return
+    }
     if (key === 'info') {
       setInfoOpen((open) => !open)
       return
@@ -115,6 +123,12 @@ function AppWindow() {
     }
     setActiveTool((current) => (current === key ? '' : key))
   }
+
+  const handleTrashBulkAction = (action: TrashBulkRequest['action']) => {
+    openTrash()
+    setTrashBulkRequest((current) => ({ id: (current?.id ?? 0) + 1, action }))
+  }
+  const clearTrashBulkRequest = useCallback(() => setTrashBulkRequest(null), [])
 
   const handleOpenFolder = () => {
     // Native dialog remains available next to the integrated explorer.
@@ -245,6 +259,7 @@ function AppWindow() {
                 active={activeTool as ToolKey}
                 explorerOpen={explorerOpen}
                 onChange={handleToolChange}
+                onTrashBulkAction={handleTrashBulkAction}
                 position={navSide}
                 disabled={previewsLoading}
               />
@@ -267,6 +282,20 @@ function AppWindow() {
               size={'lg'}
             >
               <InfoPanel />
+            </Modal>
+            <Modal
+              opened={trashOpened}
+              onClose={closeTrash}
+              title={t('trash.title')}
+              centered
+              size="xl"
+              radius="md"
+              classNames={{ body: 'trash-modal-body' }}
+            >
+              <TrashPanel
+                bulkRequest={trashBulkRequest}
+                onBulkActionHandled={clearTrashBulkRequest}
+              />
             </Modal>
           </main>
         )}

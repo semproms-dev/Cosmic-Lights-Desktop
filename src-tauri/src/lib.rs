@@ -1,4 +1,5 @@
 mod nlm;
+mod trash;
 
 use tauri::Manager;
 use tauri_plugin_fs::FsExt;
@@ -41,7 +42,13 @@ pub fn run() {
             greet,
             grant_photo_directory,
             nlm::nlm_denoise_native,
-            nlm::nlm_cancel_native
+            nlm::nlm_cancel_native,
+            trash::move_photo_to_trash,
+            trash::list_trash_entries,
+            trash::count_trash_entries,
+            trash::restore_photo_from_trash,
+            trash::delete_trash_entry,
+            trash::empty_trash
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { basename, homeDir, join, pictureDir } from '@tauri-apps/api/path'
 import { open as openDirectoryDialog } from '@tauri-apps/plugin-dialog'
@@ -12,6 +12,7 @@ import { logger } from '../logger'
 import { useEditor } from './editorContext'
 import { isBrowsableDirectory } from './explorerPaths'
 import { photoPreviewBitmap, readPhotoFile, type PhotoFile } from './photoLibrary'
+import { PHOTO_RESTORED_EVENT, PHOTOS_RESTORED_EVENT, type TrashEntry } from './trash'
 
 const LAST_FOLDER_KEY = 'cosmiclights.lastPhotoDirectory'
 const LAST_PHOTO_KEY = 'cosmiclights.lastPhoto'
@@ -34,6 +35,8 @@ export interface PhotoLibrary {
   clearFolder: () => void
   openPath: (path: string, restorePhoto?: boolean) => Promise<void>
   selectPhoto: (index: number) => Promise<void>
+  movePhotoToTrash: (photoPath: string, rating: number | null) => Promise<void>
+  movePhotosToTrash: (photoPaths: string[], ratings: Record<string, number | null>) => Promise<string[]>
 }
 
 /**
@@ -46,7 +49,7 @@ export interface PhotoLibrary {
  */
 export function usePhotoLibrary(): PhotoLibrary {
   const { t } = useTranslation(['common'])
-  const { loadImage, syncEditedPaths } = useEditor()
+  const { loadImage, syncEditedPaths, activePhotoPath, clearImage, flushActivePhoto, refreshTrashCount } = useEditor()
   const [folderPath, setFolderPath] = useState<string | null>(null)
   const [folderName, setFolderName] = useState<string | null>(null)
   const [photos, setPhotos] = useState<PhotoFile[]>([])
@@ -235,6 +238,114 @@ export function usePhotoLibrary(): PhotoLibrary {
     [loadPhoto, photos, selectedIndex],
   )
 
+  const movePhotosToTrash = useCallback(
+    async (photoPaths: string[], ratings: Record<string, number | null>): Promise<string[]> => {
+      if (!isTauri()) {
+        setErrorKey('folderNav.desktopOnly')
+        throw new Error('Moving photos to the trash is only available in the desktop app')
+      }
+      if (folderPath === null) throw new Error('There is no open photo folder')
+      const requestedPaths = new Set(photoPaths)
+      const targets = photos.filter((photo) => requestedPaths.has(photo.path))
+      if (targets.length === 0) throw new Error('The selected photos are no longer in the open folder')
+
+      setErrorKey(null)
+      const selectedPath = photos[selectedIndex]?.path ?? null
+      const activeIsTarget = activePhotoPath !== null && requestedPaths.has(activePhotoPath)
+
+      // Flush the active sidecar before its photo or settings file are moved.
+      if (activeIsTarget) await flushActivePhoto()
+
+      const movedPaths: string[] = []
+      let failedCount = 0
+      for (const photo of targets) {
+        try {
+          await invoke<void>('move_photo_to_trash', {
+            photoPath: photo.path,
+            folderPath,
+            rating: ratings[photo.path] ?? null,
+          })
+          movedPaths.push(photo.path)
+        } catch (error) {
+          logger.error(`could not move ${photo.name} to the CosmicLights trash`, error)
+          failedCount += 1
+        }
+      }
+
+      if (movedPaths.length === 0) {
+        setErrorKey('folderNav.trashError')
+        return []
+      }
+
+      const movedSet = new Set(movedPaths)
+      const nextPhotos = photos.filter((photo) => !movedSet.has(photo.path))
+      setPhotos(nextPhotos)
+      await refreshTrashCount()
+      if (activeIsTarget && movedSet.has(activePhotoPath!)) {
+        if (nextPhotos.length > 0) {
+          const oldActiveIndex = photos.findIndex((photo) => photo.path === activePhotoPath)
+          const nextPhoto = nextPhotos.find((photo) => photos.indexOf(photo) >= oldActiveIndex)
+            ?? [...nextPhotos].reverse().find((photo) => photos.indexOf(photo) < oldActiveIndex)
+          const nextSelectedIndex = nextPhoto === undefined ? 0 : nextPhotos.indexOf(nextPhoto)
+          await loadPhoto(nextPhotos[nextSelectedIndex], nextSelectedIndex)
+        } else {
+          localStorage.removeItem(LAST_PHOTO_KEY)
+          setLastPhotoPath(null)
+          setSelectedIndex(-1)
+          clearImage()
+        }
+      } else if (selectedPath !== null && nextPhotos.some((photo) => photo.path === selectedPath)) {
+        setSelectedIndex(nextPhotos.findIndex((photo) => photo.path === selectedPath))
+      } else if (nextPhotos.length > 0) {
+        const nextSelectedIndex = Math.min(selectedIndex, nextPhotos.length - 1)
+        setSelectedIndex(nextSelectedIndex)
+      } else {
+        setSelectedIndex(-1)
+      }
+
+      if (failedCount > 0) {
+        setErrorKey('folderNav.partialTrashError')
+      }
+      return movedPaths
+    },
+    [activePhotoPath, clearImage, flushActivePhoto, folderPath, loadPhoto, photos, refreshTrashCount, selectedIndex],
+  )
+
+  const movePhotoToTrash = useCallback(
+    async (photoPath: string, rating: number | null): Promise<void> => {
+      const moved = await movePhotosToTrash([photoPath], { [photoPath]: rating })
+      if (!moved.includes(photoPath)) throw new Error('Could not move the selected photo to trash')
+    },
+    [movePhotosToTrash],
+  )
+
+  // A restored item may belong to the folder currently shown in the filmstrip.
+  // Reload it so the restored file reappears without requiring a manual reopen.
+  useEffect(() => {
+    if (folderPath === null) return
+    const normalizePath = (path: string) => path.replace(/[\\/]+$/, '').toLocaleLowerCase()
+    const handleRestored = (event: Event) => {
+      const entry = (event as CustomEvent<TrashEntry>).detail
+      const separator = Math.max(entry.originalPath.lastIndexOf('/'), entry.originalPath.lastIndexOf('\\'))
+      const restoredFolder = separator > 0 ? entry.originalPath.slice(0, separator) : entry.originalPath
+      if (normalizePath(restoredFolder) === normalizePath(folderPath)) void openPath(folderPath, true)
+    }
+    const handleRestoredBatch = (event: Event) => {
+      const entries = (event as CustomEvent<TrashEntry[]>).detail
+      if (entries.some((entry) => {
+        const separator = Math.max(entry.originalPath.lastIndexOf('/'), entry.originalPath.lastIndexOf('\\'))
+        const restoredFolder = separator > 0 ? entry.originalPath.slice(0, separator) : entry.originalPath
+        return normalizePath(restoredFolder) === normalizePath(folderPath)
+      })) void openPath(folderPath, true)
+    }
+    window.addEventListener(PHOTO_RESTORED_EVENT, handleRestored)
+    window.addEventListener(PHOTOS_RESTORED_EVENT, handleRestoredBatch)
+    return () => {
+      window.removeEventListener(PHOTO_RESTORED_EVENT, handleRestored)
+      window.removeEventListener(PHOTOS_RESTORED_EVENT, handleRestoredBatch)
+    }
+  }, [folderPath, openPath])
+
   return {
     folderPath,
     folderName,
@@ -249,5 +360,7 @@ export function usePhotoLibrary(): PhotoLibrary {
     clearFolder,
     openPath,
     selectPhoto,
+    movePhotoToTrash,
+    movePhotosToTrash,
   }
 }
