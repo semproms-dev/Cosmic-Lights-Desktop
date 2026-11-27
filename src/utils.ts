@@ -3,8 +3,25 @@ export const APP_NAME = 'CosmicLights';
 export const TIFF_BITS = ['8', '16'];
 export const SUPPORT_EMAIL = 'cosmiclights-support@proton.me';
 export const SOURCE_URL = 'https://github.com/semproms-dev/Cosmic-Lights';
-export const TRANSLATOR_URL = 'https://es.linkedin.com/in/cristina-serrano-baixauli';
-export const DEVELOPER_URL = 'https://github.com/semproms-dev';
+
+type Colaborator = {
+  name: string;
+  roles: Array<string>;
+  url: string;
+}[]
+
+export const SPECIAL_THANKS: Colaborator = [
+    {
+      name: 'Luis Adelantado Romero',
+      roles: ['Developer'],
+      url: 'https://github.com/semproms-dev',
+    },
+    {
+      name: 'Cristina Serrano Baixauli',
+      roles: ['Translation', 'Localisation', 'Logo design'],
+      url: 'https://es.linkedin.com/in/cristina-serrano-baixauli'
+    }
+]
 
 export const CropValues: CropOverlayType[] = ['thirds', 'diagonal', 'square', 'spiral'];
 

@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react'
 import { Anchor, Badge, Divider, Group, Image, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@mantine/core'
-import { IconBrandGithub, IconBrandLinkedin, IconHeart, IconMail } from '@tabler/icons-react'
+import { IconBrandGithub, IconBrandLinkedin, IconExternalLink, IconHeart, IconMail } from '@tabler/icons-react'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { useTranslation } from 'react-i18next'
 
@@ -8,7 +8,7 @@ import logoCosmicLights from '../../assets/CosmicLightsLogo.png'
 import { logger } from '../../logger'
 import packageJson from '../../../package.json'
 import classes from './About.modal.module.css'
-import { SOURCE_URL, SUPPORT_EMAIL, DEVELOPER_URL, TRANSLATOR_URL } from '../../utils'
+import { SPECIAL_THANKS, SOURCE_URL, SUPPORT_EMAIL } from '../../utils'
 
 export function AboutModal() {
   const { t } = useTranslation(['common'])
@@ -96,39 +96,32 @@ export function AboutModal() {
           </Text>
 
           <Stack gap="xs">
-            <Anchor
-              className={`${classes.linkCard} ${classes.thanksLink}`}
-              href={DEVELOPER_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={handleClick(DEVELOPER_URL)}
-            >
-              <ThemeIcon variant="light" color="blue" size="lg" radius="md">
-                <IconBrandGithub size="1.125rem" stroke={1.5} />
-              </ThemeIcon>
-              <span className={classes.linkText}>
-                <Text component="span" size="sm" fw={600}>Luis Adelantado</Text>
-                <Text component="span" size="xs" c="dimmed">Architechture & Development</Text>
-              </span>
-            </Anchor>
+            {SPECIAL_THANKS.map(({ name, roles, url }) => {
+              const CollaboratorIcon = url.includes('github.com')
+                ? IconBrandGithub
+                : url.includes('linkedin.com')
+                  ? IconBrandLinkedin
+                  : IconExternalLink
 
-            <Anchor
-              className={`${classes.linkCard} ${classes.thanksLink}`}
-              href={TRANSLATOR_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={handleClick(TRANSLATOR_URL)}
-            >
-              <ThemeIcon variant="light" color="blue" size="lg" radius="md">
-                <IconBrandLinkedin size="1.125rem" stroke={1.5} />
-              </ThemeIcon>
-              <span className={classes.linkText}>
-                <Text component="span" size="sm" fw={600}>Cristina Serrano Baixauli</Text>
-                <Text component="span" size="xs" c="dimmed">Original idea</Text>
-                <Text component="span" size="xs" c="dimmed">Logo design</Text>
-                <Text component="span" size="xs" c="dimmed">Translation and localisation</Text>
-              </span>
-            </Anchor>
+              return (
+                <Anchor
+                  key={url}
+                  className={`${classes.linkCard} ${classes.thanksLink}`}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleClick(url)}
+                >
+                  <ThemeIcon variant="light" color="blue" size="lg" radius="md">
+                    <CollaboratorIcon size="1.125rem" stroke={1.5} />
+                  </ThemeIcon>
+                  <span className={classes.linkText}>
+                    <Text component="span" size="sm" fw={600}>{name}</Text>
+                    <Text component="span" size="xs" c="dimmed">{roles.join(' - ')}</Text>
+                  </span>
+                </Anchor>
+              )
+            })}
           </Stack>
         </div>
       </SimpleGrid>
