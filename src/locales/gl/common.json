@@ -425,7 +425,21 @@
     "pathNotAllowed": "Non se pode explorar esta localización.",
     "expandFolder": "Expandir cartafol",
     "collapseFolder": "Contraer cartafol",
-    "closeExplorer": "Ocultar o panel de cartafoles"
+    "closeExplorer": "Ocultar o panel de cartafoles",
+    "createFolder": "Crear cartafol",
+    "createFolderTitle": "Crear novo cartafol",
+    "newFolderName": "Nome do cartafol",
+    "createFolderConfirm": "Crear",
+    "deleteFolder": "Eliminar cartafol",
+    "deleteFolderTitle": "Eliminar cartafol",
+    "deleteFolderMessage": "Eliminar \"{{name}}\"? O cartafol debe estar baleiro.",
+    "deleteFolderConfirm": "Eliminar",
+    "folderActions": "Accións do cartafol",
+    "invalidFolderName": "Nome de cartafol non válido",
+    "folderAlreadyExists": "Xa existe un ficheiro ou cartafol con ese nome",
+    "folderNotEmpty": "O cartafol non está baleiro",
+    "createFolderError": "Non se puido crear o cartafol",
+    "deleteFolderError": "Non se puido eliminar o cartafol"
   },
   "welcome": {
     "title": "Que queres facer?",

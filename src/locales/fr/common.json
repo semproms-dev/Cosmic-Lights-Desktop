@@ -425,7 +425,21 @@
     "pathNotAllowed": "Cet emplacement ne peut pas être parcouru.",
     "expandFolder": "Développer le dossier",
     "collapseFolder": "Réduire le dossier",
-    "closeExplorer": "Masquer le panneau des dossiers"
+    "closeExplorer": "Masquer le panneau des dossiers",
+    "createFolder": "Créer un dossier",
+    "createFolderTitle": "Créer un nouveau dossier",
+    "newFolderName": "Nom du dossier",
+    "createFolderConfirm": "Créer",
+    "deleteFolder": "Supprimer le dossier",
+    "deleteFolderTitle": "Supprimer le dossier",
+    "deleteFolderMessage": "Supprimer « {{name}} » ? Le dossier doit être vide.",
+    "deleteFolderConfirm": "Supprimer",
+    "folderActions": "Actions du dossier",
+    "invalidFolderName": "Nom de dossier invalide",
+    "folderAlreadyExists": "Un fichier ou un dossier portant ce nom existe déjà",
+    "folderNotEmpty": "Le dossier n'est pas vide",
+    "createFolderError": "Impossible de créer le dossier",
+    "deleteFolderError": "Impossible de supprimer le dossier"
   },
   "welcome": {
     "title": "Que souhaitez-vous faire ?",

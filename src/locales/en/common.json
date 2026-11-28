@@ -477,7 +477,21 @@
     "pathNotAllowed": "This location cannot be browsed.",
     "expandFolder": "Expand folder",
     "collapseFolder": "Collapse folder",
-    "closeExplorer": "Hide folder panel"
+    "closeExplorer": "Hide folder panel",
+    "createFolder": "Create folder",
+    "createFolderTitle": "Create new folder",
+    "newFolderName": "Folder name",
+    "createFolderConfirm": "Create",
+    "deleteFolder": "Delete folder",
+    "deleteFolderTitle": "Delete folder",
+    "deleteFolderMessage": "Delete \"{{name}}\"? This folder must be empty.",
+    "deleteFolderConfirm": "Delete",
+    "folderActions": "Folder actions",
+    "invalidFolderName": "Invalid folder name",
+    "folderAlreadyExists": "A file or folder with that name already exists",
+    "folderNotEmpty": "The folder is not empty",
+    "createFolderError": "Could not create the folder",
+    "deleteFolderError": "Could not delete the folder"
   },
   "contextMenu": {
     "copyAdjustments": "Copy settings",

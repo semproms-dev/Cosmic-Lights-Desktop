@@ -425,7 +425,21 @@
     "pathNotAllowed": "Kokapen hau ezin da arakatu.",
     "expandFolder": "Zabatu karpeta",
     "collapseFolder": "Tolestu karpeta",
-    "closeExplorer": "Ezkutatu karpeta-panela"
+    "closeExplorer": "Ezkutatu karpeta-panela",
+    "createFolder": "Sortu karpeta",
+    "createFolderTitle": "Sortu karpeta berria",
+    "newFolderName": "Karpetaren izena",
+    "createFolderConfirm": "Sortu",
+    "deleteFolder": "Ezabatu karpeta",
+    "deleteFolderTitle": "Ezabatu karpeta",
+    "deleteFolderMessage": "\"{{name}}\" ezabatu? Karpetak hutsik egon behar du.",
+    "deleteFolderConfirm": "Ezabatu",
+    "folderActions": "Karpetaren ekintzak",
+    "invalidFolderName": "Karpetaren izena ez da baliozkoa",
+    "folderAlreadyExists": "Izen hori duen fitxategi edo karpeta bat badago dagoeneko",
+    "folderNotEmpty": "Karpeta ez dago hutsik",
+    "createFolderError": "Ezin izan da karpeta sortu",
+    "deleteFolderError": "Ezin izan da karpeta ezabatu"
   },
   "welcome": {
     "title": "Zer egin nahi duzu?",

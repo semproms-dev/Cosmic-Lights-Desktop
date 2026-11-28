@@ -9,8 +9,8 @@ import { toRenderAdjustments } from '../../editor/renderAdjustments'
 import { logger } from '../../logger'
 import { useComputedColorScheme } from '@mantine/core'
 import { useContextMenu } from 'mantine-contextmenu'
-import { IconZoomReset } from '@tabler/icons-react'
 import { ConfirmDialog } from '../window/ConfirmDialog'
+import { usePhotoActions } from '../../editor/photoActions'
 import { clampZoom } from '../../utils'
 import { displayScale, IDENTITY_VIEW, pointerToImagePoint } from '../../editor/crop'
 import { IDENTITY_GEOMETRY } from '../../editor/geometry'
@@ -122,7 +122,6 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     setCropRatio,
     setCropOrientation,
     resetDialogOpen, 
-    openResetDialog, 
     closeResetDialog, 
     addBrushStroke,
     brush,
@@ -147,6 +146,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   const spinRef = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<WebGLRenderer | null>(null)
   const { showContextMenu } = useContextMenu()
+  const { buildActivePhotoContextMenu } = usePhotoActions()
   // 'auto' resolved to what is actually on screen, which is what the backdrop
   // has to match. Falls back to the provider's own default scheme.
   const colorScheme = useComputedColorScheme('dark')
@@ -781,14 +781,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       the surrounding panels; the inner wrapper is what actually rotates. */}
   <div style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
       <div ref={spinRef} style={{ width: '100%', height: '100%' }}>
-     <canvas onContextMenu={showContextMenu([
-      {
-        key: 'reset',
-        icon: <IconZoomReset size="1.5rem" />,
-        title: t('confirm.resetTitle'),
-        onClick: () => openResetDialog()
-      },
-    ])}
+     <canvas onContextMenu={showContextMenu(buildActivePhotoContextMenu())}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ActionIcon, Badge, Loader, Text, TextInput, Tooltip } from '@mantine/core'
+import { ActionIcon, Badge, Button, Group, Loader, Menu, Modal, Text, TextInput, Tooltip } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowsClockwiseIcon,
@@ -8,14 +8,18 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   ClockCounterClockwiseIcon,
+  DotsThreeOutlineVerticalIcon,
   FolderOpenIcon,
+  FolderPlusIcon,
   FolderSimpleIcon,
   HardDrivesIcon,
   HouseIcon,
   ImageSquareIcon,
   MagnifyingGlassIcon,
+  TrashIcon,
   XIcon,
 } from '@phosphor-icons/react'
+import { ConfirmDialog } from '../../components/window/ConfirmDialog'
 import type {
   ExplorerEntry,
   ExplorerRoot,
@@ -24,6 +28,8 @@ import type {
 import { explorerLabel } from '../../editor/useFileExplorer'
 import { usePreferences } from '../../preferences/PreferencesProvider'
 import classes from '../styles/FileExplorer.module.css'
+import { ContextMenuItemOptions, useContextMenu } from 'mantine-contextmenu'
+import { IconFolder } from '@tabler/icons-react'
 
 interface FileExplorerProps {
   explorer: FileExplorerState
@@ -61,11 +67,14 @@ interface TreeBranchProps {
   needle: string
   explorer: FileExplorerState
   disabled: boolean
+  mutating: boolean
   onSelect: (path: string) => void
+  onCreate: (path: string) => void
+  onDelete: (path: string) => void
 }
 
 /** One folder row; its children are only rendered once the row is expanded. */
-function TreeBranch({ item, depth, needle, explorer, disabled, onSelect }: TreeBranchProps) {
+function TreeBranch({ item, depth, needle, explorer, disabled, mutating, onSelect, onCreate, onDelete }: TreeBranchProps) {
   const { t } = useTranslation(['common'])
   const children = (explorer.treeChildren[item.path] ?? []).filter((entry) => entry.isDirectory)
   const selfMatches = needle === '' || normalize(item.label).includes(needle)
@@ -79,6 +88,11 @@ function TreeBranch({ item, depth, needle, explorer, disabled, onSelect }: TreeB
   // caret is hidden in that mode to avoid fighting the filter.
   const open = needle === '' ? explorer.expanded.includes(item.path) : true
   const indentation = { paddingInlineStart: `${depth * 14 + 2}px` }
+  const { showContextMenu } = useContextMenu();
+  const contextMenuItems : ContextMenuItemOptions[] = [
+    {key: 'createfolder', title: t('folderNav.createFolder'), icon: <IconFolder size={14}/>, onClick: () => {onCreate(item.path)}},
+    {key: 'removefolder', title: t('folderNav.deleteFolder'), icon: <TrashIcon size={14}/>, onClick: () => {onDelete(item.path)}}
+  ]
 
   return (
     <>
@@ -104,6 +118,7 @@ function TreeBranch({ item, depth, needle, explorer, disabled, onSelect }: TreeB
           title={item.path}
           disabled={disabled}
           onClick={() => onSelect(item.path)}
+          onContextMenu={showContextMenu(contextMenuItems)}
         >
           {item.icon}
           <span className={classes.nodeName}>{item.label}</span>
@@ -121,7 +136,10 @@ function TreeBranch({ item, depth, needle, explorer, disabled, onSelect }: TreeB
           needle={needle}
           explorer={explorer}
           disabled={disabled}
+          mutating={mutating}
           onSelect={onSelect}
+          onCreate={onCreate}
+          onDelete={onDelete}
         />
       ))}
     </>
@@ -137,8 +155,35 @@ export function FileExplorer({ explorer, onSelectFolder, onOpenFolder, onClose, 
   const { t } = useTranslation(['common'])
   const { preferences, setExplorerPosition } = usePreferences()
   const [query, setQuery] = useState('')
+  const [createTarget, setCreateTarget] = useState<string | null>(null)
+  const [folderName, setFolderName] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
+  const [mutating, setMutating] = useState(false)
   const blocked = disabled || explorer.loading
   const needle = normalize(query.trim())
+
+  const openCreate = (path: string) => {
+    setCreateTarget(path)
+    setFolderName('')
+  }
+
+  const confirmCreate = async () => {
+    if (createTarget === null) return
+    const name = folderName.trim()
+    if (name === '') return
+    setMutating(true)
+    const created = await explorer.createDirectory(createTarget, name)
+    setMutating(false)
+    if (created !== null) setCreateTarget(null)
+  }
+
+  const confirmDelete = async () => {
+    if (deleteTarget === null) return
+    setMutating(true)
+    const deleted = await explorer.deleteDirectory(deleteTarget)
+    setMutating(false)
+    if (deleted) setDeleteTarget(null)
+  }
 
   // The tree is lazy, so a search can only match nodes that have been listed.
   // Listing the three roots on demand makes the filter useful without ever
@@ -217,6 +262,17 @@ export function FileExplorer({ explorer, onSelectFolder, onOpenFolder, onClose, 
             <CaretRightIcon size={15} />
           </ActionIcon>
         </Tooltip>
+        <Tooltip label={t('folderNav.createFolder')} withArrow>
+          <ActionIcon
+            variant="subtle"
+            size="sm"
+            aria-label={t('folderNav.createFolder')}
+            disabled={blocked || mutating || explorer.path === null}
+            onClick={() => { if (explorer.path !== null) openCreate(explorer.path) }}
+          >
+            <FolderPlusIcon size={16} />
+          </ActionIcon>
+        </Tooltip>
         <Tooltip label={t('folderNav.refresh')} withArrow>
           <ActionIcon
             variant="subtle"
@@ -289,7 +345,10 @@ export function FileExplorer({ explorer, onSelectFolder, onOpenFolder, onClose, 
             needle={needle}
             explorer={explorer}
             disabled={blocked}
+            mutating={mutating}
             onSelect={onSelectFolder}
+            onCreate={openCreate}
+            onDelete={setDeleteTarget}
           />
         ))}
       </div>
@@ -340,6 +399,42 @@ export function FileExplorer({ explorer, onSelectFolder, onOpenFolder, onClose, 
           {t('folderNav.openFolder')}
         </button>
       </div>
+
+      <Modal
+        opened={createTarget !== null}
+        onClose={() => { if (!mutating) setCreateTarget(null) }}
+        title={t('folderNav.createFolderTitle')}
+        centered
+        size="sm"
+      >
+        <TextInput
+          data-autofocus
+          label={t('folderNav.newFolderName')}
+          value={folderName}
+          onChange={(event) => setFolderName(event.currentTarget.value)}
+          onKeyDown={(event) => { if (event.key === 'Enter') void confirmCreate() }}
+          disabled={mutating}
+        />
+        <Group mt="xl" justify="flex-end">
+          <Button variant="default" onClick={() => setCreateTarget(null)} disabled={mutating}>
+            {t('confirm.cancel')}
+          </Button>
+          <Button onClick={() => void confirmCreate()} loading={mutating} disabled={folderName.trim() === ''}>
+            {t('folderNav.createFolderConfirm')}
+          </Button>
+        </Group>
+      </Modal>
+
+      <ConfirmDialog
+        opened={deleteTarget !== null}
+        onClose={() => { if (!mutating) setDeleteTarget(null) }}
+        onConfirm={() => void confirmDelete()}
+        title={t('folderNav.deleteFolderTitle')}
+        message={t('folderNav.deleteFolderMessage', { name: explorerLabel(deleteTarget ?? '') })}
+        confirmLabel={t('folderNav.deleteFolderConfirm')}
+        confirmColor="red"
+        loading={mutating}
+      />
     </section>
   )
 }

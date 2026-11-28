@@ -1,3 +1,4 @@
+mod filesystem;
 mod nlm;
 mod trash;
 
@@ -41,6 +42,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             greet,
             grant_photo_directory,
+            filesystem::create_directory,
+            filesystem::delete_directory,
             nlm::nlm_denoise_native,
             nlm::nlm_cancel_native,
             trash::move_photo_to_trash,

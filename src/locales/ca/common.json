@@ -425,7 +425,21 @@
     "pathNotAllowed": "Aquesta ubicació no es pot explorar.",
     "expandFolder": "Amplia la carpeta",
     "collapseFolder": "Redueix la carpeta",
-    "closeExplorer": "Amagar el panell de carpetes"
+    "closeExplorer": "Amagar el panell de carpetes",
+    "createFolder": "Crea una carpeta",
+    "createFolderTitle": "Crea una carpeta nova",
+    "newFolderName": "Nom de la carpeta",
+    "createFolderConfirm": "Crea",
+    "deleteFolder": "Suprimeix la carpeta",
+    "deleteFolderTitle": "Suprimeix la carpeta",
+    "deleteFolderMessage": "Vols suprimir \"{{name}}\"? La carpeta ha d'estar buida.",
+    "deleteFolderConfirm": "Suprimeix",
+    "folderActions": "Accions de carpeta",
+    "invalidFolderName": "Nom de carpeta no vàlid",
+    "folderAlreadyExists": "Ja existeix un fitxer o carpeta amb aquest nom",
+    "folderNotEmpty": "La carpeta no és buida",
+    "createFolderError": "No s'ha pogut crear la carpeta",
+    "deleteFolderError": "No s'ha pogut suprimir la carpeta"
   },
   "welcome": {
     "title": "Què vols fer?",

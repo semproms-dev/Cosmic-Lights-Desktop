@@ -425,7 +425,21 @@
     "pathNotAllowed": "Questa posizione non può essere esplorata.",
     "expandFolder": "Espandi cartella",
     "collapseFolder": "Comprimi cartella",
-    "closeExplorer": "Nascondi pannello cartelle"
+    "closeExplorer": "Nascondi pannello cartelle",
+    "createFolder": "Crea cartella",
+    "createFolderTitle": "Crea nuova cartella",
+    "newFolderName": "Nome cartella",
+    "createFolderConfirm": "Crea",
+    "deleteFolder": "Elimina cartella",
+    "deleteFolderTitle": "Elimina cartella",
+    "deleteFolderMessage": "Eliminare \"{{name}}\"? La cartella deve essere vuota.",
+    "deleteFolderConfirm": "Elimina",
+    "folderActions": "Azioni cartella",
+    "invalidFolderName": "Nome cartella non valido",
+    "folderAlreadyExists": "Esiste già un file o una cartella con questo nome",
+    "folderNotEmpty": "La cartella non è vuota",
+    "createFolderError": "Impossibile creare la cartella",
+    "deleteFolderError": "Impossibile eliminare la cartella"
   },
   "welcome": {
     "title": "Cosa vuoi fare?",

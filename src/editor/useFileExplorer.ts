@@ -58,6 +58,8 @@ export interface FileExplorer {
   goForward: () => Promise<void>
   goUp: () => Promise<void>
   refresh: () => Promise<void>
+  createDirectory: (parentPath: string, name: string) => Promise<string | null>
+  deleteDirectory: (targetPath: string) => Promise<boolean>
 }
 
 function readRecent(): string[] {
@@ -347,6 +349,72 @@ export function useFileExplorer(): FileExplorer {
     if (path !== null) await listDirectory(path)
   }, [listDirectory, path])
 
+  const createDirectory = useCallback(async (parentPath: string, name: string): Promise<string | null> => {
+    if (!isTauri() || !isBrowsableDirectory(parentPath)) return null
+    const trimmed = name.trim()
+    if (trimmed === '') {
+      setErrorKey('folderNav.invalidFolderName')
+      return null
+    }
+    try {
+      const created = await invoke<string>('create_directory', { parentPath, name: trimmed })
+      setTreeChildren((current) => {
+        const next = { ...current }
+        delete next[parentPath]
+        return next
+      })
+      setExpanded((current) => [...new Set([...current, parentPath])])
+      await loadChildren(parentPath)
+      if (path === parentPath) await listDirectory(parentPath)
+      return created
+    } catch (error) {
+      logger.error(`could not create directory in ${parentPath}`, error)
+      const message = error instanceof Error ? error.message : String(error)
+      if (message.includes('already exists')) setErrorKey('folderNav.folderAlreadyExists')
+      else if (message.includes('Invalid folder name') || message.includes('empty') || message.includes('separators'))
+        setErrorKey('folderNav.invalidFolderName')
+      else setErrorKey('folderNav.createFolderError')
+      return null
+    }
+  }, [listDirectory, loadChildren, path])
+
+  const deleteDirectory = useCallback(async (targetPath: string): Promise<boolean> => {
+    if (!isTauri() || !isBrowsableDirectory(targetPath)) return false
+    try {
+      const parent = await dirname(targetPath)
+      await invoke<void>('delete_directory', { path: targetPath })
+
+      const separator = sep()
+      const isInsideTarget = (candidate: string): boolean =>
+        candidate === targetPath || candidate.startsWith(targetPath + separator)
+
+      setTreeChildren((current) => {
+        const next: Record<string, ExplorerEntry[]> = {}
+        for (const [key, value] of Object.entries(current)) {
+          if (isInsideTarget(key)) continue
+          next[key] = value.filter((entry) => !isInsideTarget(entry.path))
+        }
+        delete next[parent]
+        return next
+      })
+      setExpanded((current) => current.filter((item) => !isInsideTarget(item)))
+
+      if (path !== null && isInsideTarget(path)) {
+        await openPath(parent)
+      } else {
+        await loadChildren(parent)
+        if (path === parent) await refresh()
+      }
+      return true
+    } catch (error) {
+      logger.error(`could not delete directory ${targetPath}`, error)
+      const message = error instanceof Error ? error.message : String(error)
+      if (message.includes('not empty')) setErrorKey('folderNav.folderNotEmpty')
+      else setErrorKey('folderNav.deleteFolderError')
+      return false
+    }
+  }, [loadChildren, openPath, path, refresh])
+
   return useMemo(
     () => ({
       path,
@@ -369,8 +437,10 @@ export function useFileExplorer(): FileExplorer {
       goForward,
       goUp,
       refresh,
+      createDirectory,
+      deleteDirectory,
     }),
-    [path, entries, breadcrumbs, recent, loading, errorKey, navigation, roots, treeChildren, expanded, treeLoading, toggleNode, loadChildren, openPath, openLocation, goBack, goForward, goUp, refresh],
+    [path, entries, breadcrumbs, recent, loading, errorKey, navigation, roots, treeChildren, expanded, treeLoading, toggleNode, loadChildren, openPath, openLocation, goBack, goForward, goUp, refresh, createDirectory, deleteDirectory],
   )
 }
 

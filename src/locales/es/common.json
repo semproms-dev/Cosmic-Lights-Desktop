@@ -477,7 +477,21 @@
     "pathNotAllowed": "Esta ubicación no se puede explorar.",
     "expandFolder": "Expandir carpeta",
     "collapseFolder": "Contraer carpeta",
-    "closeExplorer": "Ocultar panel de carpetas"
+    "closeExplorer": "Ocultar panel de carpetas",
+    "createFolder": "Crear carpeta",
+    "createFolderTitle": "Crear nueva carpeta",
+    "newFolderName": "Nombre de la carpeta",
+    "createFolderConfirm": "Crear",
+    "deleteFolder": "Eliminar carpeta",
+    "deleteFolderTitle": "Eliminar carpeta",
+    "deleteFolderMessage": "¿Eliminar \"{{name}}\"? La carpeta debe estar vacía.",
+    "deleteFolderConfirm": "Eliminar",
+    "folderActions": "Acciones de carpeta",
+    "invalidFolderName": "Nombre de carpeta no válido",
+    "folderAlreadyExists": "Ya existe un archivo o carpeta con ese nombre",
+    "folderNotEmpty": "La carpeta no está vacía",
+    "createFolderError": "No se pudo crear la carpeta",
+    "deleteFolderError": "No se pudo eliminar la carpeta"
   },
   "contextMenu": {
     "copyAdjustments": "Copiar ajustes",

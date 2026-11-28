@@ -425,7 +425,21 @@
     "pathNotAllowed": "Dieser Speicherort kann nicht durchsucht werden.",
     "expandFolder": "Ordner erweitern",
     "collapseFolder": "Ordner reduzieren",
-    "closeExplorer": "Ordnerbereich ausblenden"
+    "closeExplorer": "Ordnerbereich ausblenden",
+    "createFolder": "Ordner erstellen",
+    "createFolderTitle": "Neuen Ordner erstellen",
+    "newFolderName": "Ordnername",
+    "createFolderConfirm": "Erstellen",
+    "deleteFolder": "Ordner löschen",
+    "deleteFolderTitle": "Ordner löschen",
+    "deleteFolderMessage": "\"{{name}}\" löschen? Der Ordner muss leer sein.",
+    "deleteFolderConfirm": "Löschen",
+    "folderActions": "Ordneraktionen",
+    "invalidFolderName": "Ungültiger Ordnername",
+    "folderAlreadyExists": "Eine Datei oder ein Ordner mit diesem Namen existiert bereits",
+    "folderNotEmpty": "Der Ordner ist nicht leer",
+    "createFolderError": "Ordner konnte nicht erstellt werden",
+    "deleteFolderError": "Ordner konnte nicht gelöscht werden"
   },
   "welcome": {
     "title": "Was möchtest du tun?",

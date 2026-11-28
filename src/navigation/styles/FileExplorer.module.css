@@ -103,6 +103,18 @@
   min-width: 0;
 }
 
+.nodeActions {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  opacity: 0;
+}
+
+.treeRow:hover .nodeActions,
+.treeRow:focus-within .nodeActions,
+.nodeActions[aria-expanded='true'] {
+  opacity: 1;
+}
+
 .caret,
 .caretSpacer {
   display: inline-flex;

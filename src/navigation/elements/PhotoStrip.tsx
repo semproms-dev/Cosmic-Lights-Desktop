@@ -3,17 +3,14 @@ import type { UIEvent as ReactUIEvent } from 'react'
 import { ActionIcon, Badge, Group, Loader, Radio, RadioGroup, Scroller, Select, Text, TextInput, Tooltip } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
-import { FolderIcon, FolderOpenIcon, ImagesIcon, MagnifyingGlassIcon, MinusIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react'
+import { FolderOpenIcon, ImagesIcon, MagnifyingGlassIcon, MinusIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react'
 import { photoMetadata, photoThumbnail, type PhotoFile, type PhotoMetadata } from '../../editor/photoLibrary'
 import type { PhotoLibrary } from '../../editor/usePhotoLibrary'
 import classes from '../styles/PhotoStrip.module.css'
 import { useEditor } from '../../editor/editorContext'
-import { useContextMenu, type ContextMenuItemOptions } from 'mantine-contextmenu'
-import { IconFileExport, IconZoomReset } from '@tabler/icons-react'
-import { FaPaste, FaStar } from 'react-icons/fa'
+import { useContextMenu } from 'mantine-contextmenu'
+import { usePhotoActions } from '../../editor/photoActions'
 import { formatAperture, formatShutterSpeed } from '../../utils'
-import { ConfirmDialog } from '../../components/window/ConfirmDialog'
-import { PHOTO_RESTORED_EVENT, PHOTOS_RESTORED_EVENT, type TrashEntry } from '../../editor/trash'
 
 /** Accent-insensitive, case-insensitive key for matching file names. */
 const normalize = (value: string): string =>
@@ -28,16 +25,10 @@ interface PhotoThumbnailProps {
   visible: boolean
   active: boolean
   onSelect: (index: number, event: ReactMouseEvent<HTMLButtonElement>) => void
-  onCopyAdjustments: (photoPath?: string) => Promise<void>
-  onPasteAdjustments: (index: number) => void
-  onRatePhoto: (path: string, rating: number | null) => void
-  onResetPhoto: (index: number) => void
-  onRequestTrash: (photo: PhotoFile) => void
   onRequestTrashSelection: () => void
   selecting: boolean
   multiSelected: boolean
   selectedCount: number
-  canPasteAdjustments: boolean
   rating: number | undefined
   /** Exposure fields read from the photo's headers, when present. */
   metadata: PhotoMetadata | null
@@ -60,16 +51,10 @@ const PhotoThumbnail = memo(function PhotoThumbnail({
   visible,
   active,
   onSelect,
-  onCopyAdjustments,
-  onPasteAdjustments,
-  onRatePhoto,
-  onResetPhoto,
-  onRequestTrash,
   onRequestTrashSelection,
   selecting,
   multiSelected,
   selectedCount,
-  canPasteAdjustments,
   rating,
   metadata,
   edited,
@@ -82,6 +67,7 @@ const PhotoThumbnail = memo(function PhotoThumbnail({
   const { t } = useTranslation(['common'])
   const { isDenoising } = useEditor()
   const { showContextMenu } = useContextMenu()
+  const { buildContextMenu } = usePhotoActions()
 
   useEffect(() => {
     if (metadata !== null) setExposure(metadata)
@@ -132,65 +118,18 @@ const PhotoThumbnail = memo(function PhotoThumbnail({
     </div>
   )
 
-  const contextMenuItems: ContextMenuItemOptions[] = [
-    {
-      key: 'copyadjustements',
-      icon: <IconFileExport size="1.5rem" />,
-      title: t('contextMenu.copyAdjustments'),
-      disabled: isDenoising,
-      onClick: () => void onCopyAdjustments(active ? undefined : photo.path),
-    },
-    {
-      key: 'pasteadjustments',
-      icon: <FaPaste size="1.5rem" />,
-      title: t('contextMenu.pasteAdjustments'),
-      disabled: !canPasteAdjustments || isDenoising,
-      onClick: () => onPasteAdjustments(index),
-    },
-    {
-      key: 'rating',
-      icon: <FaStar size="1.5rem" />,
-      title: t('contextMenu.rating'),
-      disabled: isDenoising,
-      items: [
-        ...[1, 2, 3, 4, 5].map((value) => ({
-          key: `rating-${value}`,
-          title: `${value} ${'★'.repeat(value)}${rating === value ? ' ✓' : ''}`,
-          onClick: () => onRatePhoto(photo.path, value),
-        })),
-        {
-          key: 'clear-rating',
-          title: t('contextMenu.clearRating'),
-          onClick: () => onRatePhoto(photo.path, null),
-        },
-      ],
-    },
-    {
-      key: 'reset-adjustments',
-      icon: <IconZoomReset size="1.5rem" />,
-      title: t('contextMenu.resetAdjustments'),
-      disabled: !edited || isDenoising,
-      onClick: () => onResetPhoto(index),
-    },
-    {
-      key: 'openfolder',
-      icon: <FolderIcon />,
-      title: 'Open folder',
-      disabled: isDenoising,
-      onClick: () => {}
-    },
-    {
-      key: 'deletepicture',
-      icon: <TrashIcon size="1.5rem" />,
-      title: selecting && multiSelected && selectedCount > 0
-        ? t('folderNav.moveSelectedToTrash', { count: selectedCount })
-        : t('contextMenu.moveToTrash'),
-      disabled: isDenoising,
-      onClick: () => selecting && multiSelected && selectedCount > 0
-        ? onRequestTrashSelection()
-        : onRequestTrash(photo),
-    }
-  ]
+  // Same menu the canvas shows for the open photo, with the filmstrip's
+  // multi-selection wording when the right-clicked slide is part of one.
+  const contextMenuItems = buildContextMenu({
+    photo,
+    index,
+    trash: selecting && multiSelected && selectedCount > 0
+      ? {
+          label: t('folderNav.moveSelectedToTrash', { count: selectedCount }),
+          onRequest: onRequestTrashSelection,
+        }
+      : undefined,
+  })
 
   return (
     <Tooltip label={tooltip} withArrow position="top">
@@ -236,21 +175,6 @@ interface PhotoStripProps {
 const SCROLL_AMOUNT = 500;
 
 const NO_INDICES: ReadonlySet<number> = new Set()
-const RATINGS_STORAGE_KEY = 'cosmiclights.photoRatings'
-
-function readStoredRatings(): Record<string, number> {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(RATINGS_STORAGE_KEY) ?? '{}')
-    if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) return {}
-    return Object.fromEntries(
-      Object.entries(stored).filter((entry): entry is [string, number] =>
-        typeof entry[1] === 'number' && Number.isInteger(entry[1]) && entry[1] >= 1 && entry[1] <= 5,
-      ),
-    )
-  } catch {
-    return {}
-  }
-}
 
 /**
  * Bottom filmstrip for the photos of the currently open directory.
@@ -271,7 +195,6 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
     runAction,
     clearFolder,
     selectPhoto,
-    movePhotosToTrash,
   } = library
   const rootRef = useRef<HTMLDivElement>(null)
   // `selectPhoto` is rebuilt whenever the library state changes. Reading it
@@ -282,12 +205,9 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   const [query, setQuery] = useState('')
   const [sortBy, setSortBy] = useState<SortKey | null>(null)
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
-  const [ratings, setRatings] = useState<Record<string, number>>(readStoredRatings)
-  const [pendingTrashPhotos, setPendingTrashPhotos] = useState<PhotoFile[] | null>(null)
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedTrashPaths, setSelectedTrashPaths] = useState<Set<string>>(() => new Set())
   const selectionAnchorPath = useRef<string | null>(null)
-  const [sendingToTrash, setSendingToTrash] = useState(false)
   // The field reacts immediately; filtering and the scroll reset wait for a
   // pause in typing, so a large folder is not re-filtered (and its observer
   // re-attached) on every keystroke.
@@ -295,20 +215,8 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   const [visible, setVisible] = useState<Set<number>>(() => new Set())
   const [, setScroll] = useState({ progress: 0, span: 1 })
   const [collapsed, setCollapsed] = useState(false)
-  const {
-    isDenoising,
-    copyAdjustments,
-    pasteAdjustments,
-    hasCopiedAdjustments,
-    editedPaths,
-    activePhotoPath,
-    activePhotoEdited,
-    openResetDialog,
-  } = useEditor()
-  const selectedIndexRef = useRef(selectedIndex)
-  selectedIndexRef.current = selectedIndex
-  const activePhotoPathRef = useRef(activePhotoPath)
-  activePhotoPathRef.current = activePhotoPath
+  const { isDenoising, editedPaths, activePhotoPath, activePhotoEdited } = useEditor()
+  const { ratings, requestTrash } = usePhotoActions()
 
   // Previews are reported per slide, but the spinner is strip-wide: it waits
   // only for the slides in the visible window (plus the open photo), never for
@@ -329,15 +237,6 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   const [sortMetadata, setSortMetadata] = useState<Record<string, PhotoMetadata | null>>({})
   const metadataSort = sortBy === 'shutter' || sortBy === 'aperture' || sortBy === 'iso'
 
-  const ratePhoto = useCallback((path: string, rating: number | null) => {
-    setRatings((current) => {
-      const next = { ...current }
-      if (rating === null) delete next[path]
-      else next[path] = rating
-      return next
-    })
-  }, [])
-
   const toggleTrashSelection = useCallback((path: string) => {
     setSelectedTrashPaths((current) => {
       const next = new Set(current)
@@ -346,65 +245,6 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
       return next
     })
   }, [])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(RATINGS_STORAGE_KEY, JSON.stringify(ratings))
-    } catch {
-      // Ratings still work for the current session if browser storage is unavailable.
-    }
-  }, [ratings])
-
-  useEffect(() => {
-    const handleRestored = (event: Event) => {
-      const entry = (event as CustomEvent<TrashEntry>).detail
-      if (entry.rating !== null) ratePhoto(entry.originalPath, entry.rating)
-    }
-    window.addEventListener(PHOTO_RESTORED_EVENT, handleRestored)
-    return () => window.removeEventListener(PHOTO_RESTORED_EVENT, handleRestored)
-  }, [ratePhoto])
-
-  useEffect(() => {
-    const handleRestored = (event: Event) => {
-      const entries = (event as CustomEvent<TrashEntry[]>).detail
-      for (const entry of entries) {
-        if (entry.rating !== null) ratePhoto(entry.originalPath, entry.rating)
-      }
-    }
-    window.addEventListener(PHOTOS_RESTORED_EVENT, handleRestored)
-    return () => window.removeEventListener(PHOTOS_RESTORED_EVENT, handleRestored)
-  }, [ratePhoto])
-
-  const confirmMoveToTrash = useCallback(async () => {
-    if (pendingTrashPhotos === null || sendingToTrash) return
-    setSendingToTrash(true)
-    try {
-      const movedPaths = await movePhotosToTrash(
-        pendingTrashPhotos.map((photo) => photo.path),
-        Object.fromEntries(pendingTrashPhotos.map((photo) => [photo.path, ratings[photo.path] ?? null])),
-      )
-      for (const path of movedPaths) ratePhoto(path, null)
-      setSelectedTrashPaths((current) => {
-        const next = new Set(current)
-        movedPaths.forEach((path) => next.delete(path))
-        return next
-      })
-      if (movedPaths.length === pendingTrashPhotos.length) {
-        setSelectionMode(false)
-        setSelectedTrashPaths(new Set())
-      }
-      setPendingTrashPhotos(null)
-    } catch {
-      // The library exposes the translated failure in its inline error area.
-      setPendingTrashPhotos(null)
-    } finally {
-      setSendingToTrash(false)
-    }
-  }, [movePhotosToTrash, pendingTrashPhotos, ratePhoto, ratings, sendingToTrash])
-
-  const closeTrashConfirmation = useCallback(() => {
-    if (!sendingToTrash) setPendingTrashPhotos(null)
-  }, [sendingToTrash])
 
   useEffect(() => {
     if (!metadataSort) return
@@ -593,18 +433,21 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
     void showPhoto(index)
   }, [matches, photos, selectedIndex, selectionMode, showPhoto, toggleTrashSelection])
 
-  const resetPhoto = useCallback(async (index: number) => {
-    await showPhoto(index)
-    if (activePhotoPathRef.current === photos[index]?.path) openResetDialog()
-  }, [openResetDialog, photos, showPhoto])
-
-
-  // Paste onto the right-clicked photo: open it first so the copied settings
-  // land on that image, never on whichever one happened to be active.
-  const pasteToPhoto = useCallback(async (index: number) => {
-    if (index !== selectedIndexRef.current) await selectRef.current(index)
-    pasteAdjustments()
-  }, [pasteAdjustments])
+  /** Ask the shared provider to trash the current multi-selection. */
+  const requestTrashSelection = useCallback(() => {
+    const selectedPhotos = photos.filter((photo) => selectedTrashPaths.has(photo.path))
+    requestTrash(selectedPhotos, (movedPaths) => {
+      setSelectedTrashPaths((current) => {
+        const next = new Set(current)
+        movedPaths.forEach((path) => next.delete(path))
+        return next
+      })
+      if (movedPaths.length === selectedPhotos.length) {
+        setSelectionMode(false)
+        setSelectedTrashPaths(new Set())
+      }
+    })
+  }, [photos, requestTrash, selectedTrashPaths])
 
   // Stable so memoized slides are not re-rendered when a sibling's preview
   // finishes; `folderPathRef` supplies the current folder without a dependency.
@@ -699,7 +542,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
             <button
               type="button"
               className={classes.openButton}
-              disabled={isDenoising || sendingToTrash}
+              disabled={isDenoising}
               aria-pressed={selectionMode}
               onClick={() => {
                 if (selectionMode) setSelectedTrashPaths(new Set())
@@ -714,8 +557,8 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
             <button
               type="button"
               className={classes.openButton}
-              disabled={isDenoising || sendingToTrash}
-              onClick={() => setPendingTrashPhotos(photos.filter((photo) => selectedTrashPaths.has(photo.path)))}
+              disabled={isDenoising}
+              onClick={requestTrashSelection}
             >
               <TrashIcon size={15} aria-hidden="true" />
               {t('folderNav.moveSelectionToTrash', { count: selectedTrashPaths.size })}
@@ -850,16 +693,10 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
                       visible={visible.has(index) || index === selectedIndex}
                       active={index === selectedIndex}
                       onSelect={handlePhotoClick}
-                      onCopyAdjustments={copyAdjustments}
-                      onPasteAdjustments={pasteToPhoto}
-                      onRatePhoto={ratePhoto}
-                      onResetPhoto={resetPhoto}
-                      onRequestTrash={(photo) => setPendingTrashPhotos([photo])}
-                      onRequestTrashSelection={() => setPendingTrashPhotos(photos.filter((selectedPhoto) => selectedTrashPaths.has(selectedPhoto.path)))}
+                      onRequestTrashSelection={requestTrashSelection}
                       selecting={selectionMode}
                       multiSelected={selectedTrashPaths.has(photo.path)}
                       selectedCount={selectedTrashPaths.size}
-                      canPasteAdjustments={hasCopiedAdjustments}
                       rating={ratings[photo.path]}
                       metadata={sortMetadata[photo.path] ?? null}
                       edited={isEdited(photo)}
@@ -884,19 +721,6 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
           )}
         </div>
       )}
-      <ConfirmDialog
-        opened={pendingTrashPhotos !== null}
-        onClose={closeTrashConfirmation}
-        onConfirm={confirmMoveToTrash}
-        title={t(pendingTrashPhotos?.length === 1 ? 'confirm.movePhotoToTrashTitle' : 'confirm.movePhotosToTrashTitle')}
-        message={pendingTrashPhotos?.length === 1
-          ? t('confirm.movePhotoToTrashMessage', { name: pendingTrashPhotos[0].name })
-          : t('confirm.movePhotosToTrashMessage', { count: pendingTrashPhotos?.length ?? 0 })}
-        confirmLabel={t('confirm.moveToTrash')}
-        cancelLabel={t('confirm.cancel')}
-        confirmColor="orange"
-        loading={sendingToTrash}
-      />
     </section>
   )
 }

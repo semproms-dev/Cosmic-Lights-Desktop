@@ -15,6 +15,7 @@ import { FileExplorer } from './navigation/elements/FileExplorer'
 import { PathBar } from './navigation/elements/PathBar'
 import { useFileExplorer } from './editor/useFileExplorer'
 import { usePhotoLibrary } from './editor/usePhotoLibrary'
+import { PhotoActionsProvider } from './editor/photoActions'
 import { AdjustmentsPanel } from './navigation/panels/AdjustmentsPanel'
 import { MasksPanel } from './navigation/panels/MaskPanel'
 import { ShortcutsPanel } from './navigation/panels/ShortcutsPanel'
@@ -209,155 +210,157 @@ function AppWindow() {
   return (
     <MantineProvider theme={theme} defaultColorScheme={preferences.appearance}>
       <ContextMenuProvider>
-        <ColorSchemeSync appearance={preferences.appearance} />
-        {showWelcome ? (
-          <WelcomeScreen
-            lastFolderPath={photoLibrary.lastFolderPath}
-            lastPhotoPath={photoLibrary.lastPhotoPath}
-            onContinue={() => void handleContinue()}
-            onNewDirectory={() => void handleNewDirectory()}
-            onOpenSettings={openSettings}
-            onOpenEmpty={closeWelcome}
-          />
-        ) : (
-          <main className="app-shell">
-            {trashRestoreNotice && (
-              <Notification
-                color={trashRestoreNotice.color}
-                title={trashRestoreNotice.color === 'red' ? t('trash.errorTitle') : t('trash.restoreAll')}
-                onClose={() => setTrashRestoreNotice(null)}
-                style={{ position: 'fixed', top: 16, right: 16, zIndex: 3000, maxWidth: 440 }}
-              >
-                {trashRestoreNotice.message}
-              </Notification>
-            )}
-            <TopNavBar
-              onOpenImage={() => fileInputRef.current?.click()}
+        <PhotoActionsProvider library={photoLibrary}>
+          <ColorSchemeSync appearance={preferences.appearance} />
+          {showWelcome ? (
+            <WelcomeScreen
+              lastFolderPath={photoLibrary.lastFolderPath}
+              lastPhotoPath={photoLibrary.lastPhotoPath}
+              onContinue={() => void handleContinue()}
+              onNewDirectory={() => void handleNewDirectory()}
               onOpenSettings={openSettings}
-              onOpenAbout={openAbout}
-              fullScreen={fullscreen}
-              onToggleFullScreen={toggleFullscreen}
-              menuPosition={preferences.menuPosition}
-              navBarPosition={preferences.navBarPosition}
-              disabled={previewsLoading}
+              onOpenEmpty={closeWelcome}
             />
-            <OpenImageButton fileInputRef={fileInputRef} />
-            <div className="editor-layout" inert={previewsLoading} aria-busy={previewsLoading}>
-              <div
-                className="editor-stage"
-                aria-label={t('app.editorArea')}
-                style={{ order: stageOrder }}
-              >
-                <PathBar
-                  explorer={explorer}
-                  onOpenFolder={handleOpenFolder}
-                  disabled={previewsLoading}
-                />
-                <div className="stage-viewport">
-                  {/* A low-quality frame is already on screen: refine in place
-                      instead of covering the editor with a blocking loader. */}
-                  <LoadingOverlay visible={imageStatus === 'loading' && image?.preview !== true} />
-                  {image?.preview === true && imageStatus === 'loading' && (
-                    <div className="quality-badge" role="status">
-                      <Loader size="xs" />
-                      {t('folderNav.refining')}
-                    </div>
-                  )}
-                  <Canvas
-                    cropping={activeTool === 'crop'}
-                    brushMaskId={brushMaskId}
-                    gradientMaskId={gradientMaskId}
-                    radialMaskId={radialMaskId}
-                    overlayMaskId={overlayMaskId}
-                    objectMaskId={objectMaskId}
-                  />
-                  {activeTool === 'crop' && <CropOverlay onDone={() => setActiveTool('')} />}
-                  {gradientMaskId !== null && <GradientOverlay maskId={gradientMaskId} />}
-                  {radialMaskId !== null && <RadialOverlay maskId={radialMaskId} />}
-                  {objectMaskId !== null && <ObjectPromptOverlay maskId={objectMaskId} />}
-                </div>
-              </div>
-              {explorerOpen && (
-                <aside
-                  className="adjustments-panel-shell"
-                  aria-label={t('folderNav.explorer')}
-                  style={{ order: explorerOnLeft ? 0 : 2 }}
+          ) : (
+            <main className="app-shell">
+              {trashRestoreNotice && (
+                <Notification
+                  color={trashRestoreNotice.color}
+                  title={trashRestoreNotice.color === 'red' ? t('trash.errorTitle') : t('trash.restoreAll')}
+                  onClose={() => setTrashRestoreNotice(null)}
+                  style={{ position: 'fixed', top: 16, right: 16, zIndex: 3000, maxWidth: 440 }}
                 >
-                  <FileExplorer
-                    explorer={explorer}
-                    onSelectFolder={handleSelectTreeFolder}
-                    onOpenFolder={handleOpenFolder}
-                    onClose={() => setExplorerOpen(false)}
-                    disabled={previewsLoading}
-                  />
-                </aside>
+                  {trashRestoreNotice.message}
+                </Notification>
               )}
-              {ActivePanel !== undefined && (
-                <aside
-                  className="adjustments-panel-shell"
-                  aria-label={t('app.toolPanel', { tool: t(`nav.${activeTool}`) })}
-                  style={{ order: toolsOrder }}
-                >
-                  <ActivePanel />
-                </aside>
-              )}
-              <LateralNavBar
-                active={activeTool as ToolKey}
-                explorerOpen={explorerOpen}
-                onChange={handleToolChange}
-                onTrashBulkAction={handleTrashBulkAction}
-                position={navSide}
+              <TopNavBar
+                onOpenImage={() => fileInputRef.current?.click()}
+                onOpenSettings={openSettings}
+                onOpenAbout={openAbout}
+                fullScreen={fullscreen}
+                onToggleFullScreen={toggleFullscreen}
+                menuPosition={preferences.menuPosition}
+                navBarPosition={preferences.navBarPosition}
                 disabled={previewsLoading}
               />
-            </div>
-            <PhotoStrip library={photoLibrary} onLoadingChange={setPreviewsLoading} />
-            <Modal
-              opened={aboutOpened}
-              onClose={closeAbout}
-              title={t('topNav.about')}
-              centered
-              size="lg"
-            >
-              <AboutModal />
-            </Modal>
-            <Modal
-              opened={infoOpen}
-              onClose={() => setInfoOpen(false)}
-              title={t('info.title')}
-              centered
-              size={'lg'}
-            >
-              <InfoPanel />
-            </Modal>
-            <Modal
-              opened={trashOpened}
-              onClose={closeTrash}
-              title={t('trash.title')}
-              centered
-              size="xl"
-              radius="md"
-              classNames={{ body: 'trash-modal-body' }}
-              keepMounted
-            >
-              <TrashPanel
+              <OpenImageButton fileInputRef={fileInputRef} />
+              <div className="editor-layout" inert={previewsLoading} aria-busy={previewsLoading}>
+                <div
+                  className="editor-stage"
+                  aria-label={t('app.editorArea')}
+                  style={{ order: stageOrder }}
+                >
+                  <PathBar
+                    explorer={explorer}
+                    onOpenFolder={handleOpenFolder}
+                    disabled={previewsLoading}
+                  />
+                  <div className="stage-viewport">
+                    {/* A low-quality frame is already on screen: refine in place
+                        instead of covering the editor with a blocking loader. */}
+                    <LoadingOverlay visible={imageStatus === 'loading' && image?.preview !== true} />
+                    {image?.preview === true && imageStatus === 'loading' && (
+                      <div className="quality-badge" role="status">
+                        <Loader size="xs" />
+                        {t('folderNav.refining')}
+                      </div>
+                    )}
+                    <Canvas
+                      cropping={activeTool === 'crop'}
+                      brushMaskId={brushMaskId}
+                      gradientMaskId={gradientMaskId}
+                      radialMaskId={radialMaskId}
+                      overlayMaskId={overlayMaskId}
+                      objectMaskId={objectMaskId}
+                    />
+                    {activeTool === 'crop' && <CropOverlay onDone={() => setActiveTool('')} />}
+                    {gradientMaskId !== null && <GradientOverlay maskId={gradientMaskId} />}
+                    {radialMaskId !== null && <RadialOverlay maskId={radialMaskId} />}
+                    {objectMaskId !== null && <ObjectPromptOverlay maskId={objectMaskId} />}
+                  </div>
+                </div>
+                {explorerOpen && (
+                  <aside
+                    className="adjustments-panel-shell"
+                    aria-label={t('folderNav.explorer')}
+                    style={{ order: explorerOnLeft ? 0 : 2 }}
+                  >
+                    <FileExplorer
+                      explorer={explorer}
+                      onSelectFolder={handleSelectTreeFolder}
+                      onOpenFolder={handleOpenFolder}
+                      onClose={() => setExplorerOpen(false)}
+                      disabled={previewsLoading}
+                    />
+                  </aside>
+                )}
+                {ActivePanel !== undefined && (
+                  <aside
+                    className="adjustments-panel-shell"
+                    aria-label={t('app.toolPanel', { tool: t(`nav.${activeTool}`) })}
+                    style={{ order: toolsOrder }}
+                  >
+                    <ActivePanel />
+                  </aside>
+                )}
+                <LateralNavBar
+                  active={activeTool as ToolKey}
+                  explorerOpen={explorerOpen}
+                  onChange={handleToolChange}
+                  onTrashBulkAction={handleTrashBulkAction}
+                  position={navSide}
+                  disabled={previewsLoading}
+                />
+              </div>
+              <PhotoStrip library={photoLibrary} onLoadingChange={setPreviewsLoading} />
+              <Modal
+                opened={aboutOpened}
+                onClose={closeAbout}
+                title={t('topNav.about')}
+                centered
+                size="lg"
+              >
+                <AboutModal />
+              </Modal>
+              <Modal
+                opened={infoOpen}
+                onClose={() => setInfoOpen(false)}
+                title={t('info.title')}
+                centered
+                size={'lg'}
+              >
+                <InfoPanel />
+              </Modal>
+              <Modal
                 opened={trashOpened}
-                bulkRequest={trashBulkRequest}
-                onBulkActionHandled={clearTrashBulkRequest}
-              />
-            </Modal>
-          </main>
-        )}
-        <Modal
-          opened={settingsOpened}
-          onClose={closeSettings}
-          title={t('topNav.settings')}
-          centered
-          size={620}
-          radius="md"
-          classNames={{ body: 'settings-modal-body' }}
-        >
-          <SettingsModal compact={showWelcome} />
-        </Modal>
+                onClose={closeTrash}
+                title={t('trash.title')}
+                centered
+                size="xl"
+                radius="md"
+                classNames={{ body: 'trash-modal-body' }}
+                keepMounted
+              >
+                <TrashPanel
+                  opened={trashOpened}
+                  bulkRequest={trashBulkRequest}
+                  onBulkActionHandled={clearTrashBulkRequest}
+                />
+              </Modal>
+            </main>
+          )}
+          <Modal
+            opened={settingsOpened}
+            onClose={closeSettings}
+            title={t('topNav.settings')}
+            centered
+            size={620}
+            radius="md"
+            classNames={{ body: 'settings-modal-body' }}
+          >
+            <SettingsModal compact={showWelcome} />
+          </Modal>
+        </PhotoActionsProvider>
       </ContextMenuProvider>
     </MantineProvider>
   )
