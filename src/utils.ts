@@ -13,7 +13,7 @@ type Colaborator = {
 export const SPECIAL_THANKS: Colaborator = [
     {
       name: 'Luis Adelantado Romero',
-      roles: ['Developer'],
+      roles: ['Architechture', 'Design', 'Development'],
       url: 'https://github.com/semproms-dev',
     },
     {

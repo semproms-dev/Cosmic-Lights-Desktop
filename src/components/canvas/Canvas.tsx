@@ -145,7 +145,9 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   // Wrapper that plays the quarter-turn spin. Rotated only during the animation.
   const spinRef = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<WebGLRenderer | null>(null)
-  const { showContextMenu } = useContextMenu()
+  const { showContextMenu, isContextMenuVisible } = useContextMenu()
+  const menuVisibleRef = useRef(isContextMenuVisible)
+  menuVisibleRef.current = isContextMenuVisible
   const { buildActivePhotoContextMenu } = usePhotoActions()
   // 'auto' resolved to what is actually on screen, which is what the backdrop
   // has to match. Falls back to the provider's own default scheme.
@@ -202,6 +204,25 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     if (!isSupportedFile(file)) return
     void loadImage(file)
   }
+
+  // While a context menu is open it owns the pointer. Cancel any gesture that
+  // was in flight — including a queued pan frame — so moving the mouse over the
+  // canvas cannot move the image until the menu is dismissed.
+  useEffect(() => {
+    if (!isContextMenuVisible) return
+    panRef.current = null
+    panPendingRef.current = null
+    if (panFrameRef.current !== 0) {
+      cancelAnimationFrame(panFrameRef.current)
+      panFrameRef.current = 0
+    }
+    strokeRef.current = null
+    gradientAnchorRef.current = null
+    radialAnchorRef.current = null
+    objectDragRef.current = null
+    setObjectBand(null)
+    setBrushCursor(null)
+  }, [isContextMenuVisible])
 
   // Create the renderer once, bound to the canvas's WebGL2 context.
   useEffect(() => {
@@ -448,6 +469,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       return
     }
     const handleWheel = (e: WheelEvent) => {
+      if (menuVisibleRef.current) return
       e.preventDefault()
       const rect = canvas.getBoundingClientRect()
       // Cursor → clip space (origin at centre, Y up).
@@ -570,6 +592,8 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     }
     const pending = panPendingRef.current
     panPendingRef.current = null
+    // A frame queued just before the menu opened must not move the image.
+    if (menuVisibleRef.current) return
     if (pending === null || (pending.dx === 0 && pending.dy === 0)) return
     viewOnlyRef.current = true
     setView(v => ({ ...v, offsetX: v.offsetX + pending.dx, offsetY: v.offsetY + pending.dy }))
@@ -577,6 +601,9 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
 
   // Drag paints the active brush mask, defines the active gradient, or pans.
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    // A right-click opens the menu; it must never arm a drag or capture the
+    // pointer, or the menu overlay would keep feeding moves to this handler.
+    if (e.button !== 0 || isContextMenuVisible) return
     if (brushMaskId !== null && image !== null) {
       const p = toImagePoint(e)
       if (p === null) return
@@ -624,6 +651,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   }
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (isContextMenuVisible) return
     // Keep the brush cursor ring under the pointer whenever painting is armed.
     if (brushMaskId !== null) updateBrushCursor(e)
     const stroke = strokeRef.current
@@ -697,6 +725,22 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   }
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (isContextMenuVisible) {
+      // The menu took over the gesture; drop it instead of committing a stroke
+      // or a pan the user no longer intended.
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      }
+      panRef.current = null
+      panPendingRef.current = null
+      strokeRef.current = null
+      gradientAnchorRef.current = null
+      radialAnchorRef.current = null
+      objectDragRef.current = null
+      setObjectBand(null)
+      setBrushCursor(null)
+      return
+    }
     const stroke = strokeRef.current
     if (stroke !== null && brushMaskId !== null) {
       // Commit the whole stroke as one undo step; the renderer rebuilds the mask
@@ -786,7 +830,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerLeave={() => setBrushCursor(null)}
-      onDoubleClick={() => setView(IDENTITY_VIEW)}
+      onDoubleClick={() => { if (!isContextMenuVisible) setView(IDENTITY_VIEW) }}
       ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block', cursor: brushMaskId !== null ? 'none' : gradientMaskId !== null || radialMaskId !== null || objectMaskId !== null ? 'crosshair' : 'default' }} />
 
     </div>
