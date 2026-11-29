@@ -248,6 +248,7 @@
     "radialGradient": "Gradient radial",
     "selectObject": "Selecciona objecte",
     "objectHint": "Fes clic a l'objecte. Majúscules-clic per excloure, arrossega per emmarcar-lo.",
+    "objectTemporarilyDisabled": "La selecció d'objectes està desactivada temporalment a Linux mentre investiguem el consum de memòria.",
     "granularity": "Mida de selecció",
     "granularityAuto": "Automàtic",
     "granularityWhole": "Tot",

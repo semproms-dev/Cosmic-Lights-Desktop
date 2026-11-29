@@ -248,6 +248,7 @@
     "radialGradient": "Gradiente radiale",
     "selectObject": "Seleziona oggetto",
     "objectHint": "Fai clic sull'oggetto. Maiusc+clic per escludere, trascina per riquadrarlo.",
+    "objectTemporarilyDisabled": "La selezione dell'oggetto è temporaneamente disattivata su Linux mentre analizziamo l'uso della memoria.",
     "granularity": "Dimensione della selezione",
     "granularityAuto": "Auto",
     "granularityWhole": "Insieme",

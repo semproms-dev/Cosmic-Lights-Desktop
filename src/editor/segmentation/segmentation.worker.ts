@@ -8,12 +8,15 @@ import {
   type ProgressInfo,
   type Tensor,
 } from '@huggingface/transformers'
+import * as ort from 'onnxruntime-web'
 import ortWasmMjsUrl from './ort/ort-wasm-simd-threaded.asyncify.mjs?url'
 import ortWasmBinaryUrl from './ort/ort-wasm-simd-threaded.asyncify.wasm?url'
 import { logger } from '../../logger'
 import { chooseMaskIndex, extractAlphaChannel, fitWithin, maskPixelCounts, maskToAlpha } from './alpha'
 import { buildPromptArrays } from './prompt'
+import { u2netpInputFromRgba, u2netpOutputToAlpha } from './u2netp'
 import type { SamPromptArrays } from './prompt'
+import { U2NETP_INPUT_SIZE } from './types'
 import type {
   EmbedResponse,
   ModelLoadProgress,
@@ -26,6 +29,8 @@ declare const self: DedicatedWorkerGlobalScope
 const log = logger.forContext('segmentation.worker')
 
 const MODEL_ID = 'onnx-community/ormbg-ONNX'
+const U2NETP_MODEL_ID = 'u2netp'
+const U2NETP_MODEL_PATH = '/models/u2netp/u2netp.onnx'
 const SAM_MODEL_ID = 'Xenova/slimsam-77-uniform'
 
 const WASM_PATHS = {
@@ -43,10 +48,13 @@ if (onnx?.wasm !== undefined) {
   onnx.wasm.wasmPaths = WASM_PATHS
   onnx.wasm.numThreads = 1
 }
+ort.env.wasm.wasmPaths = WASM_PATHS
+ort.env.wasm.numThreads = 1
 
 type BackgroundRemover = Awaited<ReturnType<typeof pipeline<'background-removal'>>>
 
 let removerPromise: Promise<BackgroundRemover> | null = null
+let u2netpSessionPromise: Promise<ort.InferenceSession> | null = null
 
 function postProgress(message: ModelLoadProgress): void {
   self.postMessage(message)
@@ -95,9 +103,88 @@ async function ensurePipeline(): Promise<BackgroundRemover> {
   return await removerPromise
 }
 
+async function loadU2NetpSession(): Promise<ort.InferenceSession> {
+  return await ort.InferenceSession.create(U2NETP_MODEL_PATH, {
+    executionProviders: ['wasm'],
+    graphOptimizationLevel: 'all',
+  })
+}
+
+async function ensureU2NetpSession(): Promise<ort.InferenceSession> {
+  if (u2netpSessionPromise === null) {
+    const attempt = loadU2NetpSession()
+    u2netpSessionPromise = attempt
+    attempt.catch(() => {
+      if (u2netpSessionPromise === attempt) u2netpSessionPromise = null
+    })
+  }
+  return await u2netpSessionPromise
+}
+
+async function handleU2NetpSegment(
+  request: Extract<SegmentationRequest, { op: 'segment' }>,
+): Promise<SegmentationResponse> {
+  const { id, bitmap } = request
+  let inputTensor: ort.Tensor | null = null
+  let outputTensors: ort.Tensor[] = []
+  let stage = 'load model'
+  try {
+    const session = await ensureU2NetpSession()
+    const canvas = new OffscreenCanvas(U2NETP_INPUT_SIZE, U2NETP_INPUT_SIZE)
+    const context = canvas.getContext('2d')
+    if (context === null) throw new Error('Could not get a 2D context from the U²-Netp input canvas')
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(bitmap, 0, 0, U2NETP_INPUT_SIZE, U2NETP_INPUT_SIZE)
+    const rgba = context.getImageData(0, 0, U2NETP_INPUT_SIZE, U2NETP_INPUT_SIZE).data
+    const input = u2netpInputFromRgba(rgba)
+
+    stage = 'model inference'
+    const inputName = session.inputNames[0]
+    if (inputName === undefined || session.outputNames.length === 0) {
+      throw new Error('U²-Netp ONNX graph has no input or output')
+    }
+    inputTensor = new ort.Tensor('float32', input, [1, 3, U2NETP_INPUT_SIZE, U2NETP_INPUT_SIZE])
+    const outputs = await session.run({ [inputName]: inputTensor })
+    outputTensors = session.outputNames
+      .map((name) => outputs[name])
+      .filter((tensor): tensor is ort.Tensor => tensor !== undefined)
+
+    stage = 'alpha extraction'
+    const saliency = outputTensors.map((tensor) => tensor.data)
+    if (saliency.length === 0 || saliency.some((data) => !(data instanceof Float32Array))) {
+      throw new Error('U²-Netp returned unsupported alpha tensors')
+    }
+    const alpha = u2netpOutputToAlpha(saliency as Float32Array[])
+    return {
+      kind: 'result',
+      id,
+      ok: true,
+      data: alpha,
+      width: U2NETP_INPUT_SIZE,
+      height: U2NETP_INPUT_SIZE,
+      // The tensor keeps ImageData's top-down row order. Match the ImageBitmap
+      // source orientation without flipping these byte-array rows in WebGL.
+      unpackFlipY: false,
+    }
+  } catch (error) {
+    log.error(`U²-Netp request ${id} failed during ${stage}`, error)
+    return {
+      kind: 'result',
+      id,
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  } finally {
+    inputTensor?.dispose()
+    for (const tensor of outputTensors) tensor.dispose()
+    bitmap.close()
+  }
+}
+
 async function handleSegment(
   request: Extract<SegmentationRequest, { op: 'segment' }>,
 ): Promise<SegmentationResponse> {
+  if (request.model === 'u2netp') return await handleU2NetpSegment(request)
   const { id, bitmap } = request
   try {
     const remover = await ensurePipeline()

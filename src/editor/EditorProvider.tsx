@@ -22,8 +22,9 @@ import { deleteSidecar, readSidecar, writeSidecar, type EditSnapshot } from './s
 import { createMask, duplicateMask as cloneMask, DEFAULT_BRUSH, isPromptEmpty, MASK_TYPE_LABEL, MAX_MASKS, type BrushSettings, type BrushStroke, type DuplicateMaskOptions, type GradientLine, type MaskType, type ObjectPrompt, type RadialShape } from './masks'
 import { fitWithin } from './segmentation/alpha'
 import { TransformersSegmentationProvider, type SegmentationProvider } from './segmentation/TransformersSegmentationProvider'
-import type { MaskAlphaCache, MaskStatus, SegmentationKind } from './segmentation/types'
+import { U2NETP_INPUT_SIZE, type MaskAlphaCache, type MaskStatus, type SegmentationKind, type SubjectModel } from './segmentation/types'
 import { isTauri } from '@tauri-apps/api/core'
+import { isLinuxTauri } from './platform'
 import { countTrashEntries } from './trash'
 
 /**
@@ -38,8 +39,10 @@ const historyReducer = undoable(editorReducer)
  * clone of a 24 MP image is ~96 MB of RGBA held on the main thread for nothing:
  * the worker would immediately scale it down to {@link fitWithin}'s size anyway.
  */
-function createInferenceBitmap(bitmap: ImageBitmap): Promise<ImageBitmap> {
-  const { width, height } = fitWithin(bitmap.width, bitmap.height)
+function createInferenceBitmap(bitmap: ImageBitmap, model: SubjectModel = 'ormbg'): Promise<ImageBitmap> {
+  const { width, height } = model === 'u2netp'
+    ? { width: U2NETP_INPUT_SIZE, height: U2NETP_INPUT_SIZE }
+    : fitWithin(bitmap.width, bitmap.height)
   if (width === bitmap.width && height === bitmap.height) {
     return createImageBitmap(bitmap)
   }
@@ -220,6 +223,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
 
   const ensureProvider = (): SegmentationProvider =>
     (providerRef.current ??= new TransformersSegmentationProvider({
+      subjectModel: isLinuxTauri() ? 'u2netp' : 'ormbg',
+      terminateWorkerWhenIdle: isLinuxTauri(),
       onModelProgress: (progress) => {
         setModelProgress(progress.phase === 'downloading' ? progress.progress : null)
       },
@@ -231,7 +236,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
       if (image === null) return
       setMaskStatus((current) => new Map(current).set(id, 'loading'))
       const provider = ensureProvider()
-      const alpha = await provider.segment(await createInferenceBitmap(image.bitmap), kind)
+      const model: SubjectModel = isLinuxTauri() ? 'u2netp' : 'ormbg'
+      const alpha = await provider.segment(await createInferenceBitmap(image.bitmap, model), kind)
       maskAlphas.current.set(id, { ...alpha, version })
       dispatch({ type: 'SET_MASK_VERSION', id, version })
       setMaskStatus((current) => new Map(current).set(id, 'ready'))
@@ -248,6 +254,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
     prompt: ObjectPrompt,
     version: number,
   ): Promise<void> => {
+    if (isLinuxTauri()) return
     try {
       const image = state.image
       if (image === null) return
@@ -372,6 +379,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
   }
 
   const setObjectPrompt = (id: string, prompt: ObjectPrompt): void => {
+    if (isLinuxTauri()) return
     const mask = state.masks.find((candidate) => candidate.id === id)
     if (mask === undefined) return
     dispatch({ type: 'SET_MASK_PROMPT', id, prompt })
@@ -379,6 +387,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
   }
 
   const addMask = (type: MaskType): string | null => {
+    if (type === 'object' && isLinuxTauri()) return null
     if (state.masks.length >= MAX_MASKS) return null
     const sameType = state.masks.filter((mask) => mask.type === type).length
     const mask = createMask(type, `${t(MASK_TYPE_LABEL[type])} ${sameType + 1}`)
@@ -415,6 +424,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
     if (state.masks.length >= MAX_MASKS) return null
     const source = state.masks.find((mask) => mask.id === id)
     if (source === undefined) return null
+    if (source.type === 'object' && isLinuxTauri()) return null
     const alpha = maskAlphas.current.get(id)
     const needsAlpha = source.type === 'subject' || source.type === 'sky' || source.type === 'object'
     if (needsAlpha && alpha === undefined) return null
@@ -432,6 +442,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const retryMask = (id: string): void => {
     const mask = state.masks.find((candidate) => candidate.id === id)
     if (mask === undefined) return
+    if (mask.type === 'object' && isLinuxTauri()) return
     if (mask.type === 'subject' || mask.type === 'sky') {
       void runSegmentation(id, mask.type, mask.version + 1)
       return

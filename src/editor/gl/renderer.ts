@@ -748,10 +748,9 @@ export class WebGLRenderer {
   uploadImage(bitmap: ImageBitmap, noise?: NoiseEstimate | null): void {
     const gl = this.gl
     gl.bindTexture(gl.TEXTURE_2D, this.texture)
-    // Flip vertically on upload so texture V=1 is the image's top row. With this
-    // done once here, no shader needs to flip, which keeps orientation
-    // consistent across the multi-pass (FBO) pipeline.
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+    // This is an ImageBitmap source: WebGL uses the bitmap's own origin and
+    // ignores UNPACK_FLIP_Y_WEBGL for this upload. Mask byte arrays set that
+    // global unpack flag explicitly in uploadMaskAlpha.
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap)
     this.imageWidth = bitmap.width
     this.imageHeight = bitmap.height
@@ -825,6 +824,9 @@ export class WebGLRenderer {
     }
 
     gl.bindTexture(gl.TEXTURE_2D, entry.target.texture)
+    // Byte-array masks honor UNPACK_FLIP_Y_WEBGL; ImageBitmap uploads do not.
+    // Set the choice explicitly so the canvas origin matches the producer.
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, maskAlpha.unpackFlipY ?? true)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, rgba)
     entry.target.width = width
     entry.target.height = height

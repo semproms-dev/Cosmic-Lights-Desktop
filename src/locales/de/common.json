@@ -248,6 +248,7 @@
     "radialGradient": "Radialer Verlauf",
     "selectObject": "Objekt auswählen",
     "objectHint": "Klicke auf das Objekt. Umschalt+Klick zum Ausschließen, ziehen für einen Rahmen.",
+    "objectTemporarilyDisabled": "Die Objektauswahl ist unter Linux vorübergehend deaktiviert, während wir den Speicherverbrauch untersuchen.",
     "granularity": "Auswahlgröße",
     "granularityAuto": "Auto",
     "granularityWhole": "Ganzes",

@@ -248,6 +248,7 @@
     "radialGradient": "Gradiente erradiala",
     "selectObject": "Hautatu objektua",
     "objectHint": "Egin klik objektuan. Maius-klika baztertzeko, arrastatu kutxa egiteko.",
+    "objectTemporarilyDisabled": "Objektu-hautaketa aldi baterako desgaituta dago Linuxen memoria-kontsumoa aztertzen dugun bitartean.",
     "granularity": "Hautapen-tamaina",
     "granularityAuto": "Automatikoa",
     "granularityWhole": "Osoa",

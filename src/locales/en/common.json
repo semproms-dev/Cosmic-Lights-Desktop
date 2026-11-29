@@ -249,6 +249,7 @@
     "radialGradient": "Radial Gradient",
     "selectObject": "Select object",
     "objectHint": "Click the object. Shift-click to exclude, drag to box it.",
+    "objectTemporarilyDisabled": "Object selection is temporarily disabled on Linux while we investigate memory use.",
     "granularity": "Selection size",
     "granularityAuto": "Auto",
     "granularityWhole": "Whole",

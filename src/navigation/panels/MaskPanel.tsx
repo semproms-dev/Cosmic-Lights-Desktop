@@ -39,6 +39,7 @@ import {
   type MaskType,
 } from '../../editor/masks'
 import { useContextMenu } from 'mantine-contextmenu'
+import { isLinuxTauri } from '../../editor/platform'
 
 /**
  * Slider metadata (label/range/step) for every mask-adjustment key. `details` is
@@ -110,6 +111,7 @@ export function MasksPanel() {
   } = useEditor()
 
   const disabled = image === null || isDenoising
+  const objectSelectionDisabled = isLinuxTauri()
   const atCap = masks.length >= MAX_MASKS
   const { showContextMenu } = useContextMenu();
   const active = masks.find((m) => m.id === activeMaskId) ?? null
@@ -129,7 +131,7 @@ export function MasksPanel() {
         {ADD_OPTIONS.map((opt) => (
           <UnstyledButton
             key={opt.labelKey}
-            disabled={disabled || opt.disabled || opt.type === null || atCap}
+            disabled={disabled || opt.disabled || opt.type === null || atCap || (opt.type === 'object' && objectSelectionDisabled)}
             onClick={() => opt.type !== null && addMask(opt.type)}
             style={{
               display: 'flex',
@@ -137,8 +139,8 @@ export function MasksPanel() {
               gap: 8,
               padding: '6px 8px',
               borderRadius: 'var(--mantine-radius-sm)',
-              opacity: disabled || opt.disabled || atCap ? 0.4 : 1,
-              cursor: disabled || opt.disabled || atCap ? 'not-allowed' : 'pointer',
+              opacity: disabled || opt.disabled || atCap || (opt.type === 'object' && objectSelectionDisabled) ? 0.4 : 1,
+              cursor: disabled || opt.disabled || atCap || (opt.type === 'object' && objectSelectionDisabled) ? 'not-allowed' : 'pointer',
             }}
           >
             <opt.icon size="1.125rem" stroke={1.5} />
@@ -146,6 +148,9 @@ export function MasksPanel() {
           </UnstyledButton>
         ))}
       </Stack>
+      {objectSelectionDisabled && (
+        <Text size="xs" c="dimmed">{t('masks.objectTemporarilyDisabled')}</Text>
+      )}
 
       {masks.length > 0 && (
         <>

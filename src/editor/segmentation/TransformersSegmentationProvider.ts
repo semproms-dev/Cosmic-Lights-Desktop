@@ -7,6 +7,7 @@ import type {
   SegmentationKind,
   SegmentationRequest,
   SegmentationResponse,
+  SubjectModel,
   WorkerMessage,
 } from './types'
 
@@ -57,12 +58,17 @@ export interface SegmentationWorker {
   terminate(): void
   onmessage: ((event: MessageEvent<WorkerMessage>) => void) | null
   onerror: ((event: ErrorEvent) => void) | null
+  onmessageerror?: ((event: MessageEvent) => void) | null
 }
 
 /** Construction-time knobs for {@link TransformersSegmentationProvider}. */
 export interface TransformersSegmentationProviderOptions {
   /** Worker factory. Override in tests; defaults to the bundled worker. */
   createWorker?: () => SegmentationWorker
+  /** Model used for subject masks. */
+  subjectModel?: SubjectModel
+  /** Terminate the idle worker so WebKitGTK can reclaim its WASM heap. */
+  terminateWorkerWhenIdle?: boolean
   /**
    * Called as the model downloads, then once with `phase: 'ready'`. Fires at
    * most once per session's worth of loading — the model is fetched once.
@@ -100,6 +106,8 @@ interface PendingEmbed {
  */
 export class TransformersSegmentationProvider implements SegmentationProvider {
   private readonly createWorker: () => SegmentationWorker
+  private readonly subjectModel: SubjectModel
+  private readonly terminateWorkerWhenIdle: boolean
   private readonly onModelProgress?: (progress: ModelLoadProgress) => void
   private readonly pending = new Map<number, PendingJob>()
   private readonly pendingEmbed = new Map<number, PendingEmbed>()
@@ -118,6 +126,8 @@ export class TransformersSegmentationProvider implements SegmentationProvider {
    */
   constructor(options: TransformersSegmentationProviderOptions = {}) {
     this.createWorker = options.createWorker ?? createSegmentationWorker
+    this.subjectModel = options.subjectModel ?? 'ormbg'
+    this.terminateWorkerWhenIdle = options.terminateWorkerWhenIdle ?? false
     this.onModelProgress = options.onModelProgress
   }
 
@@ -148,7 +158,7 @@ export class TransformersSegmentationProvider implements SegmentationProvider {
       try {
         const worker = this.ensureWorker()
         this.pending.set(id, { resolve, reject })
-        worker.postMessage({ op: 'segment', id, bitmap }, [bitmap])
+        worker.postMessage({ op: 'segment', id, bitmap, model: this.subjectModel }, [bitmap])
       } catch (error) {
         this.pending.delete(id)
         bitmap.close()
@@ -210,10 +220,26 @@ export class TransformersSegmentationProvider implements SegmentationProvider {
     if (job === undefined) return // Already settled by dispose or a worker crash.
     this.pending.delete(response.id)
     if (response.ok) {
-      job.resolve({ data: response.data, width: response.width, height: response.height })
+      job.resolve({
+        data: response.data,
+        width: response.width,
+        height: response.height,
+        unpackFlipY: response.unpackFlipY,
+      })
     } else {
       job.reject(new Error(response.error))
     }
+    this.releaseWorkerIfIdle()
+  }
+
+  private releaseWorkerIfIdle(): void {
+    if (!this.terminateWorkerWhenIdle || this.pending.size > 0 || this.pendingEmbed.size > 0 || this.worker === null) return
+    const worker = this.worker
+    this.worker = null
+    worker.onmessage = null
+    worker.onerror = null
+    if (worker.onmessageerror !== undefined) worker.onmessageerror = null
+    worker.terminate()
   }
 
   private settleEmbed(response: EmbedResponse): void {

@@ -4,7 +4,14 @@ export interface MaskAlpha {
   data: Uint8Array   // 1 byte/píxel (0..255) — peso de la selección
   width: number
   height: number
+  /** Optional unpack flip for byte-array masks; ImageBitmap uploads use another origin path. */
+  unpackFlipY?: boolean
 }
+
+export type SubjectModel = 'ormbg' | 'u2netp'
+
+/** Input edge size used by U²-Netp's fixed ONNX graph. */
+export const U2NETP_INPUT_SIZE = 320
 
 /**
  * The mask kinds a model generates, as opposed to the hand-painted `brush` or
@@ -79,7 +86,7 @@ export interface ModelPrompt {
  * must clone it (`createImageBitmap`) if it still needs the pixels.
  */
 export type SegmentationRequest =
-  | { op: 'segment'; id: number; bitmap: ImageBitmap }
+  | { op: 'segment'; id: number; bitmap: ImageBitmap; model?: SubjectModel }
   | { op: 'embed'; id: number; imageId: number; bitmap: ImageBitmap }
   | { op: 'decode'; id: number; imageId: number; prompt: ModelPrompt; key?: string }
 
