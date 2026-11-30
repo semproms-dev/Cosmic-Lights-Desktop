@@ -84,6 +84,7 @@ function createSegmentationWorker(): SegmentationWorker {
 interface PendingJob {
   resolve: (alpha: MaskAlpha) => void
   reject: (error: Error) => void
+  invert?: boolean
 }
 
 /**
@@ -139,7 +140,7 @@ export class TransformersSegmentationProvider implements SegmentationProvider {
    * that still need the pixels must pass a `createImageBitmap` clone.
    *
    * @param bitmap - The image to segment.
-   * @param kind - Only `subject` is implemented; `sky` needs a semantic model.
+   * @param kind - `background` is the inverse of the generated subject alpha.
    * @returns The weight map at the model's resolution, not the image's.
    */
   segment(bitmap: ImageBitmap, kind: SegmentationKind): Promise<MaskAlpha> {
@@ -147,7 +148,7 @@ export class TransformersSegmentationProvider implements SegmentationProvider {
       bitmap.close()
       return Promise.reject(new Error('This segmentation provider was disposed'))
     }
-    if (kind !== 'subject') {
+    if (kind !== 'subject' && kind !== 'background') {
       // Answering with a subject mask would be a plausible-looking lie.
       bitmap.close()
       return Promise.reject(new Error(`Segmentation of "${kind}" is not implemented yet`))
@@ -157,7 +158,7 @@ export class TransformersSegmentationProvider implements SegmentationProvider {
     return new Promise<MaskAlpha>((resolve, reject) => {
       try {
         const worker = this.ensureWorker()
-        this.pending.set(id, { resolve, reject })
+        this.pending.set(id, { resolve, reject, invert: kind === 'background' })
         worker.postMessage({ op: 'segment', id, bitmap, model: this.subjectModel }, [bitmap])
       } catch (error) {
         this.pending.delete(id)
@@ -220,6 +221,11 @@ export class TransformersSegmentationProvider implements SegmentationProvider {
     if (job === undefined) return // Already settled by dispose or a worker crash.
     this.pending.delete(response.id)
     if (response.ok) {
+      if (job.invert) {
+        for (let index = 0; index < response.data.length; index++) {
+          response.data[index] = 255 - response.data[index]
+        }
+      }
       job.resolve({
         data: response.data,
         width: response.width,

@@ -287,7 +287,10 @@
     "copySuffix": "(kopia)",
     "sky": "Zerua",
     "deleteMask": "Ezabatu {{name}}",
-    "objectHintLightweight": "Egin klik objektuan lehen planoko hautaketa arina gidatzeko. Ezin da Maius-klik bidez baztertu; ukitu maskara pintzelarekin edo arrastatu koadro bat objektu handien inguruan."
+    "objectHintLightweight": "Egin klik objektuan lehen planoko hautaketa arina gidatzeko. Ezin da Maius-klik bidez baztertu; ukitu maskara pintzelarekin edo arrastatu koadro bat objektu handien inguruan.",
+    "refineWithBrush": "Pintzelarekin fintzea",
+    "finishRefining": "Amaitu fintzea",
+    "selectBackground": "Hautatu atzeko planoa"
   },
   "presets": {
     "title": "Aurrezarpenak",

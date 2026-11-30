@@ -287,7 +287,10 @@
     "copySuffix": "(copia)",
     "sky": "Ceo",
     "deleteMask": "Eliminar {{name}}",
-    "objectHintLightweight": "Fai clic no obxecto para guiar unha selección lixeira do primeiro plano. Non se pode excluír con Maiúscula-clic; retoca a máscara co pincel ou arrastra un cadro arredor dos obxectos grandes."
+    "objectHintLightweight": "Fai clic no obxecto para guiar unha selección lixeira do primeiro plano. Non se pode excluír con Maiúscula-clic; retoca a máscara co pincel ou arrastra un cadro arredor dos obxectos grandes.",
+    "refineWithBrush": "Retocar co pincel",
+    "finishRefining": "Rematar o retoque",
+    "selectBackground": "Seleccionar fondo"
   },
   "presets": {
     "title": "Predefinidos",

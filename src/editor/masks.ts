@@ -14,7 +14,7 @@ export const MASK_GRANULARITIES: readonly MaskGranularity[] = ['auto', 'whole', 
  * model, `linear` from a rasterised gradient ramp. The application pipeline
  * treats them identically.
  */
-export type MaskType = 'brush' | 'subject' | 'sky' | 'linear' | 'radial' | 'object'
+export type MaskType = 'brush' | 'subject' | 'background' | 'sky' | 'linear' | 'radial' | 'object'
 
 /**
  * The user's prompt for a promptable object mask (SAM), in **normalised [0,1]
@@ -295,8 +295,8 @@ export function brushRadiusPx(size: number, imageWidth: number, imageHeight: num
  * A single local-adjustment mask. `adjustments` holds this mask's own slider
  * values (see {@link MASK_ADJUSTMENT_KEYS}); `strokes` describes a brush mask and
  * `gradient` a linear one — each stays at its empty value for the other types.
- * `version` bumps whenever the mask's pixel data changes, so the external pixel
- * cache can be keyed by `id@version`.
+ * `version` tracks generated or geometric source pixels; `refinementKey` tracks
+ * brush edits layered over AI masks without invalidating their generated alpha.
  */
 export interface Mask {
   id: string
@@ -306,8 +306,10 @@ export interface Mask {
   adjustments: Record<string, number>
   /** Inverts the mask weight (affect everything *outside* the selection). */
   invert: boolean
-  /** Brush strokes, oldest first. Empty for non-brush masks. */
+  /** Brush strokes or AI-mask refinements, oldest first. */
   strokes: BrushStroke[]
+  /** Unique cache key for brush refinements layered over generated AI masks. */
+  refinementKey?: string
   /** Gradient ramp for a `linear` mask; `null` for every other type, and for a
    * `linear` mask until the first drag defines it. */
   gradient: GradientLine | null
@@ -371,6 +373,7 @@ export interface RadialShape {
 export const MASK_TYPE_LABEL: Record<MaskType, string> = {
   brush: 'masks.brush',
   subject: 'masks.selectSubject',
+  background: 'masks.selectBackground',
   sky: 'masks.sky',
   linear: 'masks.linearGradient',
   radial: 'masks.radialGradient',
@@ -411,6 +414,7 @@ export function createMask(type: MaskType, name: string): Mask {
     adjustments: buildMaskAdjustments(),
     invert: false,
     strokes: [],
+    refinementKey: '',
     gradient: null,
     version: 0,
     radial: null,

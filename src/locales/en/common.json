@@ -288,7 +288,12 @@
     "copySuffix": "(copy)",
     "sky": "Sky",
     "deleteMask": "Delete {{name}}",
-    "objectHintLightweight": "Click the object to guide a lightweight foreground selection. Shift-click refinement is unavailable; refine with the brush, or drag a box around larger objects."
+    "objectHintLightweight": "Click the object to guide a lightweight foreground selection. Shift-click refinement is unavailable; refine with the brush, or drag a box around larger objects.",
+    "refineWithBrush": "Refine with brush",
+    "finishRefining": "Finish refining",
+    "selectBackground": "Select Background",
+    "selectionMasks": "Selection masks",
+    "editMasks": "Edit masks"
   },
   "presets": {
     "title": "Presets",

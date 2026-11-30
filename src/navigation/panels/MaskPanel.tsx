@@ -7,10 +7,13 @@ import {
   IconTrash,
   IconUser,
   IconDumpling,
-  IconCopy
+  IconCopy,
+  IconCropLandscape,
+  IconBackground
 } from '@tabler/icons-react'
 import {
   ActionIcon,
+  Button,
   Divider,
   Group,
   Loader,
@@ -18,6 +21,7 @@ import {
   Slider,
   Stack,
   Text,
+  Title,
   Tooltip,
   UnstyledButton,
 } from '@mantine/core'
@@ -40,6 +44,7 @@ import {
 } from '../../editor/masks'
 import { useContextMenu } from 'mantine-contextmenu'
 import { isLinuxTauri } from '../../editor/platform'
+import { LuSeparatorHorizontal } from 'react-icons/lu'
 
 /**
  * Slider metadata (label/range/step) for every mask-adjustment key. `details` is
@@ -57,15 +62,20 @@ interface AddOption {
   labelKey: string
   icon: typeof IconBrush
   disabled?: boolean
+  section: string
 }
 
 const ADD_OPTIONS: AddOption[] = [
-  { type: 'subject', labelKey: 'selectSubject', icon: IconUser },
-  { type: 'brush', labelKey: 'brush', icon: IconBrush },
-  { type: 'linear', labelKey: 'linearGradient', icon: IconLine },
-  { type: 'radial', labelKey: 'radialGradient', icon: IconCircleDot },
-  { type: 'object', labelKey: 'selectObject', icon: IconClick },
-]
+  {section: 'selection', type: 'subject', labelKey: 'selectSubject', icon: IconUser },
+  {section: 'selection', type: 'background', labelKey: 'selectBackground', icon: IconBackground },
+  {section: 'selection', type: 'object', labelKey: 'selectObject', icon: IconClick },
+  {section: 'edit', type: 'brush', labelKey: 'brush', icon: IconBrush },
+  {section: 'edit', type: 'linear', labelKey: 'linearGradient', icon: IconLine },
+  {section: 'edit', type: 'radial', labelKey: 'radialGradient', icon: IconCircleDot },
+];
+
+const SELECTION_OPTIONS: AddOption[] = ADD_OPTIONS.filter((option) => option.section === 'selection');
+const EDIT_OPTIONS: AddOption[] = ADD_OPTIONS.filter((option) => option.section === 'edit');
 
 /**
  * Whether a mask is still waiting for the user to say what to select. Only the
@@ -100,6 +110,8 @@ export function MasksPanel() {
     setActiveMask,
     setMaskAdjustment,
     setObjectPrompt,
+    refiningMaskId,
+    setRefiningMaskId,
     brush,
     setBrush,
     commit,
@@ -114,6 +126,8 @@ export function MasksPanel() {
   const atCap = masks.length >= MAX_MASKS
   const { showContextMenu } = useContextMenu();
   const active = masks.find((m) => m.id === activeMaskId) ?? null
+  const activeRefinable = active?.type === 'subject' || active?.type === 'object'
+  const isRefiningActive = activeRefinable && refiningMaskId === active?.id
   // A mask with no alpha yet has nothing to adjust: its sliders would silently
   // do nothing, which reads as a broken control rather than as "not ready".
   // An object mask that has never been prompted is in exactly that state without
@@ -125,9 +139,31 @@ export function MasksPanel() {
 
   return (
     <Stack gap="sm" p="xs">
-      <Text fw={700} size="sm">{t('masks.addNew')}</Text>
+      <Text fw={700} size="md">{t('masks.addNew')}</Text>
       <Stack gap={2}>
-        {ADD_OPTIONS.map((opt) => (
+        <Title size="sm">{t('masks.selectionMasks')}</Title>
+        {SELECTION_OPTIONS.map((opt) => (
+          <UnstyledButton
+            key={opt.labelKey}
+            disabled={disabled || opt.disabled || opt.type === null || atCap}
+            onClick={() => opt.type !== null && addMask(opt.type)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '6px 8px',
+              borderRadius: 'var(--mantine-radius-sm)',
+              opacity: disabled || opt.disabled || atCap ? 0.4 : 1,
+              cursor: disabled || opt.disabled || atCap ? 'not-allowed' : 'pointer',
+            }}
+          >
+            <opt.icon size="1.125rem" stroke={1.5} />
+            <Text size="sm">{t(`masks.${opt.labelKey}`)}</Text>
+          </UnstyledButton>
+        ))}
+        <Divider my={'md'}/>
+        <Title size="sm">{t('masks.editMasks')}</Title>
+        {EDIT_OPTIONS.map((opt) => (
           <UnstyledButton
             key={opt.labelKey}
             disabled={disabled || opt.disabled || opt.type === null || atCap}
@@ -238,6 +274,17 @@ export function MasksPanel() {
       {active !== null && (
         <>
           <Divider label={active.name} labelPosition="left" />
+          {activeRefinable && maskStatus.get(active.id) === 'ready' && (
+            <Button
+              size="xs"
+              variant={isRefiningActive ? 'filled' : 'light'}
+              leftSection={<IconBrush size="1rem" />}
+              disabled={disabled}
+              onClick={() => setRefiningMaskId(isRefiningActive ? null : active.id)}
+            >
+              {t(isRefiningActive ? 'masks.finishRefining' : 'masks.refineWithBrush')}
+            </Button>
+          )}
           {awaitingPrompt(active) && (
             // Nothing on screen would otherwise say that this mask is waiting on
             // the canvas, not on the model: it has no status, no spinner and its
@@ -270,7 +317,7 @@ export function MasksPanel() {
               />
             </Stack>
           )}
-          {active.type === 'brush' && (
+          {(active.type === 'brush' || (activeRefinable && isRefiningActive)) && (
             // Tool settings, not mask settings: they seed the *next* stroke and
             // leave the strokes already painted exactly as they are.
             <Stack gap={6}>

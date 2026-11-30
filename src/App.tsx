@@ -62,7 +62,7 @@ const PANELS: Record<string, ComponentType> = {
 function AppWindow() {
   const { t } = useTranslation(['common'])
   const { preferences } = usePreferences()
-  const { image, imageStatus, masks, activeMaskId, maskOverlayHidden, loadImage, showWelcome, closeWelcome, refreshTrashCount } = useEditor()
+  const { image, imageStatus, masks, activeMaskId, maskOverlayHidden, refiningMaskId, loadImage, showWelcome, closeWelcome, refreshTrashCount } = useEditor()
   const photoLibrary = usePhotoLibrary()
   const explorer = useFileExplorer()
   const { fullscreen, toggle: toggleFullscreen } = useFullscreen()
@@ -89,8 +89,12 @@ function AppWindow() {
   const navSide = preferences.explorerPosition
 
   const activeMask = masks.find((mask) => mask.id === activeMaskId) ?? null
+  const refiningActiveMask = activeMask !== null &&
+    (activeMask.type === 'subject' || activeMask.type === 'object') && refiningMaskId === activeMask.id
   const brushMaskId =
-    activeTool === 'masks' && activeMask?.type === 'brush' ? activeMask.id : null
+    activeTool === 'masks' && activeMask !== null && (activeMask.type === 'brush' || refiningActiveMask)
+      ? activeMask.id
+      : null
   const gradientMaskId =
     activeTool === 'masks' && activeMask?.type === 'linear' ? activeMask.id : null
   const radialMaskId =
@@ -98,7 +102,7 @@ function AppWindow() {
   const overlayMaskId =
     activeTool === 'masks' && !maskOverlayHidden ? activeMaskId : null
   const objectMaskId =
-    activeTool === 'masks' && activeMask?.type === 'object' ? activeMask.id : null
+    activeTool === 'masks' && activeMask?.type === 'object' && !refiningActiveMask ? activeMask.id : null
 
   useEffect(() => {
     const testImage = (import.meta.env as Record<string, string | undefined>).VITE_TEST_IMAGE

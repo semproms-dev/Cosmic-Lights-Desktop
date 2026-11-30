@@ -385,9 +385,9 @@ export class WebGLRenderer {
   private readonly uRadFeather: WebGLUniformLocation | null
   private readonly uRadImageSize: WebGLUniformLocation | null
 
-  // Per-mask alpha targets, keyed by mask id, with the mask version they were
-  // last rebuilt from (so `syncMasks` only re-rasterises when strokes change).
-  private readonly maskTargets = new Map<string, { target: RenderTarget; version: number }>()
+  // Per-mask alpha targets, keyed by id, with the source version and AI brush
+  // refinement key they were last rebuilt from.
+  private readonly maskTargets = new Map<string, { target: RenderTarget; version: number; refinementKey: string }>()
   // Second developed target: the mask stacking passes ping-pong between the two.
   private developed2: RenderTarget | null = null
   // Crop and orientation are stored as source data rather than as ready-made
@@ -1743,6 +1743,16 @@ export class WebGLRenderer {
     }
   }
 
+  /** Applies refinement strokes over an uploaded AI alpha without clearing it. */
+  private applyMaskRefinements(target: RenderTarget, strokes: BrushStroke[]): void {
+    const gl = this.gl
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer)
+    gl.viewport(0, 0, target.width, target.height)
+    for (const stroke of strokes) {
+      this.stampDiscsAlong(stroke.points, stroke.radius, stroke.hardness, stroke.mode)
+    }
+  }
+
   /**
    * Clears a mask target and rasterises a linear gradient into it. A `null`
    * gradient (a freshly created mask, before the first drag) leaves the target
@@ -1828,18 +1838,19 @@ export class WebGLRenderer {
       let entry = this.maskTargets.get(mask.id)
 
       if (entry === undefined) {
-        entry = { target: createRenderTarget(gl, this.imageWidth, this.imageHeight), version: -1 }
+        entry = { target: createRenderTarget(gl, this.imageWidth, this.imageHeight), version: -1, refinementKey: '' }
         this.maskTargets.set(mask.id, entry)
       }
-      // Only reconcile when something actually changed (version bump). Live
-      // painting stamps straight into the target without a bump, so it survives.
-      // Each branch marks its own work done, so a mask still waiting on its alpha
-      // keeps a stale version and gets retried next frame.
-      if (entry.version !== mask.version) {
+      // Rebuild when the source alpha or its refinements changed. Live painting
+      // stamps straight into the target; the committed stroke then changes the
+      // refinement key so this branch restores the base alpha and replays it.
+      // An AI mask still waiting for alpha remains stale and retries next frame.
+      if (entry.version !== mask.version || entry.refinementKey !== (mask.refinementKey ?? '')) {
         switch (mask.type) {
           case 'brush':
             this.rebuildMaskTarget(entry.target, mask.strokes)
             entry.version = mask.version
+            entry.refinementKey = mask.refinementKey ?? ''
             break
           case 'linear':
             // Rasterised synchronously from 4 numbers: nothing to wait for, so
@@ -1848,6 +1859,7 @@ export class WebGLRenderer {
             // as the AI branch does, would retry every frame forever.)
             this.rebuildGradientTarget(entry.target, mask.gradient)
             entry.version = mask.version
+            entry.refinementKey = mask.refinementKey ?? ''
             break
           case 'radial':
             // Same story as `linear`: rasterised synchronously from 5 numbers,
@@ -1855,15 +1867,23 @@ export class WebGLRenderer {
             // `null` shape renders as an empty target — the right result.
             this.rebuildRadialTarget(entry.target, mask.radial)
             entry.version = mask.version
+            entry.refinementKey = mask.refinementKey ?? ''
             break
           default: {
             // subject/sky/object: the alpha arrives asynchronously from the segmentation
             // worker. Until it does, leave the target empty and the version stale
             // so the next frame tries again.
             const alpha = maskAlphas.get(mask.id)
-            if (alpha !== undefined && alpha.version === mask.version) {
+            const refinementKey = mask.refinementKey ?? ''
+            if (
+              alpha !== undefined &&
+              alpha.version === mask.version &&
+              (entry.version !== mask.version || entry.refinementKey !== refinementKey)
+            ) {
               this.uploadMaskAlpha(mask.id, alpha)
+              this.applyMaskRefinements(entry.target, mask.strokes)
               entry.version = mask.version
+              entry.refinementKey = refinementKey
             }
           }
         }
@@ -1928,7 +1948,7 @@ export class WebGLRenderer {
     const maskTextureKey = hasMaskTexture
       ? masks.map((m) => `${m.id}:${m.adjustments.texture ?? 0}`).join('|')
       : ''
-    const newKey = `${adjustments.exposure}|${adjustments.contrast}|${adjustments.highlights}|${adjustments.shadows}|${adjustments.whites}|${adjustments.blacks}|${adjustments.temperature}|${adjustments.tint}|${adjustments.vibrance}|${adjustments.saturation}|${adjustments.template}|${adjustments.gradeShadowHue}|${adjustments.gradeShadowSat}|${adjustments.gradeShadowLum}|${adjustments.gradeMidHue}|${adjustments.gradeMidSat}|${adjustments.gradeMidLum}|${adjustments.gradeHighHue}|${adjustments.gradeHighSat}|${adjustments.gradeHighLum}|${adjustments.gradeBlending}|${adjustments.gradeBalance}|${adjustments.sharpness}|${adjustments.threshold}|${adjustments.colorNoise}|${adjustments.luminanceNoise}|${adjustments.luminanceDetail}|${adjustments.clarity}|${adjustments.dehaze}|${adjustments.texture}|mx(${Array.from(this.mixerUniforms(adjustments)).join(',')})|${needsBlur ? 'b' : 'n'}|${maskTextureKey}|${masks.length}|${masks.map((m) => `${m.id}:${m.version}`).join(',')}`
+    const newKey = `${adjustments.exposure}|${adjustments.contrast}|${adjustments.highlights}|${adjustments.shadows}|${adjustments.whites}|${adjustments.blacks}|${adjustments.temperature}|${adjustments.tint}|${adjustments.vibrance}|${adjustments.saturation}|${adjustments.template}|${adjustments.gradeShadowHue}|${adjustments.gradeShadowSat}|${adjustments.gradeShadowLum}|${adjustments.gradeMidHue}|${adjustments.gradeMidSat}|${adjustments.gradeMidLum}|${adjustments.gradeHighHue}|${adjustments.gradeHighSat}|${adjustments.gradeHighLum}|${adjustments.gradeBlending}|${adjustments.gradeBalance}|${adjustments.sharpness}|${adjustments.threshold}|${adjustments.colorNoise}|${adjustments.luminanceNoise}|${adjustments.luminanceDetail}|${adjustments.clarity}|${adjustments.dehaze}|${adjustments.texture}|mx(${Array.from(this.mixerUniforms(adjustments)).join(',')})|${needsBlur ? 'b' : 'n'}|${maskTextureKey}|${masks.length}|${masks.map((m) => `${m.id}:${m.version}:${m.refinementKey ?? ''}`).join(',')}`
 
     const cacheValid = viewOnly && this.developedKey === newKey
 

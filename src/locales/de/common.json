@@ -287,7 +287,10 @@
     "copySuffix": "(Kopie)",
     "sky": "Himmel",
     "deleteMask": "{{name}} löschen",
-    "objectHintLightweight": "Klicke auf das Objekt, um eine einfache Vordergrundauswahl zu steuern. Ausschließen per Umschalt-Klick ist nicht verfügbar; verbessere die Maske mit dem Pinsel oder ziehe einen Rahmen um größere Objekte."
+    "objectHintLightweight": "Klicke auf das Objekt, um eine einfache Vordergrundauswahl zu steuern. Ausschließen per Umschalt-Klick ist nicht verfügbar; verbessere die Maske mit dem Pinsel oder ziehe einen Rahmen um größere Objekte.",
+    "refineWithBrush": "Mit Pinsel verfeinern",
+    "finishRefining": "Verfeinerung beenden",
+    "selectBackground": "Hintergrund auswählen"
   },
   "presets": {
     "title": "Presets",

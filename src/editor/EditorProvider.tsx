@@ -99,6 +99,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
   // own radius/hardness/mode, so undo replays the mask exactly as painted no
   // matter where the tool sits now.
   const [brush, setBrushState] = useState<BrushSettings>(DEFAULT_BRUSH)
+  const [refiningMaskId, setRefiningMaskId] = useState<string | null>(null)
 
   /** Patches the brush settings, leaving the untouched fields alone. */
   const setBrush = (patch: Partial<BrushSettings>) => {
@@ -399,7 +400,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
     const sameType = state.masks.filter((mask) => mask.type === type).length
     const mask = createMask(type, `${t(MASK_TYPE_LABEL[type])} ${sameType + 1}`)
     dispatch({ type: 'ADD_MASK', mask })
-    if (type === 'subject' || type === 'sky') {
+    if (type === 'subject' || type === 'background' || type === 'sky') {
       void runSegmentation(mask.id, type, mask.version + 1)
     }
     return mask.id
@@ -432,7 +433,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
     const source = state.masks.find((mask) => mask.id === id)
     if (source === undefined) return null
     const alpha = maskAlphas.current.get(id)
-    const needsAlpha = source.type === 'subject' || source.type === 'sky' || source.type === 'object'
+    const needsAlpha = source.type === 'subject' || source.type === 'background' || source.type === 'sky' || source.type === 'object'
     if (needsAlpha && alpha === undefined) return null
 
     const copy = cloneMask(source, name, options)
@@ -448,7 +449,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const retryMask = (id: string): void => {
     const mask = state.masks.find((candidate) => candidate.id === id)
     if (mask === undefined) return
-    if (mask.type === 'subject' || mask.type === 'sky') {
+    if (mask.type === 'subject' || mask.type === 'background' || mask.type === 'sky') {
       void runSegmentation(id, mask.type, mask.version + 1)
       return
     }
@@ -478,7 +479,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
   }
 
   const addBrushStroke = (id: string, stroke: BrushStroke) => {
-    dispatch({ type: 'ADD_BRUSH_STROKE', id, stroke })
+    dispatch({ type: 'ADD_BRUSH_STROKE', id, stroke, refinementKey: crypto.randomUUID() })
   }
 
   const setMaskGradient = (id: string, gradient: GradientLine) => {
@@ -873,6 +874,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
         setMaskInvert,
         renameMask,
         addBrushStroke,
+        refiningMaskId,
+        setRefiningMaskId,
         brush,
         setBrush,
         setMaskGradient,

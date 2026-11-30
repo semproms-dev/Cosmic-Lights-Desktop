@@ -102,7 +102,7 @@ export type EditorAction =
   | { type: 'SET_MASK_ADJUSTMENT'; id: string; key: string; value: number }
   | { type: 'SET_MASK_INVERT'; id: string; invert: boolean }
   | { type: 'RENAME_MASK'; id: string; name: string }
-  | { type: 'ADD_BRUSH_STROKE'; id: string; stroke: BrushStroke }
+  | { type: 'ADD_BRUSH_STROKE'; id: string; stroke: BrushStroke; refinementKey: string }
   | { type: 'SET_MASK_GRADIENT'; id: string; gradient: GradientLine }
   | { type: 'SET_MASK_VERSION'; id: string; version: number }
   | { type: 'UNDO' }
@@ -431,8 +431,10 @@ export function editorReducer(
         masks: updateMask(state.masks, action.id, (mask) => ({
           ...mask,
           strokes: [...mask.strokes, action.stroke],
-          // Bump the pixel-data revision so the cached alpha is rebuilt.
-          version: mask.version + 1,
+          // Brush masks are generated entirely from strokes. AI masks keep
+          // their segmentation version and use a separate key for refinements.
+          version: mask.type === 'brush' ? mask.version + 1 : mask.version,
+          refinementKey: mask.type === 'brush' ? mask.refinementKey : action.refinementKey,
         })),
         imageDirty: true,
       }

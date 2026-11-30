@@ -287,7 +287,10 @@
     "copySuffix": "(copia)",
     "sky": "Cielo",
     "deleteMask": "Elimina {{name}}",
-    "objectHintLightweight": "Fai clic sull’oggetto per guidare una selezione leggera del primo piano. L’esclusione con Maiusc-clic non è disponibile; rifinisci la maschera con il pennello o trascina un riquadro attorno agli oggetti più grandi."
+    "objectHintLightweight": "Fai clic sull’oggetto per guidare una selezione leggera del primo piano. L’esclusione con Maiusc-clic non è disponibile; rifinisci la maschera con il pennello o trascina un riquadro attorno agli oggetti più grandi.",
+    "refineWithBrush": "Rifinisci con il pennello",
+    "finishRefining": "Termina rifinitura",
+    "selectBackground": "Seleziona sfondo"
   },
   "presets": {
     "title": "Preset",

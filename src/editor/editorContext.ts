@@ -219,8 +219,12 @@ export interface EditorState {
   setMaskInvert: (id: string, invert: boolean) => void
   /** Renames a mask. */
   renameMask: (id: string, name: string) => void
-  /** Appends a freehand brush stroke to a brush mask. */
+  /** Appends a freehand brush stroke to a brush or AI mask refinement. */
   addBrushStroke: (id: string, stroke: BrushStroke) => void
+  /** AI mask currently in brush-refinement mode, if any. */
+  refiningMaskId: string | null
+  /** Enters or leaves brush-refinement mode for an AI mask. */
+  setRefiningMaskId: (id: string | null) => void
   /**
    * Live brush-tool settings (size/hardness/add-erase). Transient UI state, like
    * {@link maskOverlayHidden}: strokes carry their own copy, so this never

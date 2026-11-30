@@ -287,7 +287,12 @@
     "copySuffix": "(còpia)",
     "sky": "Cel",
     "deleteMask": "Elimina {{name}}",
-    "objectHintLightweight": "Fes clic a l’objecte per orientar una selecció lleugera del primer pla. No es pot excloure amb Majúscules-clic; retoca la màscara amb el pinzell o arrossega un quadre al voltant dels objectes grans."
+    "objectHintLightweight": "Fes clic a l’objecte per orientar una selecció lleugera del primer pla. No es pot excloure amb Majúscules-clic; retoca la màscara amb el pinzell o arrossega un quadre al voltant dels objectes grans.",
+    "refineWithBrush": "Retoca amb el pinzell",
+    "finishRefining": "Acaba el retoc",
+    "selectBackground": "Selecciona el fons",
+    "selectionMasks": "Màscares de selecció",
+    "editMasks": "Màscares d’edició"
   },
   "presets": {
     "title": "Predefinits",

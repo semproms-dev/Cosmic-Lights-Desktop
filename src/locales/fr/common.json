@@ -287,7 +287,10 @@
     "copySuffix": "(copie)",
     "sky": "Ciel",
     "deleteMask": "Supprimer {{name}}",
-    "objectHintLightweight": "Cliquez sur l’objet pour guider une sélection légère du premier plan. L’exclusion par Maj+clic n’est pas disponible ; retouchez le masque au pinceau ou faites glisser un cadre autour des grands objets."
+    "objectHintLightweight": "Cliquez sur l’objet pour guider une sélection légère du premier plan. L’exclusion par Maj+clic n’est pas disponible ; retouchez le masque au pinceau ou faites glisser un cadre autour des grands objets.",
+    "refineWithBrush": "Retoucher au pinceau",
+    "finishRefining": "Terminer la retouche",
+    "selectBackground": "Sélectionner l’arrière-plan"
   },
   "presets": {
     "title": "Préréglages",

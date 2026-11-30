@@ -288,7 +288,12 @@
     "copySuffix": "(copia)",
     "sky": "Cielo",
     "deleteMask": "Eliminar {{name}}",
-    "objectHintLightweight": "Haz clic sobre el objeto para orientar una selección ligera del primer plano. No se puede excluir con Mayús+clic; retoca la máscara con el pincel o arrastra un cuadro alrededor de objetos grandes."
+    "objectHintLightweight": "Haz clic sobre el objeto para orientar una selección ligera del primer plano. No se puede excluir con Mayús+clic; retoca la máscara con el pincel o arrastra un cuadro alrededor de objetos grandes.",
+    "refineWithBrush": "Retocar con pincel",
+    "finishRefining": "Terminar retoque",
+    "selectBackground": "Seleccionar fondo",
+    "selectionMasks": "Máscaras de selección",
+    "editMasks": "Máscaras de edición"
   },
   "presets": {
     "title": "Presets",

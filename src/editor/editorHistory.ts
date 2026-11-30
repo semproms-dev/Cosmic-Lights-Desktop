@@ -131,6 +131,7 @@ const maskEquals = (a: Mask, b: Mask): boolean =>
   a.name === b.name &&
   a.invert === b.invert &&
   a.version === b.version &&
+  a.refinementKey === b.refinementKey &&
   recordEquals(a.adjustments, b.adjustments) &&
   strokesEqual(a.strokes, b.strokes) &&
   gradientEquals(a.gradient, b.gradient)
