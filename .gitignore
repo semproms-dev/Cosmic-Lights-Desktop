@@ -30,3 +30,6 @@ dist-ssr
 # El logo se importa desde el frontend: debe estar versionado o `pnpm build`
 # falla en un checkout limpio (CI).
 !src/assets/CosmicLightsLogo.png
+
+# Runtime de VC++ que el CI copia antes de empaquetar el instalador de Windows.
+src-tauri/resources/vcrt/

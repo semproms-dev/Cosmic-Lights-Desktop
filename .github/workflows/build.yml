@@ -70,6 +70,40 @@ jobs:
           brew install libomp
           echo "LIBOMP_PREFIX=$(brew --prefix libomp)" >> "$GITHUB_ENV"
 
+      - name: Stage Visual C++ runtime (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if ($env:VCToolsRedistDir) {
+            $redist = $env:VCToolsRedistDir.TrimEnd('\')
+            if (-not (Test-Path (Join-Path $redist "x64"))) {
+              $redist = Get-ChildItem $redist -Directory |
+                Sort-Object Name -Descending |
+                Select-Object -First 1 -ExpandProperty FullName
+            }
+          } else {
+            $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+            $vsPath = & $vswhere -latest -products * `
+              -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+              -property installationPath
+            if (-not $vsPath) { throw "Visual Studio with the MSVC toolchain was not found" }
+            $redistRoot = Join-Path $vsPath "VC\Redist\MSVC"
+            $redist = Get-ChildItem $redistRoot -Directory |
+              Sort-Object Name -Descending |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $redist) { throw "The VC++ redistributable directory was not found" }
+
+          $dest = "src-tauri/resources/vcrt"
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          Copy-Item (Join-Path $redist "x64\Microsoft.VC*.CRT\*.dll") $dest -Force
+          Copy-Item (Join-Path $redist "x64\Microsoft.VC*.OpenMP\*.dll") $dest -Force
+
+          if (-not (Test-Path (Join-Path $dest "vcomp140.dll"))) {
+            throw "vcomp140.dll was not staged"
+          }
+          Get-ChildItem $dest | Select-Object Name, Length
+
       - uses: pnpm/action-setup@v4
         with:
           version: 11
