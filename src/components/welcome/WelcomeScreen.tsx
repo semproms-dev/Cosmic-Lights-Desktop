@@ -1,4 +1,4 @@
-import { CSSProperties, Text, Title, Tooltip } from '@mantine/core'
+import { CSSProperties, Loader, Text, Title, Tooltip } from '@mantine/core'
 import { ArrowRightIcon, ClockCounterClockwiseIcon, FolderOpenIcon, GearIcon } from '@phosphor-icons/react'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { useEffect, useState, type MouseEvent } from 'react'
@@ -35,13 +35,15 @@ const SLIDES: Slide[] = [
 
 const SECONDS_PER_SLIDE = 5
 
+type WelcomeAction = 'continue' | 'directory' | 'empty' | 'settings'
+
 interface WelcomeScreenProps {
   lastFolderPath: string | null
   lastPhotoPath: string | null
-  onContinue: () => void
-  onNewDirectory: () => void
-  onOpenSettings: () => void
-  onOpenEmpty: () => void
+  onContinue: () => void | Promise<void>
+  onNewDirectory: () => void | Promise<void>
+  onOpenSettings: () => void | Promise<void>
+  onOpenEmpty: () => void | Promise<void>
 }
 
 /** File-name part of a path, without needing the async Tauri path helper. */
@@ -70,6 +72,7 @@ export function WelcomeScreen({
   const photo = fileLabel(lastPhotoPath)
   const totalDuration = SECONDS_PER_SLIDE * SLIDES.length
   const [active, setActive] = useState(0)
+  const [busyAction, setBusyAction] = useState<WelcomeAction | null>(null)
 
   useEffect(() => {
     const id = window.setInterval(
@@ -82,6 +85,18 @@ export function WelcomeScreen({
   const handleLinkClick = (url: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
     openExternal(url)
+  }
+
+  const runAction = async (action: WelcomeAction, callback: () => void | Promise<void>) => {
+    if (busyAction !== null) return
+    setBusyAction(action)
+    try {
+      await callback()
+    } catch (error) {
+      logger.error(`Welcome: ${action} action failed`, error)
+    } finally {
+      setBusyAction(null)
+    }
   }
 
   return (
@@ -126,11 +141,14 @@ export function WelcomeScreen({
           <button
             type="button"
             className={classes.option}
-            disabled={lastFolderPath === null}
-            onClick={onContinue}
+            disabled={lastFolderPath === null || busyAction !== null}
+            aria-busy={busyAction === 'continue'}
+            onClick={() => void runAction('continue', onContinue)}
           >
             <span className={classes.icon} aria-hidden="true">
-              <ClockCounterClockwiseIcon size={26} />
+              {busyAction === 'continue'
+                ? <Loader size={24} />
+                : <ClockCounterClockwiseIcon size={26} />}
             </span>
             <span className={classes.optionText}>
               <Text fw={600}>{t('welcome.continue')}</Text>
@@ -144,9 +162,17 @@ export function WelcomeScreen({
             </span>
           </button>
 
-          <button type="button" className={classes.option} onClick={onNewDirectory}>
+          <button
+            type="button"
+            className={classes.option}
+            disabled={busyAction !== null}
+            aria-busy={busyAction === 'directory'}
+            onClick={() => void runAction('directory', onNewDirectory)}
+          >
             <span className={classes.icon} aria-hidden="true">
-              <FolderOpenIcon size={26} />
+              {busyAction === 'directory'
+                ? <Loader size={24} />
+                : <FolderOpenIcon size={26} />}
             </span>
             <span className={classes.optionText}>
               <Text fw={600}>{t('welcome.newDirectory')}</Text>
@@ -154,9 +180,17 @@ export function WelcomeScreen({
             </span>
           </button>
 
-          <button type="button" className={classes.option} onClick={onOpenEmpty}>
+          <button
+            type="button"
+            className={classes.option}
+            disabled={busyAction !== null}
+            aria-busy={busyAction === 'empty'}
+            onClick={() => void runAction('empty', onOpenEmpty)}
+          >
             <span className={classes.icon} aria-hidden="true">
-              <ArrowRightIcon size={26} />
+              {busyAction === 'empty'
+                ? <Loader size={24} />
+                : <ArrowRightIcon size={26} />}
             </span>
             <span className={classes.optionText}>
               <Text fw={600}>{t('welcome.openEmpty')}</Text>
@@ -164,9 +198,17 @@ export function WelcomeScreen({
             </span>
           </button>
 
-          <button type="button" className={classes.option} onClick={onOpenSettings}>
+          <button
+            type="button"
+            className={classes.option}
+            disabled={busyAction !== null}
+            aria-busy={busyAction === 'settings'}
+            onClick={() => void runAction('settings', onOpenSettings)}
+          >
             <span className={classes.icon} aria-hidden="true">
-              <GearIcon size={26} />
+              {busyAction === 'settings'
+                ? <Loader size={24} />
+                : <GearIcon size={26} />}
             </span>
             <span className={classes.optionText}>
               <Text fw={600}>{t('topNav.settings')}</Text>

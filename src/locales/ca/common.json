@@ -248,7 +248,6 @@
     "radialGradient": "Gradient radial",
     "selectObject": "Selecciona objecte",
     "objectHint": "Fes clic a l'objecte. Majúscules-clic per excloure, arrossega per emmarcar-lo.",
-    "objectTemporarilyDisabled": "La selecció d'objectes està desactivada temporalment a Linux mentre investiguem el consum de memòria.",
     "granularity": "Mida de selecció",
     "granularityAuto": "Automàtic",
     "granularityWhole": "Tot",
@@ -287,7 +286,8 @@
     "contextRemoveMask": "Elimina la màscara",
     "copySuffix": "(còpia)",
     "sky": "Cel",
-    "deleteMask": "Elimina {{name}}"
+    "deleteMask": "Elimina {{name}}",
+    "objectHintLightweight": "Fes clic a l’objecte per orientar una selecció lleugera del primer pla. No es pot excloure amb Majúscules-clic; retoca la màscara amb el pinzell o arrossega un quadre al voltant dels objectes grans."
   },
   "presets": {
     "title": "Predefinits",

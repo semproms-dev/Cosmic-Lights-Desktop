@@ -248,7 +248,6 @@
     "radialGradient": "Gradiente radial",
     "selectObject": "Seleccionar obxecto",
     "objectHint": "Fai clic no obxecto. Maiúscula-clic para excluír, arrastra para enmarcalo.",
-    "objectTemporarilyDisabled": "A selección de obxecto está desactivada temporalmente en Linux mentres investigamos o consumo de memoria.",
     "granularity": "Tamaño de selección",
     "granularityAuto": "Automático",
     "granularityWhole": "Todo",
@@ -287,7 +286,8 @@
     "contextRemoveMask": "Eliminar a máscara",
     "copySuffix": "(copia)",
     "sky": "Ceo",
-    "deleteMask": "Eliminar {{name}}"
+    "deleteMask": "Eliminar {{name}}",
+    "objectHintLightweight": "Fai clic no obxecto para guiar unha selección lixeira do primeiro plano. Non se pode excluír con Maiúscula-clic; retoca a máscara co pincel ou arrastra un cadro arredor dos obxectos grandes."
   },
   "presets": {
     "title": "Predefinidos",

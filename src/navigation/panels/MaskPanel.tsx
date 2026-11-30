@@ -111,7 +111,6 @@ export function MasksPanel() {
   } = useEditor()
 
   const disabled = image === null || isDenoising
-  const objectSelectionDisabled = isLinuxTauri()
   const atCap = masks.length >= MAX_MASKS
   const { showContextMenu } = useContextMenu();
   const active = masks.find((m) => m.id === activeMaskId) ?? null
@@ -131,7 +130,7 @@ export function MasksPanel() {
         {ADD_OPTIONS.map((opt) => (
           <UnstyledButton
             key={opt.labelKey}
-            disabled={disabled || opt.disabled || opt.type === null || atCap || (opt.type === 'object' && objectSelectionDisabled)}
+            disabled={disabled || opt.disabled || opt.type === null || atCap}
             onClick={() => opt.type !== null && addMask(opt.type)}
             style={{
               display: 'flex',
@@ -139,8 +138,8 @@ export function MasksPanel() {
               gap: 8,
               padding: '6px 8px',
               borderRadius: 'var(--mantine-radius-sm)',
-              opacity: disabled || opt.disabled || atCap || (opt.type === 'object' && objectSelectionDisabled) ? 0.4 : 1,
-              cursor: disabled || opt.disabled || atCap || (opt.type === 'object' && objectSelectionDisabled) ? 'not-allowed' : 'pointer',
+              opacity: disabled || opt.disabled || atCap ? 0.4 : 1,
+              cursor: disabled || opt.disabled || atCap ? 'not-allowed' : 'pointer',
             }}
           >
             <opt.icon size="1.125rem" stroke={1.5} />
@@ -148,10 +147,6 @@ export function MasksPanel() {
           </UnstyledButton>
         ))}
       </Stack>
-      {objectSelectionDisabled && (
-        <Text size="xs" c="dimmed">{t('masks.objectTemporarilyDisabled')}</Text>
-      )}
-
       {masks.length > 0 && (
         <>
           <Divider label={t('masks.title')} labelPosition="left" />
@@ -247,9 +242,11 @@ export function MasksPanel() {
             // Nothing on screen would otherwise say that this mask is waiting on
             // the canvas, not on the model: it has no status, no spinner and its
             // controls are disabled.
-            <Text size="xs" c="dimmed">{t('masks.objectHint')}</Text>
+            <Text size="xs" c="dimmed">
+              {t(isLinuxTauri() ? 'masks.objectHintLightweight' : 'masks.objectHint')}
+            </Text>
           )}
-          {active.type === 'object' && !awaitingPrompt(active) && active.prompt !== null && (
+          {!isLinuxTauri() && active.type === 'object' && !awaitingPrompt(active) && active.prompt !== null && (
             // One click means three things at once (the eye, the face, the
             // person) and SAM's confidence does not rank them by intent, so the
             // reading is the user's to pick. Changing it re-decodes against the

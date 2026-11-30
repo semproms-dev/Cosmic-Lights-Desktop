@@ -249,7 +249,6 @@
     "radialGradient": "Radial Gradient",
     "selectObject": "Select object",
     "objectHint": "Click the object. Shift-click to exclude, drag to box it.",
-    "objectTemporarilyDisabled": "Object selection is temporarily disabled on Linux while we investigate memory use.",
     "granularity": "Selection size",
     "granularityAuto": "Auto",
     "granularityWhole": "Whole",
@@ -288,7 +287,8 @@
     "contextRemoveMask": "Remove mask",
     "copySuffix": "(copy)",
     "sky": "Sky",
-    "deleteMask": "Delete {{name}}"
+    "deleteMask": "Delete {{name}}",
+    "objectHintLightweight": "Click the object to guide a lightweight foreground selection. Shift-click refinement is unavailable; refine with the brush, or drag a box around larger objects."
   },
   "presets": {
     "title": "Presets",

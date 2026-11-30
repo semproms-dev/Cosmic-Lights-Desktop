@@ -21,6 +21,7 @@ import type { Preset } from './presets'
 import { deleteSidecar, readSidecar, writeSidecar, type EditSnapshot } from './sidecar'
 import { createMask, duplicateMask as cloneMask, DEFAULT_BRUSH, isPromptEmpty, MASK_TYPE_LABEL, MAX_MASKS, type BrushSettings, type BrushStroke, type DuplicateMaskOptions, type GradientLine, type MaskType, type ObjectPrompt, type RadialShape } from './masks'
 import { fitWithin } from './segmentation/alpha'
+import { createObjectCrop, placeObjectCropAlpha } from './segmentation/objectCrop'
 import { TransformersSegmentationProvider, type SegmentationProvider } from './segmentation/TransformersSegmentationProvider'
 import { U2NETP_INPUT_SIZE, type MaskAlphaCache, type MaskStatus, type SegmentationKind, type SubjectModel } from './segmentation/types'
 import { isTauri } from '@tauri-apps/api/core'
@@ -254,7 +255,6 @@ export function EditorProvider({ children }: EditorProviderProps) {
     prompt: ObjectPrompt,
     version: number,
   ): Promise<void> => {
-    if (isLinuxTauri()) return
     try {
       const image = state.image
       if (image === null) return
@@ -269,12 +269,21 @@ export function EditorProvider({ children }: EditorProviderProps) {
       objectRequests.current.set(id, version)
       setMaskStatus((current) => new Map(current).set(id, 'loading'))
       const provider = ensureProvider()
-      const alpha = await provider.segmentObject(
-        () => createInferenceBitmap(image.bitmap),
-        imageId.current,
-        prompt,
-        id,
-      )
+      // WebKitGTK's WASM heap cannot safely hold SlimSAM's image encoder. On
+      // Linux, focus the proven low-memory U²-Netp subject model on a prompt
+      // crop, then place its alpha back into full-image coordinates.
+      const alpha = isLinuxTauri()
+        ? await (async () => {
+            const crop = await createObjectCrop(image.bitmap, prompt, U2NETP_INPUT_SIZE)
+            const croppedAlpha = await provider.segment(crop.bitmap, 'subject')
+            return placeObjectCropAlpha(croppedAlpha, crop.bounds, U2NETP_INPUT_SIZE)
+          })()
+        : await provider.segmentObject(
+            () => createInferenceBitmap(image.bitmap),
+            imageId.current,
+            prompt,
+            id,
+          )
       if (objectRequests.current.get(id) !== version) return
       maskAlphas.current.set(id, { ...alpha, version })
       dispatch({ type: 'SET_MASK_VERSION', id, version })
@@ -379,7 +388,6 @@ export function EditorProvider({ children }: EditorProviderProps) {
   }
 
   const setObjectPrompt = (id: string, prompt: ObjectPrompt): void => {
-    if (isLinuxTauri()) return
     const mask = state.masks.find((candidate) => candidate.id === id)
     if (mask === undefined) return
     dispatch({ type: 'SET_MASK_PROMPT', id, prompt })
@@ -387,7 +395,6 @@ export function EditorProvider({ children }: EditorProviderProps) {
   }
 
   const addMask = (type: MaskType): string | null => {
-    if (type === 'object' && isLinuxTauri()) return null
     if (state.masks.length >= MAX_MASKS) return null
     const sameType = state.masks.filter((mask) => mask.type === type).length
     const mask = createMask(type, `${t(MASK_TYPE_LABEL[type])} ${sameType + 1}`)
@@ -424,7 +431,6 @@ export function EditorProvider({ children }: EditorProviderProps) {
     if (state.masks.length >= MAX_MASKS) return null
     const source = state.masks.find((mask) => mask.id === id)
     if (source === undefined) return null
-    if (source.type === 'object' && isLinuxTauri()) return null
     const alpha = maskAlphas.current.get(id)
     const needsAlpha = source.type === 'subject' || source.type === 'sky' || source.type === 'object'
     if (needsAlpha && alpha === undefined) return null
@@ -442,7 +448,6 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const retryMask = (id: string): void => {
     const mask = state.masks.find((candidate) => candidate.id === id)
     if (mask === undefined) return
-    if (mask.type === 'object' && isLinuxTauri()) return
     if (mask.type === 'subject' || mask.type === 'sky') {
       void runSegmentation(id, mask.type, mask.version + 1)
       return

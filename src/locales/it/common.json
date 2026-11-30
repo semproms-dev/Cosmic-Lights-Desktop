@@ -248,7 +248,6 @@
     "radialGradient": "Gradiente radiale",
     "selectObject": "Seleziona oggetto",
     "objectHint": "Fai clic sull'oggetto. Maiusc+clic per escludere, trascina per riquadrarlo.",
-    "objectTemporarilyDisabled": "La selezione dell'oggetto è temporaneamente disattivata su Linux mentre analizziamo l'uso della memoria.",
     "granularity": "Dimensione della selezione",
     "granularityAuto": "Auto",
     "granularityWhole": "Insieme",
@@ -287,7 +286,8 @@
     "contextRemoveMask": "Rimuovi maschera",
     "copySuffix": "(copia)",
     "sky": "Cielo",
-    "deleteMask": "Elimina {{name}}"
+    "deleteMask": "Elimina {{name}}",
+    "objectHintLightweight": "Fai clic sull’oggetto per guidare una selezione leggera del primo piano. L’esclusione con Maiusc-clic non è disponibile; rifinisci la maschera con il pennello o trascina un riquadro attorno agli oggetti più grandi."
   },
   "presets": {
     "title": "Preset",

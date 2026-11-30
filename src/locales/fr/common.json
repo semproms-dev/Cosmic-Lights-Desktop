@@ -248,7 +248,6 @@
     "radialGradient": "Dégradé radial",
     "selectObject": "Sélectionner un objet",
     "objectHint": "Cliquez sur l'objet. Maj+clic pour exclure, faites glisser pour l'encadrer.",
-    "objectTemporarilyDisabled": "La sélection d'objet est temporairement désactivée sous Linux pendant l'analyse de la mémoire.",
     "granularity": "Taille de la sélection",
     "granularityAuto": "Auto",
     "granularityWhole": "Ensemble",
@@ -287,7 +286,8 @@
     "contextRemoveMask": "Supprimer le masque",
     "copySuffix": "(copie)",
     "sky": "Ciel",
-    "deleteMask": "Supprimer {{name}}"
+    "deleteMask": "Supprimer {{name}}",
+    "objectHintLightweight": "Cliquez sur l’objet pour guider une sélection légère du premier plan. L’exclusion par Maj+clic n’est pas disponible ; retouchez le masque au pinceau ou faites glisser un cadre autour des grands objets."
   },
   "presets": {
     "title": "Préréglages",

@@ -248,7 +248,6 @@
     "radialGradient": "Radialer Verlauf",
     "selectObject": "Objekt auswählen",
     "objectHint": "Klicke auf das Objekt. Umschalt+Klick zum Ausschließen, ziehen für einen Rahmen.",
-    "objectTemporarilyDisabled": "Die Objektauswahl ist unter Linux vorübergehend deaktiviert, während wir den Speicherverbrauch untersuchen.",
     "granularity": "Auswahlgröße",
     "granularityAuto": "Auto",
     "granularityWhole": "Ganzes",
@@ -287,7 +286,8 @@
     "contextRemoveMask": "Maske entfernen",
     "copySuffix": "(Kopie)",
     "sky": "Himmel",
-    "deleteMask": "{{name}} löschen"
+    "deleteMask": "{{name}} löschen",
+    "objectHintLightweight": "Klicke auf das Objekt, um eine einfache Vordergrundauswahl zu steuern. Ausschließen per Umschalt-Klick ist nicht verfügbar; verbessere die Maske mit dem Pinsel oder ziehe einen Rahmen um größere Objekte."
   },
   "presets": {
     "title": "Presets",

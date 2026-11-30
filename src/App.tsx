@@ -216,8 +216,8 @@ function AppWindow() {
             <WelcomeScreen
               lastFolderPath={photoLibrary.lastFolderPath}
               lastPhotoPath={photoLibrary.lastPhotoPath}
-              onContinue={() => void handleContinue()}
-              onNewDirectory={() => void handleNewDirectory()}
+              onContinue={handleContinue}
+              onNewDirectory={handleNewDirectory}
               onOpenSettings={openSettings}
               onOpenEmpty={closeWelcome}
             />

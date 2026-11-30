@@ -248,7 +248,6 @@
     "radialGradient": "Gradiente erradiala",
     "selectObject": "Hautatu objektua",
     "objectHint": "Egin klik objektuan. Maius-klika baztertzeko, arrastatu kutxa egiteko.",
-    "objectTemporarilyDisabled": "Objektu-hautaketa aldi baterako desgaituta dago Linuxen memoria-kontsumoa aztertzen dugun bitartean.",
     "granularity": "Hautapen-tamaina",
     "granularityAuto": "Automatikoa",
     "granularityWhole": "Osoa",
@@ -287,7 +286,8 @@
     "contextRemoveMask": "Kendu maskara",
     "copySuffix": "(kopia)",
     "sky": "Zerua",
-    "deleteMask": "Ezabatu {{name}}"
+    "deleteMask": "Ezabatu {{name}}",
+    "objectHintLightweight": "Egin klik objektuan lehen planoko hautaketa arina gidatzeko. Ezin da Maius-klik bidez baztertu; ukitu maskara pintzelarekin edo arrastatu koadro bat objektu handien inguruan."
   },
   "presets": {
     "title": "Aurrezarpenak",
