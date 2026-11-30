@@ -26,3 +26,7 @@ dist-ssr
 *.png
 *.jpg
 *.dng
+
+# El logo se importa desde el frontend: debe estar versionado o `pnpm build`
+# falla en un checkout limpio (CI).
+!src/assets/CosmicLightsLogo.png
