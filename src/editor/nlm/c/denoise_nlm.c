@@ -85,8 +85,12 @@ float* nlm_denoise_with_progress(
 
         // -> Unknown pragmas are ignored by compilers built without OpenMP,
         //    so the file still compiles if the flags are not enabled.
-        #pragma omp parallel for schedule(dynamic, 1)
-        for (int y = band_start; y < band_end; y++) {
+        //    MSVC only implements OpenMP 2.0 and requires the canonical form
+        //    `for (i = lb; i < ub; i++)`: declaring `int y` inside the `for`
+        //    init is accepted by GCC/Clang but raises C3015 on Windows.
+        int y;
+        #pragma omp parallel for
+        for (y = band_start; y < band_end; y++) {
             for (int x = 0; x < width; x++) {
                 float sum_weight = 0.0f;
                 float sum_values = 0.0f;
