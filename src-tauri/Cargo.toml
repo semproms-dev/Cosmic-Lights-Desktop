@@ -1,9 +1,9 @@
 [package]
-name = "Cosmic Lights"
+name = "cosmiclights"
 version = "0.1.0"
 description = "The free RAW editor"
 authors = ["Luis Adelantado Romero"]
-edition = "2026"
+edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
