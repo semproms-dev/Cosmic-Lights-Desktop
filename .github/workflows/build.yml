@@ -41,7 +41,8 @@ jobs:
             args: '--target aarch64-apple-darwin --bundles dmg'
             artifacts: src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
           - name: macos-x64
-            platform: macos-latest
+            # Intel nativo: brew instala libomp para x86_64, no para arm64.
+            platform: macos-15-intel
             rustTarget: x86_64-apple-darwin
             args: '--target x86_64-apple-darwin --bundles dmg'
             artifacts: src-tauri/target/x86_64-apple-darwin/release/bundle/dmg/*.dmg
@@ -61,6 +62,13 @@ jobs:
             libssl-dev \
             patchelf \
             xdg-utils
+
+      - name: Install OpenMP (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew update
+          brew install libomp
+          echo "LIBOMP_PREFIX=$(brew --prefix libomp)" >> "$GITHUB_ENV"
 
       - uses: pnpm/action-setup@v4
         with:
@@ -90,6 +98,7 @@ jobs:
           # abrirlo con clic derecho > Abrir. Para distribuirlo hace falta un
           # certificado Developer ID y notarización (secrets de Apple).
           CI: true
+          LIBOMP_PREFIX: ${{ env.LIBOMP_PREFIX }}
 
       - name: Upload installers
         uses: actions/upload-artifact@v4
