@@ -286,6 +286,7 @@
     "contextDuplicate": "Duplicate mask",
     "contextRemoveMask": "Remove mask",
     "copySuffix": "(copy)",
+    "edit": "Rename",
     "sky": "Sky",
     "deleteMask": "Delete {{name}}",
     "objectHintLightweight": "Click the object to guide a lightweight foreground selection. Shift-click refinement is unavailable; refine with the brush, or drag a box around larger objects.",

@@ -90,7 +90,8 @@ function AppWindow() {
 
   const activeMask = masks.find((mask) => mask.id === activeMaskId) ?? null
   const refiningActiveMask = activeMask !== null &&
-    (activeMask.type === 'subject' || activeMask.type === 'object') && refiningMaskId === activeMask.id
+    (activeMask.type === 'subject' || activeMask.type === 'background' || activeMask.type === 'sky' || activeMask.type === 'object') &&
+    refiningMaskId === activeMask.id
   const brushMaskId =
     activeTool === 'masks' && activeMask !== null && (activeMask.type === 'brush' || refiningActiveMask)
       ? activeMask.id

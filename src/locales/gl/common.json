@@ -285,6 +285,7 @@
     "contextDuplicate": "Duplicar a máscara",
     "contextRemoveMask": "Eliminar a máscara",
     "copySuffix": "(copia)",
+    "edit": "Renomear",
     "sky": "Ceo",
     "deleteMask": "Eliminar {{name}}",
     "objectHintLightweight": "Fai clic no obxecto para guiar unha selección lixeira do primeiro plano. Non se pode excluír con Maiúscula-clic; retoca a máscara co pincel ou arrastra un cadro arredor dos obxectos grandes.",

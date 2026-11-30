@@ -10,9 +10,9 @@ export const MASK_GRANULARITIES: readonly MaskGranularity[] = ['auto', 'whole', 
 /**
  * How a mask's alpha map is produced. All resolve to the same thing — a
  * single-channel weight per pixel — but differ in how that weight is generated:
- * `brush` from freehand strokes, `subject`/`sky` from an in-browser segmentation
- * model, `linear` from a rasterised gradient ramp. The application pipeline
- * treats them identically.
+ * `brush` from freehand strokes, `subject`/`background`/`object` from in-browser
+ * segmentation models, `sky` from a pixel-based region grower, `linear`/`radial`
+ * from rasterised shapes. The application pipeline treats them identically.
  */
 export type MaskType = 'brush' | 'subject' | 'background' | 'sky' | 'linear' | 'radial' | 'object'
 

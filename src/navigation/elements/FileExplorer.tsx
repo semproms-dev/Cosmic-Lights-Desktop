@@ -1,6 +1,6 @@
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ActionIcon, Badge, Button, Group, Loader, Menu, Modal, Text, TextInput, Tooltip } from '@mantine/core'
+import { ActionIcon, Badge, Button, Group, Loader, Modal, Text, TextInput, Tooltip } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowsClockwiseIcon,
@@ -8,7 +8,6 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   ClockCounterClockwiseIcon,
-  DotsThreeOutlineVerticalIcon,
   FolderOpenIcon,
   FolderPlusIcon,
   FolderSimpleIcon,

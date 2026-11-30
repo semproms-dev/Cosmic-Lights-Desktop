@@ -285,6 +285,7 @@
     "contextDuplicate": "Maske duplizieren",
     "contextRemoveMask": "Maske entfernen",
     "copySuffix": "(Kopie)",
+    "edit": "Umbenennen",
     "sky": "Himmel",
     "deleteMask": "{{name}} löschen",
     "objectHintLightweight": "Klicke auf das Objekt, um eine einfache Vordergrundauswahl zu steuern. Ausschließen per Umschalt-Klick ist nicht verfügbar; verbessere die Maske mit dem Pinsel oder ziehe einen Rahmen um größere Objekte.",

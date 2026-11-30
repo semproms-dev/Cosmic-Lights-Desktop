@@ -76,7 +76,8 @@ export interface ModelPrompt {
 
 /**
  * A job sent from the main thread to the worker. Discriminate on `op`:
- * - `segment` — one-shot background removal (Subject), as before.
+ * - `segment` — one-shot generated mask: subject/background from a model, sky
+ *   from the pixel-based grower. `kind` selects the generator.
  * - `embed` — SAM stage 1: run the (expensive) image encoder once per image and
  *   cache its embedding, keyed by `imageId`.
  * - `decode` — SAM stage 2: run the (cheap) mask decoder against the cached
@@ -86,7 +87,7 @@ export interface ModelPrompt {
  * must clone it (`createImageBitmap`) if it still needs the pixels.
  */
 export type SegmentationRequest =
-  | { op: 'segment'; id: number; bitmap: ImageBitmap; model?: SubjectModel }
+  | { op: 'segment'; id: number; bitmap: ImageBitmap; kind: SegmentationKind; model?: SubjectModel }
   | { op: 'embed'; id: number; imageId: number; bitmap: ImageBitmap }
   | { op: 'decode'; id: number; imageId: number; prompt: ModelPrompt; key?: string }
 

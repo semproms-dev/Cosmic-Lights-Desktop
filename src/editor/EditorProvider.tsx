@@ -36,12 +36,19 @@ import { countTrashEntries } from './trash'
 const historyReducer = undoable(editorReducer)
 
 /**
- * Clones the photo at the size the model actually consumes. A full-resolution
+ * Clones the photo at the size the generator actually consumes. A full-resolution
  * clone of a 24 MP image is ~96 MB of RGBA held on the main thread for nothing:
- * the worker would immediately scale it down to {@link fitWithin}'s size anyway.
+ * the worker would immediately scale it down anyway.
+ *
+ * Sky keeps the frame's aspect ratio: it is analysed by a pixel grower rather
+ * than fed into U²-Netp's fixed square graph.
  */
-function createInferenceBitmap(bitmap: ImageBitmap, model: SubjectModel = 'ormbg'): Promise<ImageBitmap> {
-  const { width, height } = model === 'u2netp'
+function createInferenceBitmap(
+  bitmap: ImageBitmap,
+  model: SubjectModel = 'ormbg',
+  kind: SegmentationKind = 'subject',
+): Promise<ImageBitmap> {
+  const { width, height } = kind !== 'sky' && model === 'u2netp'
     ? { width: U2NETP_INPUT_SIZE, height: U2NETP_INPUT_SIZE }
     : fitWithin(bitmap.width, bitmap.height)
   if (width === bitmap.width && height === bitmap.height) {
@@ -239,7 +246,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
       setMaskStatus((current) => new Map(current).set(id, 'loading'))
       const provider = ensureProvider()
       const model: SubjectModel = isLinuxTauri() ? 'u2netp' : 'ormbg'
-      const alpha = await provider.segment(await createInferenceBitmap(image.bitmap, model), kind)
+      const alpha = await provider.segment(await createInferenceBitmap(image.bitmap, model, kind), kind)
       maskAlphas.current.set(id, { ...alpha, version })
       dispatch({ type: 'SET_MASK_VERSION', id, version })
       setMaskStatus((current) => new Map(current).set(id, 'ready'))
@@ -414,8 +421,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
    * `maskAlphas` keyed by id, and the copy has a new id. Carrying that entry
    * across is what makes an `object` copy render — it has no way to rebuild
    * itself, since its alpha came from a model run against a prompt, not from
-   * geometry. Copying it also spares `subject`/`sky` a second inference for
-   * pixels already in memory.
+   * geometry. Copying it also spares the generated masks (`subject`,
+   * `background`, `sky`) a second segmentation for pixels already in memory.
    *
    * A mask whose alpha has not arrived yet is not copied: the duplicate would be
    * permanently empty (nothing would ever fill its cache entry), so the caller

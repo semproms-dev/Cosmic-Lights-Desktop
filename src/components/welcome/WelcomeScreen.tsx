@@ -218,7 +218,7 @@ export function WelcomeScreen({
             </span>
           </button>
         </div>
-        <Text size="sm" c="dimmed" className={classes.credits}>Pictures by Luis Adelantado</Text>
+        <a href='https://www.instagram.com/semproms_/' target='_blank'><Text size="sm" c="dimmed" className={classes.credits}>Pictures by Luis Adelantado</Text></a>
         <a className={classes.astley} target='_blank' href='https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ&start_radio=1'><Text size='sm' c={'dimmed'}>Discovering nature with you since 2026</Text></a>
       </div>
     </div>

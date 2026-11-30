@@ -140,18 +140,14 @@ export class TransformersSegmentationProvider implements SegmentationProvider {
    * that still need the pixels must pass a `createImageBitmap` clone.
    *
    * @param bitmap - The image to segment.
-   * @param kind - `background` is the inverse of the generated subject alpha.
-   * @returns The weight map at the model's resolution, not the image's.
+   * @param kind - `background` is the inverse of the generated subject alpha;
+   * `sky` uses the worker's pixel-based grower and needs no model.
+   * @returns The weight map at the generator's resolution, not the image's.
    */
   segment(bitmap: ImageBitmap, kind: SegmentationKind): Promise<MaskAlpha> {
     if (this.disposed) {
       bitmap.close()
       return Promise.reject(new Error('This segmentation provider was disposed'))
-    }
-    if (kind !== 'subject' && kind !== 'background') {
-      // Answering with a subject mask would be a plausible-looking lie.
-      bitmap.close()
-      return Promise.reject(new Error(`Segmentation of "${kind}" is not implemented yet`))
     }
 
     const id = this.nextId++
@@ -159,7 +155,7 @@ export class TransformersSegmentationProvider implements SegmentationProvider {
       try {
         const worker = this.ensureWorker()
         this.pending.set(id, { resolve, reject, invert: kind === 'background' })
-        worker.postMessage({ op: 'segment', id, bitmap, model: this.subjectModel }, [bitmap])
+        worker.postMessage({ op: 'segment', id, kind, bitmap, model: this.subjectModel }, [bitmap])
       } catch (error) {
         this.pending.delete(id)
         bitmap.close()

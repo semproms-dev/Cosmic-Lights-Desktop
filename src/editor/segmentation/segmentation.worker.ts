@@ -15,6 +15,7 @@ import { logger } from '../../logger'
 import { chooseMaskIndex, extractAlphaChannel, fitWithin, maskPixelCounts, maskToAlpha } from './alpha'
 import { buildPromptArrays } from './prompt'
 import { u2netpInputFromRgba, u2netpOutputToAlpha } from './u2netp'
+import { SKY_INPUT_MAX, skyAlphaFromRgba } from './sky'
 import type { SamPromptArrays } from './prompt'
 import { U2NETP_INPUT_SIZE } from './types'
 import type {
@@ -29,7 +30,6 @@ declare const self: DedicatedWorkerGlobalScope
 const log = logger.forContext('segmentation.worker')
 
 const MODEL_ID = 'onnx-community/ormbg-ONNX'
-const U2NETP_MODEL_ID = 'u2netp'
 const U2NETP_MODEL_PATH = '/models/u2netp/u2netp.onnx'
 const SAM_MODEL_ID = 'Xenova/slimsam-77-uniform'
 
@@ -181,9 +181,53 @@ async function handleU2NetpSegment(
   }
 }
 
+/**
+ * Generates a sky selection without loading any model, so it works identically
+ * in the browser and in the low-memory Linux/Tauri build.
+ */
+async function handleSkySegment(
+  request: Extract<SegmentationRequest, { op: 'segment' }>,
+): Promise<SegmentationResponse> {
+  const { id, bitmap } = request
+  try {
+    const scale = Math.min(1, SKY_INPUT_MAX / Math.max(bitmap.width, bitmap.height))
+    const width = Math.max(1, Math.round(bitmap.width * scale))
+    const height = Math.max(1, Math.round(bitmap.height * scale))
+    const canvas = new OffscreenCanvas(width, height)
+    const context = canvas.getContext('2d')
+    if (context === null) throw new Error('Could not get a 2D context from the sky input canvas')
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(bitmap, 0, 0, width, height)
+    const rgba = context.getImageData(0, 0, width, height).data
+    const data = skyAlphaFromRgba(rgba, width, height)
+    return {
+      kind: 'result',
+      id,
+      ok: true,
+      data,
+      width,
+      height,
+      // ImageData rows run top-down, like U²-Netp's byte masks: the renderer
+      // uploads them without flipping so the sky lands where the camera saw it.
+      unpackFlipY: false,
+    }
+  } catch (error) {
+    log.error(`Sky segmentation request ${id} failed`, error)
+    return {
+      kind: 'result',
+      id,
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  } finally {
+    bitmap.close()
+  }
+}
+
 async function handleSegment(
   request: Extract<SegmentationRequest, { op: 'segment' }>,
 ): Promise<SegmentationResponse> {
+  if (request.kind === 'sky') return await handleSkySegment(request)
   if (request.model === 'u2netp') return await handleU2NetpSegment(request)
   const { id, bitmap } = request
   try {
