@@ -300,10 +300,22 @@
       "color": "Cor",
       "bw": "Branco e negro",
       "lights": "Luces",
-      "movies": "Películas"
+      "movies": "Películas",
+      "user": "Os meus predefinidos"
     },
     "empty": "Abre unha imaxe para previsualizar os predefinidos.",
-    "apply": "Aplicar {{name}}"
+    "apply": "Aplicar {{name}}",
+    "save": "Gardar o aspecto actual",
+    "saveTitle": "Gardar predefinido",
+    "name": "Nome",
+    "namePlaceholder": "O meu aspecto",
+    "noChanges": "Axusta a imaxe antes de gardar un predefinido.",
+    "emptyName": "Escribe un nome para o predefinido.",
+    "renameTitle": "Renomear predefinido",
+    "rename": "Renomear",
+    "deleteTitle": "Eliminar o predefinido?",
+    "deleteMessage": "Eliminar «{{name}}»? Non se pode desfacer.",
+    "delete": "Eliminar"
   },
   "templates": {
     "title": "Modelos clásicos",

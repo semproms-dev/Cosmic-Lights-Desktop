@@ -303,10 +303,22 @@
       "color": "Color",
       "bw": "Blanco y negro",
       "lights": "Luz",
-      "movies": "Cine"
+      "movies": "Cine",
+      "user": "Mis presets"
     },
     "empty": "Abre una imagen para previsualizar los presets.",
-    "apply": "Aplicar {{name}}"
+    "apply": "Aplicar {{name}}",
+    "save": "Guardar aspecto actual",
+    "saveTitle": "Guardar preset",
+    "name": "Nombre",
+    "namePlaceholder": "Mi aspecto",
+    "noChanges": "Ajusta la imagen antes de guardar un preset.",
+    "emptyName": "Escribe un nombre para el preset.",
+    "renameTitle": "Renombrar preset",
+    "rename": "Renombrar",
+    "deleteTitle": "¿Eliminar preset?",
+    "deleteMessage": "¿Eliminar «{{name}}»? No se puede deshacer.",
+    "delete": "Eliminar"
   },
   "templates": {
     "title": "Plantillas clásicas",

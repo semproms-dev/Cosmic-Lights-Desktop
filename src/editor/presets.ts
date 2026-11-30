@@ -10,16 +10,18 @@ import type { ChannelId, Curves } from './curves'
  * `color` la dominante, `bw` la conversión a monocromo, `lights` el reparto de
  * luces y sombras (sin tocar el color) y `movies` la imitación de una película
  * concreta. Un preset entra en `movies` solo si copia un título identificable;
- * si el look es genérico, es `style`.
+ * si el look es genérico, es `style`. `user` no es un look de fábrica: es la
+ * carpeta donde viven las recetas guardadas por el usuario.
  */
-export type PresetKind = 'style' | 'color' | 'bw' | 'lights' | 'movies'
+export type PresetKind = 'style' | 'color' | 'bw' | 'lights' | 'movies' | 'user'
 
 /**
  * Orden en el que se pintan las carpetas. Fijo y explícito: el orden del
  * catálogo mandaría la familia del primer preset arriba del todo, y reordenar
- * una receta movería carpetas enteras sin querer.
+ * una receta movería carpetas enteras sin querer. La carpeta del usuario va la
+ * última para no desplazar las de fábrica.
  */
-export const PRESET_KINDS: PresetKind[] = ['style', 'color', 'bw', 'lights', 'movies']
+export const PRESET_KINDS: PresetKind[] = ['style', 'color', 'bw', 'lights', 'movies', 'user']
 
 /**
  * Una receta de revelado guardada.
@@ -33,6 +35,7 @@ export interface Preset {
   id: string
   /** Nombre mostrado. Los de fábrica llevan nombre propio y **no** se traducen. */
   name: string
+  /** Carpeta de fábrica, o `user` para una receta guardada por el usuario. */
   kind: PresetKind
   /** Los sliders que redefine, indexados por `SliderOption.key`. */
   adjustments: Record<string, number>

@@ -300,10 +300,22 @@
       "color": "Couleur",
       "bw": "Noir et blanc",
       "lights": "Lumière",
-      "movies": "Cinéma"
+      "movies": "Cinéma",
+      "user": "Mes préréglages"
     },
     "empty": "Ouvrez une image pour prévisualiser les préréglages.",
-    "apply": "Appliquer {{name}}"
+    "apply": "Appliquer {{name}}",
+    "save": "Enregistrer le rendu actuel",
+    "saveTitle": "Enregistrer un préréglage",
+    "name": "Nom",
+    "namePlaceholder": "Mon rendu",
+    "noChanges": "Ajustez l'image avant d'enregistrer un préréglage.",
+    "emptyName": "Saisissez un nom pour le préréglage.",
+    "renameTitle": "Renommer le préréglage",
+    "rename": "Renommer",
+    "deleteTitle": "Supprimer le préréglage ?",
+    "deleteMessage": "Supprimer « {{name}} » ? Cette action est irréversible.",
+    "delete": "Supprimer"
   },
   "templates": {
     "color": "Couleur",

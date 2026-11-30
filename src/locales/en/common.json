@@ -303,10 +303,22 @@
       "color": "Color",
       "bw": "Black and White",
       "lights": "Lights",
-      "movies": "Movies"
+      "movies": "Movies",
+      "user": "My presets"
     },
     "empty": "Open an image to preview the presets.",
-    "apply": "Apply {{name}}"
+    "apply": "Apply {{name}}",
+    "save": "Save current look",
+    "saveTitle": "Save preset",
+    "name": "Name",
+    "namePlaceholder": "My look",
+    "noChanges": "Adjust the image before saving a preset.",
+    "emptyName": "Enter a name for the preset.",
+    "renameTitle": "Rename preset",
+    "rename": "Rename",
+    "deleteTitle": "Delete preset?",
+    "deleteMessage": "Delete “{{name}}”? This cannot be undone.",
+    "delete": "Delete"
   },
   "templates": {
     "title": "Classic templates",

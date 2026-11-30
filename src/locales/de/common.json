@@ -300,10 +300,22 @@
       "color": "Farbe",
       "bw": "Schwarzweiß",
       "lights": "Licht",
-      "movies": "Kino"
+      "movies": "Kino",
+      "user": "Meine Presets"
     },
     "empty": "Öffne ein Bild, um die Presets in der Vorschau zu sehen.",
-    "apply": "{{name}} anwenden"
+    "apply": "{{name}} anwenden",
+    "save": "Aktuellen Look speichern",
+    "saveTitle": "Preset speichern",
+    "name": "Name",
+    "namePlaceholder": "Mein Look",
+    "noChanges": "Passe das Bild an, bevor du ein Preset speicherst.",
+    "emptyName": "Gib einen Namen für das Preset ein.",
+    "renameTitle": "Preset umbenennen",
+    "rename": "Umbenennen",
+    "deleteTitle": "Preset löschen?",
+    "deleteMessage": "„{{name}}“ löschen? Das kann nicht rückgängig gemacht werden.",
+    "delete": "Löschen"
   },
   "templates": {
     "color": "Farbe",

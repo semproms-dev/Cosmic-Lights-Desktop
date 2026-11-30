@@ -300,10 +300,22 @@
       "color": "Kolorea",
       "bw": "Zuri-beltza",
       "lights": "Argiak",
-      "movies": "Filmak"
+      "movies": "Filmak",
+      "user": "Nire aurrezarpenak"
     },
     "empty": "Ireki irudi bat aurrezarpenak ikusteko.",
-    "apply": "Aplikatu {{name}}"
+    "apply": "Aplikatu {{name}}",
+    "save": "Gorde unera egindako itxura",
+    "saveTitle": "Gorde aurrezarpena",
+    "name": "Izena",
+    "namePlaceholder": "Nire itxura",
+    "noChanges": "Doitu irudia aurrezarpena gorde aurretik.",
+    "emptyName": "Idatzi aurrezarpenaren izena.",
+    "renameTitle": "Aldatu aurrezarpenaren izena",
+    "rename": "Aldatu izena",
+    "deleteTitle": "Ezabatu aurrezarpena?",
+    "deleteMessage": "Ezabatu «{{name}}»? Ezin da desegin.",
+    "delete": "Ezabatu"
   },
   "templates": {
     "color": "Kolorea",

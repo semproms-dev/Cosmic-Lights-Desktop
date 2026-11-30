@@ -302,10 +302,22 @@
       "color": "Color",
       "bw": "Blanc i negre",
       "lights": "Llums",
-      "movies": "Pel·lícules"
+      "movies": "Pel·lícules",
+      "user": "Els meus predefinits"
     },
     "empty": "Obre una imatge per previsualitzar els predefinits.",
-    "apply": "Aplica {{name}}"
+    "apply": "Aplica {{name}}",
+    "save": "Desa l'aspecte actual",
+    "saveTitle": "Desar predefinit",
+    "name": "Nom",
+    "namePlaceholder": "El meu aspecte",
+    "noChanges": "Ajusta la imatge abans de desar un predefinit.",
+    "emptyName": "Escriu un nom per al predefinit.",
+    "renameTitle": "Canviar el nom del predefinit",
+    "rename": "Canvia el nom",
+    "deleteTitle": "Eliminar el predefinit?",
+    "deleteMessage": "Eliminar «{{name}}»? No es pot desfer.",
+    "delete": "Elimina"
   },
   "templates": {
     "color": "Color",

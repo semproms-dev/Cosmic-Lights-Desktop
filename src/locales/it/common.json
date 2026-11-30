@@ -300,10 +300,22 @@
       "color": "Colore",
       "bw": "Bianco e nero",
       "lights": "Luce",
-      "movies": "Cinema"
+      "movies": "Cinema",
+      "user": "I miei preset"
     },
     "empty": "Apri un'immagine per vedere l'anteprima dei preset.",
-    "apply": "Applica {{name}}"
+    "apply": "Applica {{name}}",
+    "save": "Salva l'aspetto attuale",
+    "saveTitle": "Salva preset",
+    "name": "Nome",
+    "namePlaceholder": "Il mio aspetto",
+    "noChanges": "Modifica l'immagine prima di salvare un preset.",
+    "emptyName": "Inserisci un nome per il preset.",
+    "renameTitle": "Rinomina preset",
+    "rename": "Rinomina",
+    "deleteTitle": "Eliminare il preset?",
+    "deleteMessage": "Eliminare «{{name}}»? Questa azione non può essere annullata.",
+    "delete": "Elimina"
   },
   "templates": {
     "color": "Colore",
