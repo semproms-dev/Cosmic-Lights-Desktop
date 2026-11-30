@@ -5,6 +5,7 @@ import {
   IconArrowForwardUp,
   IconFolderOpen,
   IconInfoCircle,
+  IconLogout,
   IconMaximize,
   IconMaximizeOff,
   IconRestore,
@@ -17,7 +18,6 @@ import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '../../components/window/ConfirmDialog'
 import { useEditor } from '../../editor/editorContext'
 import classes from '../styles/TopNavBar.module.css'
-import { MdExitToApp } from 'react-icons/md'
 
 interface TopNavBarProps {
   onOpenImage: () => void
@@ -105,7 +105,7 @@ export function TopNavBar({
     },
     {
       label: t('topNav.close'),
-      icon: MdExitToApp,
+      icon: IconLogout,
       disabled: false,
       onClick: confirmWindow
     },
