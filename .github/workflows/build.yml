@@ -75,29 +75,37 @@ jobs:
         shell: pwsh
         run: |
           if ($env:VCToolsRedistDir) {
-            $redist = $env:VCToolsRedistDir.TrimEnd('\')
-            if (-not (Test-Path (Join-Path $redist "x64"))) {
-              $redist = Get-ChildItem $redist -Directory |
-                Sort-Object Name -Descending |
-                Select-Object -First 1 -ExpandProperty FullName
-            }
+            # Puede apuntar a la versión real (...\14.xx\) o al alias ...\v145\.
+            $msvcRoot = Split-Path ($env:VCToolsRedistDir.TrimEnd('\')) -Parent
           } else {
             $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
             $vsPath = & $vswhere -latest -products * `
               -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
               -property installationPath
             if (-not $vsPath) { throw "Visual Studio with the MSVC toolchain was not found" }
-            $redistRoot = Join-Path $vsPath "VC\Redist\MSVC"
-            $redist = Get-ChildItem $redistRoot -Directory |
-              Sort-Object Name -Descending |
-              Select-Object -First 1 -ExpandProperty FullName
+            $msvcRoot = Join-Path $vsPath "VC\Redist\MSVC"
           }
-          if (-not $redist) { throw "The VC++ redistributable directory was not found" }
+          if (-not (Test-Path $msvcRoot)) {
+            throw "The VC++ redistributable directory was not found under $msvcRoot"
+          }
+
+          # Buscar la DLL real en lugar de asumir <version>\x64: VS 2026 añade
+          # alias como v145 que no contienen los binarios.
+          $vcomp = Get-ChildItem $msvcRoot -Recurse -Filter vcomp140.dll -File |
+            Where-Object { $_.FullName -match '\\x64\\' } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+          if (-not $vcomp) { throw "vcomp140.dll was not found under $msvcRoot" }
+
+          $x64Dir = $vcomp.Directory.Parent.FullName
+          $crt = Get-ChildItem $x64Dir -Directory -Filter "Microsoft.VC*.CRT" |
+            Select-Object -First 1
+          if (-not $crt) { throw "The VC++ CRT redist folder was not found under $x64Dir" }
 
           $dest = "src-tauri/resources/vcrt"
           New-Item -ItemType Directory -Force $dest | Out-Null
-          Copy-Item (Join-Path $redist "x64\Microsoft.VC*.CRT\*.dll") $dest -Force
-          Copy-Item (Join-Path $redist "x64\Microsoft.VC*.OpenMP\*.dll") $dest -Force
+          Copy-Item (Join-Path $crt.FullName "*.dll") $dest -Force
+          Copy-Item (Join-Path $vcomp.Directory.FullName "*.dll") $dest -Force
 
           if (-not (Test-Path (Join-Path $dest "vcomp140.dll"))) {
             throw "vcomp140.dll was not staged"
