@@ -1,0 +1,105 @@
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import {
+  DEFAULT_PREFERENCES,
+  MAX_FONT_SIZE,
+  MIN_FONT_SIZE,
+  PREFERENCES_STORAGE_KEY,
+} from './preferences'
+import i18n from '../i18n'
+import type {
+  Appearance,
+  FocusRing,
+  HighContrast,
+  LanguageCode,
+  MenuPosition,
+  NavBarPosition,
+  PanelPosition,
+  Preferences,
+  ThemePresetId,
+} from './preferences'
+
+interface PreferencesContextValue {
+  preferences: Preferences
+  setPanelPosition: (value: PanelPosition) => void
+  setExplorerPosition: (value: PanelPosition) => void
+  setFontSize: (value: number) => void
+  setLanguage: (value: LanguageCode) => void
+  setHelpers: (value: boolean) => void
+  setMenuPosition: (value: MenuPosition) => void
+  setNavBarPosition: (value: NavBarPosition) => void
+  setReduceMotion: (value: boolean) => void
+  setHighContrast: (value: HighContrast) => void
+  setFocusRing: (value: FocusRing) => void
+  setAppearance: (value: Appearance) => void
+  setTheme: (value: ThemePresetId) => void
+}
+
+const PreferencesContext = createContext<PreferencesContextValue | null>(null)
+
+const ENABLED_LANGUAGES: LanguageCode[] = ['en', 'es']
+
+function loadPreferences(): Preferences {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null')
+    if (value === null || typeof value !== 'object') return DEFAULT_PREFERENCES
+    const merged = { ...DEFAULT_PREFERENCES, ...value } as Preferences
+    if (!ENABLED_LANGUAGES.includes(merged.language)) {
+      merged.language = DEFAULT_PREFERENCES.language
+    }
+    return merged
+  } catch {
+    return DEFAULT_PREFERENCES
+  }
+}
+
+export function PreferencesProvider({ children }: { children: ReactNode }) {
+  const [preferences, setPreferences] = useState<Preferences>(loadPreferences)
+
+  const update = useCallback((patch: Partial<Preferences>) => {
+    setPreferences(current => ({ ...current, ...patch }))
+  }, [])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(preferences))
+    } catch {
+      // Preferences remain active for this session when storage is unavailable.
+    }
+  }, [preferences])
+
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.style.fontSize = `${preferences.fontSize}px`
+    root.lang = preferences.language
+    root.setAttribute('data-high-contrast', preferences.highContrast)
+    root.setAttribute('data-focus-ring', preferences.focusRing)
+    root.setAttribute('data-theme', preferences.theme)
+    root.toggleAttribute('data-reduce-motion', preferences.reduceMotion)
+    void i18n.changeLanguage(preferences.language)
+  }, [preferences])
+
+  const value = useMemo<PreferencesContextValue>(() => ({
+    preferences,
+    setPanelPosition: panelPosition => update({ panelPosition }),
+    setExplorerPosition: explorerPosition => update({ explorerPosition }),
+    setFontSize: fontSize => update({ fontSize: Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, Math.round(fontSize))) }),
+    setLanguage: language => update({ language }),
+    setHelpers: helper => update({ helper }),
+    setMenuPosition: menuPosition => update({ menuPosition }),
+    setNavBarPosition: navBarPosition => update({ navBarPosition }),
+    setReduceMotion: reduceMotion => update({ reduceMotion }),
+    setHighContrast: highContrast => update({ highContrast }),
+    setFocusRing: focusRing => update({ focusRing }),
+    setAppearance: appearance => update({ appearance }),
+    setTheme: theme => update({ theme }),
+  }), [preferences, update])
+
+  return <PreferencesContext value={value}>{children}</PreferencesContext>
+}
+
+export function usePreferences() {
+  const value = useContext(PreferencesContext)
+  if (value === null) throw new Error('usePreferences must be used within PreferencesProvider')
+  return value
+}

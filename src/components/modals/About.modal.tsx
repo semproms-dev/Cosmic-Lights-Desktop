@@ -1,0 +1,139 @@
+import type { MouseEvent } from 'react'
+import { Anchor, Badge, Divider, Group, Image, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@mantine/core'
+import { IconBrandGithub, IconBrandLinkedin, IconExternalLink, IconHeart, IconMail } from '@tabler/icons-react'
+import { openUrl } from '@tauri-apps/plugin-opener'
+import { useTranslation } from 'react-i18next'
+
+import logoCosmicLights from '../../assets/CosmicLightsLogo.png'
+import { logger } from '../../logger'
+import packageJson from '../../../package.json'
+import classes from './About.modal.module.css'
+import { SPECIAL_THANKS, SOURCE_URL, SUPPORT_EMAIL } from '../../utils'
+
+export function AboutModal() {
+  const { t } = useTranslation(['common'])
+
+  const openExternal = (url: string) => {
+    void openUrl(url).catch((error: unknown) => {
+      logger.error('About: could not open link', error)
+      window.open(url, '_blank', 'noopener,noreferrer')
+    })
+  }
+
+  const handleClick = (url: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    openExternal(url)
+  }
+
+  return (
+    <Stack gap="lg">
+      <div className={classes.hero}>
+        <div className={classes.logoHalo}>
+          <Image
+            src={logoCosmicLights}
+            alt="Cosmic Lights"
+            h={112}
+            w={112}
+            fit="contain"
+            className={classes.logo}
+          />
+        </div>
+        <Title order={2} className={classes.name}>CosmicLights</Title>
+        <Text className={classes.tagline}>{t('about.tagline')}</Text>
+        <Badge
+          variant="light"
+          color="blue"
+          size="lg"
+          radius="xl"
+          className={classes.versionBadge}
+        >
+          v{packageJson.version}
+        </Badge>
+      </div>
+
+      <SimpleGrid cols={2} spacing="sm">
+        <Anchor
+          className={classes.linkCard}
+          href={SOURCE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handleClick(SOURCE_URL)}
+        >
+          <ThemeIcon variant="light" color="blue" size="lg" radius="md">
+            <IconBrandGithub size="1.125rem" stroke={1.5} />
+          </ThemeIcon>
+          <span className={classes.linkText}>
+            <Text component="span" size="sm" fw={600}>{t('about.sourceCode')}</Text>
+            <Text component="span" size="xs" c="dimmed">GitHub</Text>
+          </span>
+        </Anchor>
+
+        <Anchor
+          className={classes.linkCard}
+          href={`mailto:${SUPPORT_EMAIL}`}
+          onClick={handleClick(`mailto:${SUPPORT_EMAIL}`)}
+        >
+          <ThemeIcon variant="light" color="grape" size="lg" radius="md">
+            <IconMail size="1.125rem" stroke={1.5} />
+          </ThemeIcon>
+          <span className={classes.linkText}>
+            <Text component="span" size="sm" fw={600}>{t('about.email')}</Text>
+            <Text component="span" size="xs" c="dimmed" className={classes.linkValue}>{SUPPORT_EMAIL}</Text>
+          </span>
+        </Anchor>
+      </SimpleGrid>
+      <SimpleGrid cols={1} spacing="sm">
+        <div className={classes.thanksCard}>
+          <Group gap="xs" mb="xs">
+            <ThemeIcon variant="light" size="md" radius="md">
+              <IconHeart size="1rem" stroke={1.5} />
+            </ThemeIcon>
+            <Title order={4}>{t('about.thanksTitle')}</Title>
+          </Group>
+
+          <Text size="sm" c="dimmed" mb="sm">
+            {t('about.thanksDescription')}
+          </Text>
+
+          <Stack gap="xs">
+            {SPECIAL_THANKS.map(({ name, roles, url }) => {
+              const CollaboratorIcon = url.includes('github.com')
+                ? IconBrandGithub
+                : url.includes('linkedin.com')
+                  ? IconBrandLinkedin
+                  : IconExternalLink
+
+              return (
+                <Anchor
+                  key={url}
+                  className={`${classes.linkCard} ${classes.thanksLink}`}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleClick(url)}
+                >
+                  <ThemeIcon variant="light" color="blue" size="lg" radius="md">
+                    <CollaboratorIcon size="1.125rem" stroke={1.5} />
+                  </ThemeIcon>
+                  <span className={classes.linkText}>
+                    <Text component="span" size="sm" fw={600}>{name}</Text>
+                    <Text component="span" size="xs" c="dimmed">{roles.join(' - ')}</Text>
+                  </span>
+                </Anchor>
+              )
+            })}
+          </Stack>
+        </div>
+      </SimpleGrid>
+
+      <Divider />
+
+      <div className={classes.footer}>
+        <Text className={classes.footerText}>{t('about.builtWith')}</Text>
+        <Text className={classes.footerText}>
+          &copy; {new Date().getFullYear()} {t('about.copyright')}
+        </Text>
+      </div>
+    </Stack>
+  )
+}

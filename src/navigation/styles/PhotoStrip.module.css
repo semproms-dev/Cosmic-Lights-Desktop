@@ -1,0 +1,251 @@
+.strip {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  width: 100%;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-7));
+  border-top: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  /* Dragging the scrollbar (or the strip itself) must never start a browser
+     text/image selection over the thumbnails — it looks like photos got picked. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  min-height: 1.75rem;
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-0));
+}
+
+.folderLabel {
+  max-width: 45vw;
+}
+
+.openButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  cursor: pointer;
+}
+
+.openButton:hover {
+  background-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+}
+
+.openButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.openButton:disabled:hover {
+  background-color: transparent;
+}
+
+.scrollerWrap {
+  position: relative;
+}
+
+/* Only the strip is covered: the search field and folder buttons stay usable
+   while the first visible previews are generated. */
+.preloader {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-sm);
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-7));
+  pointer-events: none;
+}
+
+.scroller {
+  width: 100%;
+}
+
+.scrollerContainer {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+
+.scrollerContent {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+}
+
+/* Scroller draws chevrons, not a thumb. The slim track below mirrors the
+   native scroll position so the filmstrip still has a draggable scrollbar. */
+.scrollbar {
+  position: relative;
+  box-sizing: border-box;
+  height: 8px;
+  margin-top: 0.15rem;
+  border-radius: 999px;
+  background-color: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-5));
+  cursor: pointer;
+  touch-action: none;
+}
+
+.scrollThumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 20px;
+  border-radius: inherit;
+  background-color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
+  transition: background-color 120ms ease;
+}
+
+.scrollbar:hover .scrollThumb,
+.scrollbar:focus-visible .scrollThumb {
+  background-color: var(--mantine-primary-color-filled);
+}
+
+.scrollbar[data-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.scrollbar[data-disabled='true']:hover .scrollThumb,
+.scrollbar[data-disabled='true']:focus-visible .scrollThumb {
+  background-color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
+}
+
+.slide {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  scroll-snap-align: start;
+}
+
+.photoButton {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 104px;
+  padding: 0.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.photoButton:hover {
+  background-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+}
+
+.photoButton[data-active='true'] {
+  border-color: var(--mantine-primary-color-filled);
+  background-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+}
+
+.photoButton[data-multi-selected='true'] {
+  outline: 2px solid var(--mantine-color-orange-5);
+  outline-offset: -2px;
+  background-color: light-dark(var(--mantine-color-orange-0), var(--mantine-color-dark-5));
+}
+
+.photoButton[data-multi-selected='true']::before {
+  position: absolute;
+  z-index: 1;
+  top: 0.3rem;
+  left: 0.3rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid var(--mantine-color-orange-5);
+  border-radius: 50%;
+  background: var(--mantine-color-orange-5);
+  box-shadow: inset 0 0 0 2px var(--mantine-color-dark-7);
+  content: '';
+}
+
+/* Small always-visible mark: the edited sort is useful even without hovering. */
+.photoButton[data-edited='true']::after {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--mantine-primary-color-5);
+  box-shadow: 0 0 0 2px light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-7));
+  content: '';
+}
+
+.tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  max-width: 22rem;
+  text-align: left;
+}
+
+.tooltipDetail {
+  line-height: 1.35;
+}
+
+.thumbnail,
+.placeholder {
+  display: block;
+  width: 96px;
+  height: 60px;
+  border-radius: var(--mantine-radius-xs);
+  object-fit: cover;
+  background-color: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-6));
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
+  font-size: var(--mantine-font-size-xs);
+}
+
+.photoName {
+  display: block;
+  max-width: 96px;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mantine-spacing-xs);
+  min-height: 5rem;
+  color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
+}
+
+.error {
+  margin: 0;
+}

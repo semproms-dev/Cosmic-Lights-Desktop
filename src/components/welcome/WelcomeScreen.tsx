@@ -1,0 +1,226 @@
+import { CSSProperties, Loader, Text, Title, Tooltip } from '@mantine/core'
+import { ArrowRightIcon, ClockCounterClockwiseIcon, FolderOpenIcon, GearIcon } from '@phosphor-icons/react'
+import { openUrl } from '@tauri-apps/plugin-opener'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import packageJson from '../../../package.json'
+import logoCosmicLights from '../../assets/CosmicLightsLogo.png'
+import { logger } from '../../logger'
+import classes from './WelcomeScreen.module.css'
+
+interface Slide {
+  src: string
+  title: string
+  wikipedia: string
+}
+
+
+const SLIDES: Slide[] = [
+  {
+    src: '/welcome-1.jpg',
+    title: 'Pleiades open start cluster',
+    wikipedia: 'https://en.wikipedia.org/wiki/Pleiades',
+  },
+  {
+    src: '/welcome-2.jpg',
+    title: 'Swallow',
+    wikipedia: 'https://en.wikipedia.org/wiki/Swallow',
+  },
+  {
+    src: '/welcome-5.jpg',
+    title: 'Andromeda galaxy',
+    wikipedia: 'https://en.wikipedia.org/wiki/Andromeda_Galaxy',
+  },
+]
+
+const SECONDS_PER_SLIDE = 5
+
+type WelcomeAction = 'continue' | 'directory' | 'empty' | 'settings'
+
+interface WelcomeScreenProps {
+  lastFolderPath: string | null
+  lastPhotoPath: string | null
+  onContinue: () => void | Promise<void>
+  onNewDirectory: () => void | Promise<void>
+  onOpenSettings: () => void | Promise<void>
+  onOpenEmpty: () => void | Promise<void>
+}
+
+/** File-name part of a path, without needing the async Tauri path helper. */
+function fileLabel(path: string | null): string {
+  return path?.split(/[\\/]/).filter(Boolean).pop() ?? ''
+}
+
+function openExternal(url: string) {
+  void openUrl(url).catch((error: unknown) => {
+    logger.error('Welcome: could not open link', error)
+    window.open(url, '_blank', 'noopener,noreferrer')
+  })
+}
+
+/** First screen: resume the persisted session or choose a fresh directory. */
+export function WelcomeScreen({
+  lastFolderPath,
+  lastPhotoPath,
+  onContinue,
+  onNewDirectory,
+  onOpenSettings,
+  onOpenEmpty,
+}: WelcomeScreenProps) {
+  const { t } = useTranslation(['common'])
+  const folder = fileLabel(lastFolderPath)
+  const photo = fileLabel(lastPhotoPath)
+  const totalDuration = SECONDS_PER_SLIDE * SLIDES.length
+  const [active, setActive] = useState(0)
+  const [busyAction, setBusyAction] = useState<WelcomeAction | null>(null)
+
+  useEffect(() => {
+    const id = window.setInterval(
+      () => setActive((index) => (index + 1) % SLIDES.length),
+      SECONDS_PER_SLIDE * 1000
+    )
+    return () => window.clearInterval(id)
+  }, [])
+
+  const handleLinkClick = (url: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    openExternal(url)
+  }
+
+  const runAction = async (action: WelcomeAction, callback: () => void | Promise<void>) => {
+    if (busyAction !== null) return
+    setBusyAction(action)
+    try {
+      await callback()
+    } catch (error) {
+      logger.error(`Welcome: ${action} action failed`, error)
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  return (
+    <div className={classes.screen}>
+      <Tooltip.Floating
+        label={SLIDES[active].title}
+        position="right"
+        offset={16}
+      >
+        <div
+          className={classes.visual}
+          style={{ '--carousel-duration': `${totalDuration}s` } as CSSProperties}
+        >
+          {SLIDES.map((slide, index) => (
+            <a
+              key={slide.src}
+              className={classes.slide}
+              href={slide.wikipedia}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-hidden={index !== active}
+              tabIndex={index === active ? 0 : -1}
+              onClick={handleLinkClick(slide.wikipedia)}
+              style={{
+                backgroundImage: `url('${slide.src}')`,
+                animationDelay: `${index * SECONDS_PER_SLIDE}s`,
+                pointerEvents: index === active ? 'auto' : 'none',
+              }}
+            />
+          ))}
+        </div>
+      </Tooltip.Floating>
+      <div className={classes.content}>
+        <div className={classes.glow} aria-hidden="true" />
+        <Text size="sm" c="dimmed" className={classes.version}>v{packageJson.version}</Text>
+        <img className={classes.logo} src={logoCosmicLights} alt="Cosmic Lights" />
+        <Title order={1} className={classes.appName}>Cosmic Lights</Title>
+        <Text c="dimmed" style={{fontWeight: 'bold'}}>{t('about.tagline')}</Text>
+
+        <Title order={3} className={classes.question}>{t('welcome.title')}</Title>
+        <div className={classes.options}>
+          <button
+            type="button"
+            className={classes.option}
+            disabled={lastFolderPath === null || busyAction !== null}
+            aria-busy={busyAction === 'continue'}
+            onClick={() => void runAction('continue', onContinue)}
+          >
+            <span className={classes.icon} aria-hidden="true">
+              {busyAction === 'continue'
+                ? <Loader size={24} />
+                : <ClockCounterClockwiseIcon size={26} />}
+            </span>
+            <span className={classes.optionText}>
+              <Text fw={600}>{t('welcome.continue')}</Text>
+              <Text size="sm" c="dimmed">
+                {lastFolderPath === null
+                  ? t('welcome.noPrevious')
+                  : photo !== ''
+                    ? t('welcome.continueDesc', { folder, photo })
+                    : t('welcome.continueFolderOnly', { folder })}
+              </Text>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={classes.option}
+            disabled={busyAction !== null}
+            aria-busy={busyAction === 'directory'}
+            onClick={() => void runAction('directory', onNewDirectory)}
+          >
+            <span className={classes.icon} aria-hidden="true">
+              {busyAction === 'directory'
+                ? <Loader size={24} />
+                : <FolderOpenIcon size={26} />}
+            </span>
+            <span className={classes.optionText}>
+              <Text fw={600}>{t('welcome.newDirectory')}</Text>
+              <Text size="sm" c="dimmed">{t('welcome.newDirectoryDesc')}</Text>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={classes.option}
+            disabled={busyAction !== null}
+            aria-busy={busyAction === 'empty'}
+            onClick={() => void runAction('empty', onOpenEmpty)}
+          >
+            <span className={classes.icon} aria-hidden="true">
+              {busyAction === 'empty'
+                ? <Loader size={24} />
+                : <ArrowRightIcon size={26} />}
+            </span>
+            <span className={classes.optionText}>
+              <Text fw={600}>{t('welcome.openEmpty')}</Text>
+              <Text size="sm" c="dimmed">{t('welcome.openEmptyDesc')}</Text>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={classes.option}
+            disabled={busyAction !== null}
+            aria-busy={busyAction === 'settings'}
+            onClick={() => void runAction('settings', onOpenSettings)}
+          >
+            <span className={classes.icon} aria-hidden="true">
+              {busyAction === 'settings'
+                ? <Loader size={24} />
+                : <GearIcon size={26} />}
+            </span>
+            <span className={classes.optionText}>
+              <Text fw={600}>{t('topNav.settings')}</Text>
+              <Text size="sm" c="dimmed">
+                {t('settings.theme')} · {t('settings.language')} · {t('settings.font')}
+              </Text>
+            </span>
+          </button>
+        </div>
+        <a href='https://www.instagram.com/semproms_/' target='_blank'><Text size="sm" c="dimmed" className={classes.credits}>Pictures by Luis Adelantado</Text></a>
+        <a className={classes.astley} target='_blank' href='https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ&start_radio=1'><Text size='sm' c={'dimmed'}>Discovering nature with you since 2026</Text></a>
+      </div>
+    </div>
+  )
+}

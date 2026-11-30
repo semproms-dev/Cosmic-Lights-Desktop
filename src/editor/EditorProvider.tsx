@@ -1,0 +1,935 @@
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { buildDefaultCurves } from './curves'
+import type { ChannelId, CurvePoint } from './curves'
+import type { CropRegion, LoadedImage } from './image'
+import { DEFAULT_CROP_ORIENTATION, IDENTITY_VIEW, type CanvasView } from './crop'
+import { decodeImage, type ImageSource } from './decodeImage'
+import { denoiseBitmap } from './nlm/denoiseBitmap'
+import { bitmapToObjectUrl } from './bitmapToObjectUrl'
+import { CHROMA_NOISE_SIGMA_AT_100, denoiseParams, lumaShapeCurve } from './noise'
+import { nlmParams } from './nlm'
+import { quickFilePreview } from './photoLibrary'
+import { EditorContext, ViewContext, type CropOverlayType, type DenoiseComparison, type DenoiseResult, type RotationSpin } from './editorContext'
+import { editorReducer, buildInitialAdjustments, type CropOrientation, type EditorStoreState } from './editorReducer'
+import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
+import { IDENTITY_ORIENTATION } from './rotation'
+import { logger } from '../logger'
+import { canRedo, canUndo, editSnapshotOf, hasNonDefaultEdits, initHistory, snapshotHasNonDefaultEdits, undoable } from './editorHistory'
+import type { Preset } from './presets'
+import { deleteSidecar, readSidecar, writeSidecar, type EditSnapshot } from './sidecar'
+import { createMask, duplicateMask as cloneMask, DEFAULT_BRUSH, isPromptEmpty, MASK_TYPE_LABEL, MAX_MASKS, type BrushSettings, type BrushStroke, type DuplicateMaskOptions, type GradientLine, type MaskType, type ObjectPrompt, type RadialShape } from './masks'
+import { fitWithin } from './segmentation/alpha'
+import { createObjectCrop, placeObjectCropAlpha } from './segmentation/objectCrop'
+import { TransformersSegmentationProvider, type SegmentationProvider } from './segmentation/TransformersSegmentationProvider'
+import { U2NETP_INPUT_SIZE, type MaskAlphaCache, type MaskStatus, type SegmentationKind, type SubjectModel } from './segmentation/types'
+import { isTauri } from '@tauri-apps/api/core'
+import { isLinuxTauri } from './platform'
+import { countTrashEntries } from './trash'
+
+/**
+ * Undo/redo wrapper around the editor reducer. Built once at module scope:
+ * `undoable(editorReducer)` returns a fresh function on every call, so building
+ * it inline in `useReducer` would recreate it on each render.
+ */
+const historyReducer = undoable(editorReducer)
+
+/**
+ * Clones the photo at the size the generator actually consumes. A full-resolution
+ * clone of a 24 MP image is ~96 MB of RGBA held on the main thread for nothing:
+ * the worker would immediately scale it down anyway.
+ *
+ * Sky keeps the frame's aspect ratio: it is analysed by a pixel grower rather
+ * than fed into U²-Netp's fixed square graph.
+ */
+function createInferenceBitmap(
+  bitmap: ImageBitmap,
+  model: SubjectModel = 'ormbg',
+  kind: SegmentationKind = 'subject',
+): Promise<ImageBitmap> {
+  const { width, height } = kind !== 'sky' && model === 'u2netp'
+    ? { width: U2NETP_INPUT_SIZE, height: U2NETP_INPUT_SIZE }
+    : fitWithin(bitmap.width, bitmap.height)
+  if (width === bitmap.width && height === bitmap.height) {
+    return createImageBitmap(bitmap)
+  }
+  return createImageBitmap(bitmap, {
+    resizeWidth: width,
+    resizeHeight: height,
+    resizeQuality: 'high',
+  })
+}
+
+interface EditorProviderProps {
+  children: ReactNode
+}
+
+/**
+ * Provides the shared editor store to the component tree. Seeds the adjustment
+ * values from every slider group and the curves from the identity line.
+ */
+export function EditorProvider({ children }: EditorProviderProps) {
+  const { t } = useTranslation(['common'])
+  const [history, dispatch] = useReducer(historyReducer, null, () =>
+    initHistory({
+      adjustments: buildInitialAdjustments(),
+      curves: buildDefaultCurves(),
+      image: null,
+      imageStatus: 'idle' as const,
+      imageDirty: false,
+      nativeDenoised: false,
+      cropRegion: null,
+      cropRatio: 'Original',
+      cropOrientation: DEFAULT_CROP_ORIENTATION,
+      resetDialogOpen: false,
+      masks: [],
+      activeMaskId: null,
+      orientation: {flipH: false, flipV: false, quarterTurns: 0, angleDeg: 0},
+      geometry: IDENTITY_GEOMETRY,
+    }),
+  )
+  // The full live state lives in `history.present`; everything below reads it.
+  const state = history.present
+
+  // Transient UI: hide the red mask overlay while a mask slider is being dragged
+  // so the change is visible. Not part of the editor store (never undoable).
+  const [maskOverlayHidden, setMaskOverlayHidden] = useState(false)
+
+  // Transient UI: whether the canvas shows the untouched original (default
+  // sliders/curves, full frame) while the before/after control is held. Like
+  // `maskOverlayHidden`, it only changes what gets rendered — never the undo
+  // history or the live values.
+  const [showOriginal, setShowOriginal] = useState(false)
+
+  // Brush tool settings. Transient like the overlay flag: each stroke stores its
+  // own radius/hardness/mode, so undo replays the mask exactly as painted no
+  // matter where the tool sits now.
+  const [brush, setBrushState] = useState<BrushSettings>(DEFAULT_BRUSH)
+  const [refiningMaskId, setRefiningMaskId] = useState<string | null>(null)
+
+  /** Patches the brush settings, leaving the untouched fields alone. */
+  const setBrush = (patch: Partial<BrushSettings>) => {
+    setBrushState((current) => ({ ...current, ...patch }))
+  }
+
+  // Transient UI: the native denoiser replaces the bitmap when it finishes, so
+  // no image control may write a value while it is running. Not undoable.
+  const [isDenoising, setIsDenoising] = useState(false)
+  const denoiseController = useRef<AbortController | null>(null)
+
+  const [showWelcome, setShowWelcome] = useState(() => isTauri())
+  const openWelcome = () => setShowWelcome(true)
+  const closeWelcome = () => setShowWelcome(false)
+
+  // Edit settings copied from a photo. Lives outside the store: it is a UI
+  // clipboard, not an edit of the open image, and must survive photo switches.
+  const adjustmentsClipboard = useRef<EditSnapshot | null>(null)
+  const [hasCopiedAdjustments, setHasCopiedAdjustments] = useState(false)
+
+  // Reactive mirror of the sidecars on disk. The filmstrip needs to know which
+  // photos were edited without opening (or decoding) each one of them.
+  const [editedPaths, setEditedPaths] = useState<ReadonlySet<string>>(() => new Set())
+  const [trashCount, setTrashCount] = useState(0)
+  const refreshTrashCount = useCallback(async (): Promise<void> => {
+    try {
+      setTrashCount(await countTrashEntries())
+    } catch (error) {
+      logger.warn(`could not refresh trash count: ${String(error)}`)
+    }
+  }, [])
+  useEffect(() => { void refreshTrashCount() }, [refreshTrashCount])
+  const [activePhotoPath, setActivePhotoPath] = useState<string | null>(null)
+  const setPathEdited = useCallback((path: string, edited: boolean) => {
+    setEditedPaths((current) => {
+      if (current.has(path) === edited) return current
+      const next = new Set(current)
+      if (edited) next.add(path)
+      else next.delete(path)
+      return next
+    })
+  }, [])
+  const activePhotoEdited = activePhotoPath !== null && hasNonDefaultEdits(state)
+
+  /** Reads the folder's sidecars once so the whole strip is marked from the start. */
+  const syncEditedPaths = useCallback(async (photoPaths: string[]): Promise<void> => {
+    const edited = await Promise.all(photoPaths.map(async (path) => {
+      const snapshot = await readSidecar(path)
+      const isEdited = snapshot !== null && snapshotHasNonDefaultEdits(snapshot)
+      if (snapshot !== null && !isEdited) await deleteSidecar(path)
+      return isEdited ? path : null
+    }))
+    setEditedPaths(new Set(edited.filter((path): path is string => path !== null)))
+  }, [])
+
+  // The denoiser closes the original bitmap when it swaps in the result, so the
+  // before/after URLs have to be captured at that moment and kept here. Both the
+  // pair and the dialog flag are transient UI state, never part of undo.
+  const [denoiseComparison, setDenoiseComparison] = useState<DenoiseComparison | null>(null)
+  const [denoiseComparisonOpen, setDenoiseComparisonOpen] = useState(false)
+  const comparisonUrls = useRef<DenoiseComparison | null>(null)
+
+  // Crop overlay guide choice ('thirds' | 'diagonal' | …). Transient, like the
+  // canvas view: it only changes what gets drawn over the crop frame, never the
+  // undo history.
+  const [cropOverlay, setCropOverlay] = useState<CropOverlayType | null>(null)
+
+  // One-shot spin signal for the canvas' rotation animation. Transient, like the
+  // view: it only cues a CSS transition, so it must not live in the history.
+  // `spinId` mints a fresh id per turn so repeats re-fire the canvas effect.
+  const [rotationSpin, setRotationSpin] = useState<RotationSpin | null>(null)
+
+  const activeSidecarPath = useRef<string | null>(null)
+  const saveTimer = useRef<number | null>(null)
+  const lastSavedSnapshot = useRef<string | null>(null)
+  const spinId = useRef(0)
+
+  // Generated alphas for AI masks. A ref, not state: the pixels are heavy and
+  // must stay out of the undo history, which only tracks each mask's `version`.
+  // Consequence: filling it redraws nothing on its own — bump the mask's
+  // `version` to produce the frame that uploads the alpha to the GPU.
+  const maskAlphas = useRef<MaskAlphaCache>(new Map())
+
+  // Per-mask segmentation progress. Transient UI, like `maskOverlayHidden`:
+  // re-deriving it on undo/redo would mean re-running the model.
+  const [maskStatus, setMaskStatus] = useState<Map<string, MaskStatus>>(new Map())
+
+  const [modelProgress, setModelProgress] = useState<number | null>(null)
+  const providerRef = useRef<SegmentationProvider | null>(null)
+  const imageId = useRef(0)
+  // The bitmap currently uploaded to the canvas. A ref, not the reducer's
+  // `state.image`: async loads close "the previous frame" after awaits, when
+  // the render closure still points at the photo from before the click.
+  const bitmapRef = useRef<ImageBitmap | null>(null)
+  const objectRequests = useRef<Map<string, number>>(new Map())
+
+  /** Revokes the comparison's blob URLs and closes its dialog, if open. */
+  const clearComparison = (): void => {
+    const pair = comparisonUrls.current
+    comparisonUrls.current = null
+    setDenoiseComparison(null)
+    setDenoiseComparisonOpen(false)
+    if (pair !== null) {
+      URL.revokeObjectURL(pair.beforeUrl)
+      URL.revokeObjectURL(pair.afterUrl)
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      providerRef.current?.dispose()
+      providerRef.current = null
+      bitmapRef.current?.close()
+      bitmapRef.current = null
+      const pair = comparisonUrls.current
+      comparisonUrls.current = null
+      if (pair !== null) {
+        URL.revokeObjectURL(pair.beforeUrl)
+        URL.revokeObjectURL(pair.afterUrl)
+      }
+    }
+  }, [])
+
+  const ensureProvider = (): SegmentationProvider =>
+    (providerRef.current ??= new TransformersSegmentationProvider({
+      subjectModel: isLinuxTauri() ? 'u2netp' : 'ormbg',
+      terminateWorkerWhenIdle: isLinuxTauri(),
+      onModelProgress: (progress) => {
+        setModelProgress(progress.phase === 'downloading' ? progress.progress : null)
+      },
+    }))
+
+  const runSegmentation = async (id: string, kind: SegmentationKind, version: number): Promise<void> => {
+    try {
+      const image = state.image
+      if (image === null) return
+      setMaskStatus((current) => new Map(current).set(id, 'loading'))
+      const provider = ensureProvider()
+      const model: SubjectModel = isLinuxTauri() ? 'u2netp' : 'ormbg'
+      const alpha = await provider.segment(await createInferenceBitmap(image.bitmap, model, kind), kind)
+      maskAlphas.current.set(id, { ...alpha, version })
+      dispatch({ type: 'SET_MASK_VERSION', id, version })
+      setMaskStatus((current) => new Map(current).set(id, 'ready'))
+    } catch (error) {
+      logger.error(`Segmentation failed for mask ${id} (${kind})`, error)
+      setMaskStatus((current) => new Map(current).set(id, 'error'))
+    } finally {
+      setModelProgress(null)
+    }
+  }
+
+  const runObjectSegmentation = async (
+    id: string,
+    prompt: ObjectPrompt,
+    version: number,
+  ): Promise<void> => {
+    try {
+      const image = state.image
+      if (image === null) return
+      if (isPromptEmpty(prompt)) {
+        setMaskStatus((current) => {
+          const next = new Map(current)
+          next.delete(id)
+          return next
+        })
+        return
+      }
+      objectRequests.current.set(id, version)
+      setMaskStatus((current) => new Map(current).set(id, 'loading'))
+      const provider = ensureProvider()
+      // WebKitGTK's WASM heap cannot safely hold SlimSAM's image encoder. On
+      // Linux, focus the proven low-memory U²-Netp subject model on a prompt
+      // crop, then place its alpha back into full-image coordinates.
+      const alpha = isLinuxTauri()
+        ? await (async () => {
+            const crop = await createObjectCrop(image.bitmap, prompt, U2NETP_INPUT_SIZE)
+            const croppedAlpha = await provider.segment(crop.bitmap, 'subject')
+            return placeObjectCropAlpha(croppedAlpha, crop.bounds, U2NETP_INPUT_SIZE)
+          })()
+        : await provider.segmentObject(
+            () => createInferenceBitmap(image.bitmap),
+            imageId.current,
+            prompt,
+            id,
+          )
+      if (objectRequests.current.get(id) !== version) return
+      maskAlphas.current.set(id, { ...alpha, version })
+      dispatch({ type: 'SET_MASK_VERSION', id, version })
+      setMaskStatus((current) => new Map(current).set(id, 'ready'))
+    } catch (error) {
+      // A superseded prompt is expected — the worker reports it as an error so
+      // its promise can settle, but it is not a failure worth showing.
+      if (objectRequests.current.get(id) !== version) return
+      logger.error(`Object segmentation failed for mask ${id}`, error)
+      setMaskStatus((current) => new Map(current).set(id, 'error'))
+    } finally {
+      setModelProgress(null)
+    }
+  }
+
+  const setAdjustment = (key: string, value: number) => {
+    dispatch({ type: 'SET', key, value })
+  }
+
+  const setCurve = (channel: ChannelId, points: CurvePoint[]) => {
+    dispatch({ type: 'SET_CURVE', channel, points })
+  }
+
+  const resetCurves = () => {
+    dispatch({ type: 'RESET_CURVES' })
+  }
+
+  const resetAdjustements = () => {
+    dispatch({ type: 'RESET_ADJUSTEMENTS' })
+  }
+
+  const applyPreset = (preset: Preset) => {
+    dispatch({ type: 'APPLY_PRESET', preset })
+  }
+
+  const setCrop = (region: CropRegion | null) => {
+    dispatch({ type: 'SET_CROP', cropRegion: region })
+  }
+
+  const clearCrop = () => {
+    dispatch({ type: 'CLEAR_CROP' })
+  }
+
+  const setCropRatio = (ratio: string) => {
+    dispatch({ type: 'SET_CROP_RATIO', ratio })
+  }
+
+  const setCropOrientation = (orientation: CropOrientation) => {
+    dispatch({
+      type: 'SET_CROP_ORIENTATION',
+      orientation,
+    })
+  }
+
+  const openResetDialog = () => {
+    dispatch({ type: 'OPEN_RESET_DIALOG' })
+  }
+
+  const closeResetDialog = () => {
+    dispatch({ type: 'CLOSE_RESET_DIALOG' })
+  }
+
+  const undo = () => {
+    dispatch({type: 'UNDO'})
+  }
+
+  const redo = () => {
+    dispatch({type: 'REDO'})
+  }
+
+  const rotateCw = () => {
+    dispatch({type: 'ROTATE_CW'})
+    setRotationSpin({ direction: 'cw', id: ++spinId.current })
+  }
+
+  const rotateCcw = () => {
+    dispatch({type: 'ROTATE_CCW'})
+    setRotationSpin({ direction: 'ccw', id: ++spinId.current })
+  }
+  
+
+   const flipH = () => {
+    dispatch({type: 'FLIP_H'})
+    setRotationSpin({ direction: 'flipH', id: ++spinId.current })
+  }
+
+  const flipV = () => {
+    dispatch({type: 'FLIP_V'})
+    setRotationSpin({ direction: 'flipV', id: ++spinId.current })
+  }
+
+  const resetOrientation = () => {
+    dispatch({type: 'RESET_ORIENTATION'})
+  }
+
+  const setMaskRadial = (id: string, radial: RadialShape) => {
+    dispatch({ type: 'SET_MASK_RADIAL', id, radial });
+  }
+
+  const commit = () => {
+    dispatch({type: 'COMMIT'})
+  }
+
+  const setObjectPrompt = (id: string, prompt: ObjectPrompt): void => {
+    const mask = state.masks.find((candidate) => candidate.id === id)
+    if (mask === undefined) return
+    dispatch({ type: 'SET_MASK_PROMPT', id, prompt })
+    void runObjectSegmentation(id, prompt, mask.version + 1)
+  }
+
+  const addMask = (type: MaskType): string | null => {
+    if (state.masks.length >= MAX_MASKS) return null
+    const sameType = state.masks.filter((mask) => mask.type === type).length
+    const mask = createMask(type, `${t(MASK_TYPE_LABEL[type])} ${sameType + 1}`)
+    dispatch({ type: 'ADD_MASK', mask })
+    if (type === 'subject' || type === 'background' || type === 'sky') {
+      void runSegmentation(mask.id, type, mask.version + 1)
+    }
+    return mask.id
+  }
+
+  /**
+   * Copies an existing mask, appends it and selects it.
+   *
+   * This lives here rather than beside the pure {@link cloneMask} because of the
+   * alpha: an AI mask's pixels are not in the mask at all, they are in
+   * `maskAlphas` keyed by id, and the copy has a new id. Carrying that entry
+   * across is what makes an `object` copy render — it has no way to rebuild
+   * itself, since its alpha came from a model run against a prompt, not from
+   * geometry. Copying it also spares the generated masks (`subject`,
+   * `background`, `sky`) a second segmentation for pixels already in memory.
+   *
+   * A mask whose alpha has not arrived yet is not copied: the duplicate would be
+   * permanently empty (nothing would ever fill its cache entry), so the caller
+   * is told `null` rather than being handed a dead mask.
+   *
+   * @param id - The mask to copy. `null` if it is gone, still segmenting, or the
+   * cap is reached.
+   * @param name - Display name for the copy; the caller owns it, being the side
+   * that can translate.
+   * @param options - Passed straight to {@link cloneMask}.
+   * @returns The new mask's id, or `null` if nothing was added.
+   */
+  const duplicateMask = (id: string, name: string, options?: DuplicateMaskOptions): string | null => {
+    if (state.masks.length >= MAX_MASKS) return null
+    const source = state.masks.find((mask) => mask.id === id)
+    if (source === undefined) return null
+    const alpha = maskAlphas.current.get(id)
+    const needsAlpha = source.type === 'subject' || source.type === 'background' || source.type === 'sky' || source.type === 'object'
+    if (needsAlpha && alpha === undefined) return null
+
+    const copy = cloneMask(source, name, options)
+    if (alpha !== undefined) maskAlphas.current.set(copy.id, alpha)
+    // Inherit the source's status so the copy is not mistaken for a mask that
+    // never ran. No segmentation is started: its alpha is already in the cache.
+    const status = maskStatus.get(id)
+    if (status !== undefined) setMaskStatus((current) => new Map(current).set(copy.id, status))
+    dispatch({ type: 'ADD_MASK', mask: copy })
+    return copy.id
+  }
+
+  const retryMask = (id: string): void => {
+    const mask = state.masks.find((candidate) => candidate.id === id)
+    if (mask === undefined) return
+    if (mask.type === 'subject' || mask.type === 'background' || mask.type === 'sky') {
+      void runSegmentation(id, mask.type, mask.version + 1)
+      return
+    }
+    if (mask.type === 'object' && mask.prompt !== null) {
+      void runObjectSegmentation(id, mask.prompt, mask.version + 1)
+    }
+  }
+
+  const removeMask = (id: string) => {
+    dispatch({ type: 'REMOVE_MASK', id })
+  }
+
+  const setActiveMask = (id: string | null) => {
+    dispatch({ type: 'SET_ACTIVE_MASK', id })
+  }
+
+  const setMaskAdjustment = (id: string, key: string, value: number) => {
+    dispatch({ type: 'SET_MASK_ADJUSTMENT', id, key, value })
+  }
+
+  const setMaskInvert = (id: string, invert: boolean) => {
+    dispatch({ type: 'SET_MASK_INVERT', id, invert })
+  }
+
+  const renameMask = (id: string, name: string) => {
+    dispatch({ type: 'RENAME_MASK', id, name })
+  }
+
+  const addBrushStroke = (id: string, stroke: BrushStroke) => {
+    dispatch({ type: 'ADD_BRUSH_STROKE', id, stroke, refinementKey: crypto.randomUUID() })
+  }
+
+  const setMaskGradient = (id: string, gradient: GradientLine) => {
+    dispatch({ type: 'SET_MASK_GRADIENT', id, gradient })
+  }
+
+  const setRotationAngle = (angleDeg: number) => {
+    dispatch({ type: 'SET_ROTATION_ANGLE', angleDeg })
+  }
+
+  const setGeometry = (key: keyof Geometry, value: number) => {
+    dispatch({ type: 'SET_GEOMETRY', key, value })
+  }
+
+  const resetGeometry = () => {
+    dispatch({ type: 'RESET_GEOMETRY' })
+  }
+
+  /** Frees the on-canvas frame and everything tied to that specific photo. */
+  const releaseImage = (): void => {
+    bitmapRef.current?.close()
+    bitmapRef.current = null
+    imageId.current += 1
+    clearComparison()
+    objectRequests.current.clear()
+    maskAlphas.current.clear()
+    setMaskStatus(new Map())
+    setMaskOverlayHidden(false)
+    setShowOriginal(false)
+    setRotationSpin(null)
+    setCropOverlay(null)
+  }
+
+  const snapshotOfState = (editorState: EditorStoreState): EditSnapshot => editSnapshotOf(editorState) as EditSnapshot
+
+  const copyAdjustments = async (photoPath?: string): Promise<void> => {
+    if (photoPath === undefined || photoPath === activeSidecarPath.current) {
+      adjustmentsClipboard.current = snapshotOfState(state)
+    } else {
+      const saved = await readSidecar(photoPath)
+      adjustmentsClipboard.current = saved ?? {
+        adjustments: buildInitialAdjustments(),
+        curves: buildDefaultCurves(),
+        cropRegion: null,
+        cropRatio: 'Original',
+        cropOrientation: DEFAULT_CROP_ORIENTATION,
+        masks: [],
+        orientation: IDENTITY_ORIENTATION,
+        geometry: IDENTITY_GEOMETRY,
+      }
+    }
+    setHasCopiedAdjustments(true)
+  }
+
+  const pasteAdjustments = () => {
+    const snapshot = adjustmentsClipboard.current
+    if (snapshot === null) return
+    dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot })
+    dispatch({ type: 'COMMIT' })
+  }
+
+  const persistSnapshot = async (path: string | null, editorState: EditorStoreState): Promise<void> => {
+    if (path === null) return
+    if (!hasNonDefaultEdits(editorState)) {
+      // A reset is a real edit: remove the file so the strip stops marking the
+      // photo, and so the edited sort immediately moves it back down.
+      lastSavedSnapshot.current = null
+      await deleteSidecar(path)
+      setPathEdited(path, false)
+      return
+    }
+    const snapshot = snapshotOfState(editorState)
+    const serialized = JSON.stringify(snapshot)
+    if (serialized === lastSavedSnapshot.current) return
+    lastSavedSnapshot.current = serialized
+    await writeSidecar(path, snapshot)
+    setPathEdited(path, true)
+  }
+
+  const flushPersist = () => {
+    if (saveTimer.current !== null) {
+      window.clearTimeout(saveTimer.current)
+      saveTimer.current = null
+    }
+    return persistSnapshot(activeSidecarPath.current, state)
+  }
+
+  const flushActivePhoto = async (): Promise<void> => {
+    await flushPersist()
+  }
+
+  useEffect(() => {
+    if (saveTimer.current !== null) {
+      window.clearTimeout(saveTimer.current)
+    }
+    saveTimer.current = window.setTimeout(() => {
+      void persistSnapshot(activeSidecarPath.current, state)
+    }, 400)
+    return () => {
+      if (saveTimer.current !== null) {
+        window.clearTimeout(saveTimer.current)
+        saveTimer.current = null
+      }
+    }
+  }, [state])
+
+  const clearImage = () => {
+    void flushPersist()
+    activeSidecarPath.current = null
+    lastSavedSnapshot.current = null
+    setActivePhotoPath(null)
+    releaseImage()
+    dispatch({ type: 'CLEAR_IMAGE' })
+  }
+
+  /**
+   * Opens a photo in two frames, like an image viewer that shows a blurred
+   * preview before the original. The first frame comes from the low-quality
+   * thumbnail (already cached by the strip) or from a browser-scaled decode of
+   * a dropped file; the second is the full decode. Only the second carries
+   * metadata, histogram and noise, so the panels fill in once it lands.
+   *
+   * The reducer stays pure: all decoding and bitmap ownership lives here.
+   * `isCurrent` drops replies from a photo the user has already left behind.
+   */
+  const loadImage = async (
+    source: File | (() => Promise<File>),
+    isCurrent?: () => boolean,
+    preview?: () => Promise<{ bitmap: ImageBitmap; fileName: string; source: ImageSource } | null>,
+    options?: { sidecarPath?: string | null },
+  ): Promise<void> => {
+    const stale = (): boolean => isCurrent !== undefined && !isCurrent()
+    if (stale()) return
+    let previewShown = false
+    await flushPersist()
+    const sidecarPath = options?.sidecarPath ?? null
+    const savedSnapshot = sidecarPath !== null ? await readSidecar(sidecarPath) : null
+    if (stale()) return
+    activeSidecarPath.current = sidecarPath
+    setActivePhotoPath(sidecarPath)
+    const savedIsEdited = savedSnapshot !== null && snapshotHasNonDefaultEdits(savedSnapshot)
+    if (sidecarPath !== null) setPathEdited(sidecarPath, savedIsEdited)
+    if (savedSnapshot !== null && !savedIsEdited && sidecarPath !== null) {
+      // A sidecar written by an older build can hold default values; drop it so
+      // the edited marker agrees with what the user sees.
+      await deleteSidecar(sidecarPath)
+    }
+    lastSavedSnapshot.current = savedIsEdited && savedSnapshot !== null
+      ? JSON.stringify(savedSnapshot)
+      : null
+    try {
+      dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
+
+      // Cheap first frame. For a folder photo the library hands us the cached
+      // JPEG — no disk read, no demosaic. For a picked/dropped file the browser
+      // scales during decode. RAW drops have no browser preview and skip it.
+      const first = preview !== undefined
+        ? await preview()
+        : typeof source !== 'function'
+          ? await (async () => {
+              const bitmap = await quickFilePreview(source)
+              return bitmap === null
+                ? null
+                : { bitmap, fileName: source.name, source: 'developed' as const }
+            })()
+          : null
+      if (stale()) {
+        first?.bitmap.close()
+        return
+      }
+      if (first !== null) {
+        releaseImage()
+        bitmapRef.current = first.bitmap
+        dispatch({
+          type: 'SET_IMAGE',
+          image: {
+            bitmap: first.bitmap,
+            width: first.bitmap.width,
+            height: first.bitmap.height,
+            fileName: first.fileName,
+            metadata: null,
+            source: first.source,
+            noise: null,
+            histogram: null,
+            denoised: false,
+            preview: true,
+          },
+        })
+        if (savedSnapshot !== null) {
+          dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot: savedSnapshot })
+        }
+        previewShown = true
+      }
+
+      // Only now — with something already on screen — read the full bytes.
+      const file = typeof source === 'function' ? await source() : source
+      if (stale()) return
+      // SET_IMAGE above set the status to idle; keep it `loading` while the real
+      // decode runs. The App's blocking overlay stays hidden while a preview is
+      // up, so this only drives the disabled states and the refining badge.
+      dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
+      const decoded = await decodeImage(file)
+      if (stale()) {
+        decoded.bitmap.close()
+        return
+      }
+      const image: LoadedImage = {
+        bitmap: decoded.bitmap,
+        width: decoded.bitmap.width,
+        height: decoded.bitmap.height,
+        fileName: file.name,
+        metadata: decoded.metadata,
+        source: decoded.source,
+        noise: decoded.noise,
+        histogram: decoded.histogram,
+        denoised: false,
+        preview: false,
+      }
+      if (previewShown) {
+        // Same photo, better pixels: keep sliders/crop/masks the user may have
+        // touched while the preview was up. UPGRADE_IMAGE rescales any pixel
+        // coordinates from the small frame to the full one.
+        const previous = bitmapRef.current
+        bitmapRef.current = decoded.bitmap
+        previous?.close()
+        dispatch({ type: 'UPGRADE_IMAGE', image })
+      } else {
+        releaseImage()
+        bitmapRef.current = decoded.bitmap
+        dispatch({ type: 'SET_IMAGE', image })
+        if (savedSnapshot !== null) {
+          dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot: savedSnapshot })
+        }
+      }
+    } catch (error) {
+      logger.error('loadImage failed', error)
+      dispatch({ type: 'SET_IMAGE_STATUS', status: 'error' })
+    }
+  }
+
+  /** Captures both sides of a finished denoise before the original is closed. */
+  const publishComparison = async (before: ImageBitmap, after: ImageBitmap): Promise<void> => {
+    try {
+      const pair = {
+        beforeUrl: await bitmapToObjectUrl(before),
+        afterUrl: await bitmapToObjectUrl(after),
+      }
+      // A second denoise replaces — and frees — the previous pair.
+      clearComparison()
+      comparisonUrls.current = pair
+      setDenoiseComparison(pair)
+    } catch (error) {
+      // The filter succeeded: a failed preview must not be reported as an error.
+      logger.error('Could not build the denoise comparison', error)
+    }
+  }
+
+  /** Runs the native NLM filter on the open image and swaps in the result. */
+  const denoiseImage = async (
+    onProgress?: (percent: number) => void,
+  ): Promise<DenoiseResult> => {
+    const current = state.image
+    if (!current) return 'error'
+
+    const controller = new AbortController()
+    denoiseController.current = controller
+    setIsDenoising(true)
+    try {
+      dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
+      // El botón es "Auto": prioriza la σ medida del archivo. Si no hay
+      // estimación, cae a la σ que derivan los sliders de ruido.
+      const sigma =
+        current.noise?.lumaSigma ??
+        nlmParams(
+          denoiseParams({
+            colorNoise: state.adjustments.colorNoise ?? 0,
+            luminanceNoise: state.adjustments.luminanceNoise ?? 0,
+            luminanceDetail: state.adjustments.luminanceDetail ?? 0,
+          }),
+        ).sigma
+      // La medición de croma existe desde la carga del archivo, pero hasta ahora
+      // el pase nativo la ignoraba: por eso sobrevivían los puntos de color.
+      // Si no hay medición, la σ se deriva del slider como en la ruta de luma.
+      const chromaSigma =
+        current.noise?.chromaSigma ??
+        ((state.adjustments.colorNoise ?? 0) / 100) * CHROMA_NOISE_SIGMA_AT_100
+      const filtered = await denoiseBitmap(current.bitmap, sigma, onProgress, controller.signal, {
+        sigma: chromaSigma,
+        lumaShape: lumaShapeCurve(current.noise),
+      })
+      // El bitmap original sigue intacto: solo se sustituye si no se detuvo.
+      // Codificarlo aquí, antes de cerrarlo, es lo que permite compararlo después.
+      const previous = current.bitmap
+      await publishComparison(previous, filtered)
+      imageId.current += 1
+      bitmapRef.current = filtered
+      previous.close()
+      dispatch({
+        type: 'REPLACE_IMAGE',
+        nativeDenoised: true,
+        image: {
+          ...current,
+          bitmap: filtered,
+          width: filtered.width,
+          height: filtered.height,
+          denoised: true,
+        },
+      })
+      return 'done'
+    } catch (error) {
+      if (controller.signal.aborted) {
+        dispatch({ type: 'SET_IMAGE_STATUS', status: 'idle' })
+        return 'cancelled'
+      }
+      logger.error('denoiseImage failed', error)
+      dispatch({ type: 'SET_IMAGE_STATUS', status: 'error' })
+      return 'error'
+    } finally {
+      denoiseController.current = null
+      setIsDenoising(false)
+    }
+  }
+
+  /** Detiene el pase en curso; el C corta en la próxima fila. */
+  const cancelDenoise = () => {
+    denoiseController.current?.abort()
+  }
+
+  const openDenoiseComparison = () => {
+    if (comparisonUrls.current !== null) setDenoiseComparisonOpen(true)
+  }
+
+  const closeDenoiseComparison = () => setDenoiseComparisonOpen(false)
+
+  return (
+    <EditorContext
+      value={{
+        adjustments: state.adjustments,
+        curves: state.curves,
+        image: state.image,
+        imageStatus: state.imageStatus,
+        imageDirty: state.imageDirty,
+        nativeDenoised: state.nativeDenoised,
+        isDenoising,
+        setAdjustment,
+        setCurve,
+        resetCurves,
+        resetAdjustements,
+        applyPreset,
+        copyAdjustments,
+        pasteAdjustments,
+        hasCopiedAdjustments,
+        editedPaths,
+        activePhotoPath,
+        activePhotoEdited,
+        trashCount,
+        refreshTrashCount,
+        syncEditedPaths,
+        flushActivePhoto,
+        loadImage,
+        denoiseImage,
+        cancelDenoise,
+        denoiseComparison,
+        denoiseComparisonOpen,
+        openDenoiseComparison,
+        closeDenoiseComparison,
+        cropRegion: state.cropRegion,
+        setCrop,
+        clearCrop,
+        cropRatio: state.cropRatio,
+        setCropRatio,
+        cropOrientation: state.cropOrientation,
+        setCropOrientation,
+        resetDialogOpen: state.resetDialogOpen,
+        openResetDialog,
+        closeResetDialog,
+        undo,
+        redo,
+        commit,
+        // The checkpoint object itself: the reducer builds a new one only when a
+        // COMMIT actually changed something, which is exactly the signal.
+        commitToken: history.checkpoint,
+        canUndo: canUndo(history),
+        canRedo: canRedo(history),
+        masks: state.masks,
+        activeMaskId: state.activeMaskId,
+        addMask,
+        duplicateMask,
+        removeMask,
+        setActiveMask,
+        setMaskAdjustment,
+        setMaskInvert,
+        renameMask,
+        addBrushStroke,
+        refiningMaskId,
+        setRefiningMaskId,
+        brush,
+        setBrush,
+        setMaskGradient,
+        setObjectPrompt,
+        maskOverlayHidden,
+        setMaskOverlayHidden,
+        showOriginal,
+        setShowOriginal,
+        maskAlphas,
+        maskStatus,
+        modelProgress,
+        retryMask,
+        cropOverlay,
+        setCropOverlay,
+        orientation: state.orientation,
+        rotateCw,
+        rotateCcw,
+        resetOrientation,
+        flipV,
+        flipH,
+        rotationSpin,
+        setMaskRadial,
+        setRotationAngle,
+        angle: state.orientation.angleDeg,
+        geometry: state.geometry,
+        setGeometry,
+        resetGeometry,
+        clearImage,
+        showWelcome,
+        openWelcome,
+        closeWelcome
+      }}
+    >
+      <ViewProvider>{children}</ViewProvider>
+    </EditorContext>
+  )
+}
+
+/**
+ * Holds the canvas zoom/pan so that changing it re-renders only the components
+ * that read it. Kept as a separate provider below {@link EditorProvider}: if the
+ * view lived in the main store, every pan frame would re-render all of its
+ * consumers (panels, sliders, nav bars), which is what made dragging slow.
+ */
+function ViewProvider({ children }: { children: ReactNode }) {
+  const [view, setView] = useState<CanvasView>(IDENTITY_VIEW)
+  const value = useMemo(() => ({ view, setView }), [view])
+  return <ViewContext value={value}>{children}</ViewContext>
+}
+
