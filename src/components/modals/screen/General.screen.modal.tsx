@@ -19,6 +19,16 @@ export function General({ compact = false }: { compact?: boolean }) {
   } = usePreferences()
   const { t } = useTranslation(['common'])
 
+  const applyAppearence = (appearance: Appearance) => {
+    setAppearance(appearance);
+
+    if(appearance === 'gray') {
+      document.documentElement.setAttribute('data-appearance', 'gray');
+    } else {
+      document.documentElement.removeAttribute('data-appearance');
+    }
+  }
+
   return (
     <Stack gap="md" w={260}>
       {!compact && (
@@ -79,13 +89,14 @@ export function General({ compact = false }: { compact?: boolean }) {
 
       <Radio.Group
         value={preferences.appearance}
-        onChange={value => value && setAppearance(value as Appearance)}
+        onChange={value => value && applyAppearence(value as Appearance)}
         name="appearance"
         label={t('settings.appearance')}
         mt="xs"
       >
         <Group mt="xs" wrap="wrap">
           <Radio value="light" label={t('settings.appearanceLight')} />
+          <Radio value="gray" label={t('settings.appearanceGray')} />
           <Radio value="dark" label={t('settings.appearanceDark')} />
           <Radio value="auto" label={t('settings.appearanceAuto')} />
         </Group>

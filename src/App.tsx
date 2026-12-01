@@ -212,11 +212,13 @@ function AppWindow() {
     [preferences.theme, preferences.focusRing],
   )
 
+  const mantineColorScheme = preferences.appearance === 'gray' ? 'dark' : preferences.appearance
+
   return (
-    <MantineProvider theme={theme} defaultColorScheme={preferences.appearance}>
+    <MantineProvider theme={theme} defaultColorScheme={mantineColorScheme}>
       <ContextMenuProvider>
         <PhotoActionsProvider library={photoLibrary}>
-          <ColorSchemeSync appearance={preferences.appearance} />
+          <ColorSchemeSync appearance={mantineColorScheme} />
           {showWelcome ? (
             <WelcomeScreen
               lastFolderPath={photoLibrary.lastFolderPath}

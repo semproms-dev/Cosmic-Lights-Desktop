@@ -76,6 +76,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     root.setAttribute('data-focus-ring', preferences.focusRing)
     root.setAttribute('data-theme', preferences.theme)
     root.toggleAttribute('data-reduce-motion', preferences.reduceMotion)
+
+    if (preferences.appearance === 'gray') {
+      root.setAttribute('data-appearance', 'gray')
+    } else {
+      root.removeAttribute('data-appearance')
+    }
+
     void i18n.changeLanguage(preferences.language)
   }, [preferences])
 

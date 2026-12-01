@@ -153,6 +153,7 @@
     "appearance": "Appearance",
     "appearanceLight": "Light",
     "appearanceDark": "Dark",
+    "appearanceGray": "Gray",
     "appearanceAuto": "Auto",
     "theme": "Theme",
     "themeViolet": "Violet",

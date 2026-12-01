@@ -6,6 +6,38 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+
+html[data-appearance='gray'] {
+  --app-gray-bg: #343840;
+  --app-gray-panel: #3e434d;
+  --app-gray-surface: #292c32;
+  --app-gray-border: #525866;
+
+  --mantine-color-body: var(--app-gray-bg);
+  --mantine-color-text: #f3f5f8;
+  --mantine-color-dimmed: #bcc3cf;
+
+  --mantine-color-dark-7: var(--app-gray-bg);
+  --mantine-color-dark-6: var(--app-gray-panel);
+  --mantine-color-dark-8: var(--app-gray-surface);
+  --mantine-color-dark-4: var(--app-gray-border);
+}
+
+html[data-appearance='gray'] body,
+html[data-appearance='gray'] .app-shell {
+  background-color: var(--app-gray-bg);
+  color: var(--mantine-color-text);
+}
+
+html[data-appearance='gray'] .adjustments-panel-shell {
+  background: var(--app-gray-panel);
+  border-inline-color: var(--app-gray-border);
+}
+
+html[data-appearance='gray'] .tone-curve {
+  background-color: var(--app-gray-surface);
+}
+
 /*
  * Vite minifies production CSS with Lightning CSS. When a browser target does
  * not support light-dark(), Lightning CSS rewrites our `light-dark(a, b)`
