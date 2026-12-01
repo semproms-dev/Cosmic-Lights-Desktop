@@ -1,4 +1,4 @@
-import LibRaw, { type Metadata } from 'libraw-wasm'
+import type { Metadata } from 'libraw-wasm'
 import { logger } from '../logger'
 
 /** Result of decoding a RAW file: 8-bit RGB pixels plus the parsed metadata. */
@@ -56,6 +56,7 @@ const BASELINE_EXP_SHIFT = 2.85
  * @throws if the file cannot be decoded or comes back in an unexpected format.
  */
 export const decodeRaw = async (buffer: ArrayBuffer): Promise<DecodedRaw> => {
+  const { default: LibRaw } = await import('libraw-wasm')
   const raw = new LibRaw()
   try {
     await raw.open(new Uint8Array(buffer), {

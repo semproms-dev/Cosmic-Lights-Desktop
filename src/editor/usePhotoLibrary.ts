@@ -135,11 +135,6 @@ export function usePhotoLibrary(): PhotoLibrary {
         )
         if (request !== folderRequest.current) return
 
-        // Sidecars are the source of truth for the "edited" marker and for the
-        // edited sort. Scan them once here; the strip then knows every photo's
-        // status without opening or decoding the whole folder.
-        await syncEditedPaths(found.map((photo) => photo.path))
-        if (request !== folderRequest.current) return
         setFolderPath(path)
         setFolderName(await basename(path))
         setPhotos(found)
@@ -152,6 +147,11 @@ export function usePhotoLibrary(): PhotoLibrary {
           const restored = previous === null ? -1 : found.findIndex((p) => p.path === previous)
           const index = restored >= 0 ? restored : 0
           await loadPhoto(found[index], index)
+          // Give the selected photo's preview and full decode first use of the
+          // filesystem. The strip's edited markers can fill in afterwards.
+          if (request === folderRequest.current) {
+            void syncEditedPaths(found.map((photo) => photo.path))
+          }
         } else {
           setSelectedIndex(-1)
         }

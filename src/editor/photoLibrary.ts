@@ -1,4 +1,5 @@
-import LibRaw, { type Metadata } from 'libraw-wasm'
+import type LibRaw from 'libraw-wasm'
+import type { Metadata } from 'libraw-wasm'
 import { readFile } from '@tauri-apps/plugin-fs'
 import { logger } from '../logger'
 import { decodeImage } from './decodeImage'
@@ -142,7 +143,11 @@ function readRawHeader(photo: PhotoFile): Promise<RawHeader> {
   if (pending !== undefined) return pending
 
   const request = (async (): Promise<RawHeader> => {
-    const bytes = await (await readPhotoFile(photo)).arrayBuffer()
+    const [{ default: LibRaw }, file] = await Promise.all([
+      import('libraw-wasm'),
+      readPhotoFile(photo),
+    ])
+    const bytes = await file.arrayBuffer()
     const raw = new LibRaw()
     try {
       await raw.open(new Uint8Array(bytes), {})

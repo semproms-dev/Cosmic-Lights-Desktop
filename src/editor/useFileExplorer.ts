@@ -129,7 +129,7 @@ function sortEntries(entries: ExplorerEntry[]): ExplorerEntry[] {
  * folder tree is lazy: a node is listed only the first time it is expanded, so
  * opening the explorer never walks the whole disk.
  */
-export function useFileExplorer(): FileExplorer {
+export function useFileExplorer(enabled = true): FileExplorer {
   const [entries, setEntries] = useState<ExplorerEntry[]>([])
   const [breadcrumbs, setBreadcrumbs] = useState<ExplorerCrumb[]>([])
   const [recent, setRecent] = useState<string[]>(readRecent)
@@ -227,6 +227,7 @@ export function useFileExplorer(): FileExplorer {
   }, [readDirectory])
 
   useEffect(() => {
+    if (!enabled) return
     if (!isTauri()) {
       setErrorKey('folderNav.desktopOnly')
       return
@@ -259,7 +260,7 @@ export function useFileExplorer(): FileExplorer {
       }
     })()
     return () => { cancelled = true }
-  }, [loadChildren])
+  }, [enabled, loadChildren])
 
   const toggleNode = useCallback((directory: string): void => {
     const closing = expanded.includes(directory)

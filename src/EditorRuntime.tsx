@@ -1,0 +1,392 @@
+import { ComponentType, useCallback, useEffect, useRef, useState } from 'react'
+import { isTauri } from '@tauri-apps/api/core'
+import { useDisclosure } from '@mantine/hooks'
+import { Loader, LoadingOverlay, Modal, Notification, useMantineColorScheme } from '@mantine/core'
+import { useTranslation } from 'react-i18next'
+import { ContextMenuProvider } from 'mantine-contextmenu'
+import '@mantine/core/styles.css'
+import '@mantine/carousel/styles.css'
+import 'mantine-contextmenu/styles.css'
+import { LateralNavBar, type ToolKey } from './navigation/elements/LateralNavBar'
+import { TopNavBar } from './navigation/elements/TopNavBar'
+import { useFullscreen } from './navigation/elements/useFullscreen'
+import { PhotoStrip } from './navigation/elements/PhotoStrip'
+import { FileExplorer } from './navigation/elements/FileExplorer'
+import { PathBar } from './navigation/elements/PathBar'
+import { useFileExplorer } from './editor/useFileExplorer'
+import { usePhotoLibrary } from './editor/usePhotoLibrary'
+import { PhotoActionsProvider } from './editor/photoActions'
+import { AdjustmentsPanel } from './navigation/panels/AdjustmentsPanel'
+import { MasksPanel } from './navigation/panels/MaskPanel'
+import { ShortcutsPanel } from './navigation/panels/ShortcutsPanel'
+import { Presets } from './navigation/panels/Presets'
+import { AboutModal } from './components/modals/About.modal'
+import { WelcomeScreen } from './components/welcome/WelcomeScreen'
+import { SettingsModal } from './components/modals/Settings.modal'
+import { usePreferences } from './preferences/PreferencesProvider'
+import './App.css'
+import { InfoPanel } from './navigation/panels/InfoPanel'
+import { ExportPanel } from './navigation/panels/ExportPanel'
+import { CropPanel } from './navigation/panels/CropPanel'
+import { EditorProvider } from './editor/EditorProvider'
+import { useEditor } from './editor/editorContext'
+import { Canvas } from './components/canvas/Canvas'
+import { OpenImageButton } from './components/canvas/OpenImageButton'
+import { CropOverlay } from './editor/CropOverlay'
+import { GradientOverlay } from './editor/GradientOverlay'
+import { RadialOverlay } from './editor/RadialOverlay'
+import { ObjectPromptOverlay } from './editor/ObjectPromptOverlay'
+import { TrashPanel } from './navigation/panels/TrashPanel'
+import type { TrashBulkRequest } from './navigation/panels/TrashPanel'
+import { listTrashEntries, notifyPhotosRestored, restoreTrashEntry, type TrashEntry } from './editor/trash'
+
+function ColorSchemeSync({ appearance }: { appearance: 'light' | 'dark' | 'auto' }) {
+  const { setColorScheme } = useMantineColorScheme()
+
+  useEffect(() => {
+    setColorScheme(appearance)
+  }, [appearance, setColorScheme])
+
+  return null
+}
+
+const PANELS: Record<string, ComponentType> = {
+  adjustments: AdjustmentsPanel,
+  masks: MasksPanel,
+  crop: CropPanel,
+  shortcuts: ShortcutsPanel,
+  presets: Presets,
+  export: ExportPanel,
+}
+
+export type StartupAction = 'continue' | 'directory' | 'empty'
+
+function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
+  const { t } = useTranslation(['common'])
+  const { preferences } = usePreferences()
+  const { image, imageStatus, masks, activeMaskId, maskOverlayHidden, refiningMaskId, loadImage, showWelcome, closeWelcome, refreshTrashCount } = useEditor()
+  const photoLibrary = usePhotoLibrary()
+  const [explorerReady, setExplorerReady] = useState(startupAction === 'empty')
+  const explorer = useFileExplorer(explorerReady)
+  const mantineColorScheme = preferences.appearance === 'gray' ? 'dark' : preferences.appearance
+  const { fullscreen, toggle: toggleFullscreen } = useFullscreen()
+  const [activeTool, setActiveTool] = useState<string>('adjustments')
+  // The folder tree is a dockable panel, independent of the editing tools: on
+  // desktop it starts open on the left, like Lightroom Classic.
+  const [explorerOpen, setExplorerOpen] = useState(() => isTauri())
+  const [previewsLoading, setPreviewsLoading] = useState(false)
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [trashOpened, { open: openTrash, close: closeTrash }] = useDisclosure(false)
+  const [trashBulkRequest, setTrashBulkRequest] = useState<TrashBulkRequest | null>(null)
+  const [trashRestoreBusy, setTrashRestoreBusy] = useState(false)
+  const [trashRestoreNotice, setTrashRestoreNotice] = useState<{ color: 'green' | 'red'; message: string } | null>(null)
+  const [settingsOpened, { open: openSettings, close: closeSettings }] = useDisclosure(false)
+  const [aboutOpened, { open: openAbout, close: closeAbout }] = useDisclosure(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const testImageLoaded = useRef(false)
+  const startupActionHandled = useRef<StartupAction | null>(null)
+  const ActivePanel = PANELS[activeTool];
+  const explorerOnLeft = preferences.explorerPosition === 'left'
+  const stageOrder = explorerOpen && explorerOnLeft ? 1 : (preferences.panelPosition === 'left' ? 1 : 0)
+  const toolsOrder = preferences.panelPosition === 'left' ? 0 : (explorerOpen ? 2 : 1)
+  // The nav bar stays on the explorer's configured side whether the panel is
+  // open or closed; toggling the explorer must not move it.
+  const navSide = preferences.explorerPosition
+
+  const activeMask = masks.find((mask) => mask.id === activeMaskId) ?? null
+  const refiningActiveMask = activeMask !== null &&
+    (activeMask.type === 'subject' || activeMask.type === 'background' || activeMask.type === 'sky' || activeMask.type === 'object') &&
+    refiningMaskId === activeMask.id
+  const brushMaskId =
+    activeTool === 'masks' && activeMask !== null && (activeMask.type === 'brush' || refiningActiveMask)
+      ? activeMask.id
+      : null
+  const gradientMaskId =
+    activeTool === 'masks' && activeMask?.type === 'linear' ? activeMask.id : null
+  const radialMaskId =
+    activeTool === 'masks' && activeMask?.type === 'radial' ? activeMask.id : null
+  const overlayMaskId =
+    activeTool === 'masks' && !maskOverlayHidden ? activeMaskId : null
+  const objectMaskId =
+    activeTool === 'masks' && activeMask?.type === 'object' && !refiningActiveMask ? activeMask.id : null
+
+  useEffect(() => {
+    const testImage = (import.meta.env as Record<string, string | undefined>).VITE_TEST_IMAGE
+    if (!testImage || testImageLoaded.current) return
+    testImageLoaded.current = true
+    void (async () => {
+      const response = await fetch(testImage)
+      const blob = await response.blob()
+      await loadImage(new File([blob], testImage.split('/').pop() ?? 'test-image', { type: blob.type }))
+    })()
+  }, [loadImage])
+
+  useEffect(() => {
+    if (startupActionHandled.current === startupAction) return
+    startupActionHandled.current = startupAction
+    void (async () => {
+      try {
+        if (startupAction === 'continue') await photoLibrary.resumeLastSession()
+        else if (startupAction === 'directory') await photoLibrary.runAction('choose-folder')
+      } finally {
+        setExplorerReady(true)
+      }
+    })()
+  }, [photoLibrary.resumeLastSession, photoLibrary.runAction, startupAction])
+
+  const handleToolChange = (key: ToolKey) => {
+    if (key === 'trash') {
+      openTrash()
+      return
+    }
+    if (key === 'info') {
+      setInfoOpen((open) => !open)
+      return
+    }
+    if (key === 'explorer') {
+      if (!explorerOpen && explorer.path === null) void explorer.openLocation('home')
+      setExplorerOpen((open) => !open)
+      return
+    }
+    setActiveTool((current) => (current === key ? '' : key))
+  }
+
+  const handleTrashBulkAction = (action: 'restore' | 'delete') => {
+    if (action === 'delete') {
+      openTrash()
+      setTrashBulkRequest((current) => ({ id: (current?.id ?? 0) + 1, action }))
+      return
+    }
+    if (trashRestoreBusy) return
+
+    setTrashRestoreBusy(true)
+    setTrashRestoreNotice(null)
+    void (async () => {
+      try {
+        const currentEntries = await listTrashEntries()
+        const restoredEntries: TrashEntry[] = []
+        let failedCount = 0
+        for (const entry of currentEntries) {
+          try {
+            restoredEntries.push(await restoreTrashEntry(entry.id))
+          } catch {
+            failedCount += 1
+          }
+        }
+        notifyPhotosRestored(restoredEntries)
+        await refreshTrashCount()
+        setTrashRestoreNotice({
+          color: failedCount > 0 ? 'red' : 'green',
+          message: failedCount > 0
+            ? t('trash.restoreSomeError', { count: failedCount })
+            : t('trash.restoreAllSuccess', { count: restoredEntries.length }),
+        })
+      } catch {
+        setTrashRestoreNotice({ color: 'red', message: t('trash.loadError') })
+      } finally {
+        setTrashRestoreBusy(false)
+      }
+    })()
+  }
+  const clearTrashBulkRequest = useCallback(() => setTrashBulkRequest(null), [])
+
+  const handleOpenFolder = () => {
+    // Native dialog remains available next to the integrated explorer.
+    void photoLibrary.runAction('choose-folder')
+  }
+
+  const handleSelectTreeFolder = (directory: string) => {
+    // Keep the tree's current location and the photo library in step with the
+    // folder the user clicked.
+    void explorer.openPath(directory)
+    void photoLibrary.openPath(directory)
+  }
+
+  // Folder changes made through the native dialog (or the welcome screen) are
+  // reflected in the explorer. Only react to a *change* of the library folder:
+  // browsing elsewhere in the explorer must not be pulled back to it.
+  const syncedLibraryPath = useRef<string | null>(null)
+  useEffect(() => {
+    if (photoLibrary.loading) return
+    if (photoLibrary.folderPath === syncedLibraryPath.current) return
+    syncedLibraryPath.current = photoLibrary.folderPath
+    if (photoLibrary.folderPath !== null && photoLibrary.folderPath !== explorer.path) {
+      void explorer.openPath(photoLibrary.folderPath)
+    }
+  }, [photoLibrary.folderPath, photoLibrary.loading, explorer.path, explorer.openPath])
+
+  const handleContinue = async () => {
+    await photoLibrary.resumeLastSession()
+    closeWelcome()
+  }
+
+  const handleNewDirectory = async () => {
+    // A cancelled dialog leaves the library empty; the editor opens normally.
+    await photoLibrary.runAction('choose-folder')
+    closeWelcome()
+  }
+
+  return (
+    <ContextMenuProvider>
+        <PhotoActionsProvider library={photoLibrary}>
+          <ColorSchemeSync appearance={mantineColorScheme} />
+          {showWelcome ? (
+            <WelcomeScreen
+              lastFolderPath={photoLibrary.lastFolderPath}
+              lastPhotoPath={photoLibrary.lastPhotoPath}
+              onContinue={handleContinue}
+              onNewDirectory={handleNewDirectory}
+              onOpenSettings={openSettings}
+              onOpenEmpty={closeWelcome}
+            />
+          ) : (
+            <main className="app-shell">
+              {trashRestoreNotice && (
+                <Notification
+                  color={trashRestoreNotice.color}
+                  title={trashRestoreNotice.color === 'red' ? t('trash.errorTitle') : t('trash.restoreAll')}
+                  onClose={() => setTrashRestoreNotice(null)}
+                  style={{ position: 'fixed', top: 16, right: 16, zIndex: 3000, maxWidth: 440 }}
+                >
+                  {trashRestoreNotice.message}
+                </Notification>
+              )}
+              <TopNavBar
+                onOpenImage={() => fileInputRef.current?.click()}
+                onOpenSettings={openSettings}
+                onOpenAbout={openAbout}
+                fullScreen={fullscreen}
+                onToggleFullScreen={toggleFullscreen}
+                menuPosition={preferences.menuPosition}
+                navBarPosition={preferences.navBarPosition}
+                disabled={previewsLoading}
+              />
+              <OpenImageButton fileInputRef={fileInputRef} />
+              <div className="editor-layout" inert={previewsLoading} aria-busy={previewsLoading}>
+                <div
+                  className="editor-stage"
+                  aria-label={t('app.editorArea')}
+                  style={{ order: stageOrder }}
+                >
+                  <PathBar
+                    explorer={explorer}
+                    onOpenFolder={handleOpenFolder}
+                    disabled={previewsLoading}
+                  />
+                  <div className="stage-viewport">
+                    {/* A low-quality frame is already on screen: refine in place
+                        instead of covering the editor with a blocking loader. */}
+                    <LoadingOverlay visible={imageStatus === 'loading' && image?.preview !== true} />
+                    {image?.preview === true && imageStatus === 'loading' && (
+                      <div className="quality-badge" role="status">
+                        <Loader size="xs" />
+                        {t('folderNav.refining')}
+                      </div>
+                    )}
+                    <Canvas
+                      cropping={activeTool === 'crop'}
+                      brushMaskId={brushMaskId}
+                      gradientMaskId={gradientMaskId}
+                      radialMaskId={radialMaskId}
+                      overlayMaskId={overlayMaskId}
+                      objectMaskId={objectMaskId}
+                    />
+                    {activeTool === 'crop' && <CropOverlay onDone={() => setActiveTool('')} />}
+                    {gradientMaskId !== null && <GradientOverlay maskId={gradientMaskId} />}
+                    {radialMaskId !== null && <RadialOverlay maskId={radialMaskId} />}
+                    {objectMaskId !== null && <ObjectPromptOverlay maskId={objectMaskId} />}
+                  </div>
+                </div>
+                {explorerOpen && (
+                  <aside
+                    className="adjustments-panel-shell"
+                    aria-label={t('folderNav.explorer')}
+                    style={{ order: explorerOnLeft ? 0 : 2 }}
+                  >
+                    <FileExplorer
+                      explorer={explorer}
+                      onSelectFolder={handleSelectTreeFolder}
+                      onOpenFolder={handleOpenFolder}
+                      onClose={() => setExplorerOpen(false)}
+                      disabled={previewsLoading}
+                    />
+                  </aside>
+                )}
+                {ActivePanel !== undefined && (
+                  <aside
+                    className="adjustments-panel-shell"
+                    aria-label={t('app.toolPanel', { tool: t(`nav.${activeTool}`) })}
+                    style={{ order: toolsOrder }}
+                  >
+                    <ActivePanel />
+                  </aside>
+                )}
+                <LateralNavBar
+                  active={activeTool as ToolKey}
+                  explorerOpen={explorerOpen}
+                  onChange={handleToolChange}
+                  onTrashBulkAction={handleTrashBulkAction}
+                  position={navSide}
+                  disabled={previewsLoading}
+                />
+              </div>
+              <PhotoStrip library={photoLibrary} onLoadingChange={setPreviewsLoading} />
+              <Modal
+                opened={aboutOpened}
+                onClose={closeAbout}
+                title={t('topNav.about')}
+                centered
+                size="lg"
+              >
+                <AboutModal />
+              </Modal>
+              <Modal
+                opened={infoOpen}
+                onClose={() => setInfoOpen(false)}
+                title={t('info.title')}
+                centered
+                size={'lg'}
+              >
+                <InfoPanel />
+              </Modal>
+              <Modal
+                opened={trashOpened}
+                onClose={closeTrash}
+                title={t('trash.title')}
+                centered
+                size="xl"
+                radius="md"
+                classNames={{ body: 'trash-modal-body' }}
+                keepMounted
+              >
+                <TrashPanel
+                  opened={trashOpened}
+                  bulkRequest={trashBulkRequest}
+                  onBulkActionHandled={clearTrashBulkRequest}
+                />
+              </Modal>
+            </main>
+          )}
+          <Modal
+            opened={settingsOpened}
+            onClose={closeSettings}
+            title={t('topNav.settings')}
+            centered
+            size={620}
+            radius="md"
+            classNames={{ body: 'settings-modal-body' }}
+          >
+            <SettingsModal compact={showWelcome} />
+          </Modal>
+        </PhotoActionsProvider>
+      </ContextMenuProvider>
+  )
+}
+
+export function EditorRuntime({ startupAction }: { startupAction: StartupAction }) {
+  return (
+    <EditorProvider>
+      <EditorWindow startupAction={startupAction} />
+    </EditorProvider>
+  )
+}

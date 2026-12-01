@@ -24,7 +24,6 @@ import { fitWithin } from './segmentation/alpha'
 import { createObjectCrop, placeObjectCropAlpha } from './segmentation/objectCrop'
 import { TransformersSegmentationProvider, type SegmentationProvider } from './segmentation/TransformersSegmentationProvider'
 import { U2NETP_INPUT_SIZE, type MaskAlphaCache, type MaskStatus, type SegmentationKind, type SubjectModel } from './segmentation/types'
-import { isTauri } from '@tauri-apps/api/core'
 import { isLinuxTauri } from './platform'
 import { countTrashEntries } from './trash'
 
@@ -118,7 +117,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const [isDenoising, setIsDenoising] = useState(false)
   const denoiseController = useRef<AbortController | null>(null)
 
-  const [showWelcome, setShowWelcome] = useState(() => isTauri())
+  // The initial welcome route is rendered before this provider is mounted.
+  // This state only controls returning to the welcome screen from the editor.
+  const [showWelcome, setShowWelcome] = useState(false)
   const openWelcome = () => setShowWelcome(true)
   const closeWelcome = () => setShowWelcome(false)
 
