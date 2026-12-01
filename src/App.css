@@ -6,6 +6,30 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/*
+ * Vite minifies production CSS with Lightning CSS. When a browser target does
+ * not support light-dark(), Lightning CSS rewrites our `light-dark(a, b)`
+ * declarations to `var(--lightningcss-light, a) var(--lightningcss-dark, b)`.
+ * That only resolves to one colour if these two helper custom properties are
+ * defined: an empty value removes one of the two var()s, while `initial`
+ * makes the other fall back to its second argument. Without them the compound
+ * value has two colours, is invalid, and the whole declaration is dropped —
+ * which is why separators and other themed colours vanish in installed builds
+ * but not in `tauri dev` (where CSS is not minified).
+ *
+ * Mantine drives the theme through `data-mantine-color-scheme`, so mirror it
+ * here instead of relying on `prefers-color-scheme` or `--mantine-color-scheme`.
+ */
+:root {
+  --lightningcss-light: initial;
+  --lightningcss-dark: ;
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  --lightningcss-light: ;
+  --lightningcss-dark: initial;
+}
+
 html,
 body,
 #root {
