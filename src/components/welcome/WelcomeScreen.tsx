@@ -5,10 +5,15 @@ import { useEffect, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import packageJson from '../../../package.json'
 import logoCosmicLights from '../../assets/CosmicLightsLogo.png'
+import welcome1 from '../../assets/welcome/welcome-1.jpg'
+import welcome2 from '../../assets/welcome/welcome-2.jpg'
+import welcome5 from '../../assets/welcome/welcome-5.jpg'
 import { logger } from '../../logger'
 import classes from './WelcomeScreen.module.css'
 
 interface Slide {
+  /** Vite rewrites imported assets (including hashed filenames) to a URL that
+   * also works with Tauri's custom protocol in the production bundle. */
   src: string
   title: string
   wikipedia: string
@@ -17,17 +22,17 @@ interface Slide {
 
 const SLIDES: Slide[] = [
   {
-    src: '/welcome-1.jpg',
+    src: welcome1,
     title: 'Pleiades open start cluster',
     wikipedia: 'https://en.wikipedia.org/wiki/Pleiades',
   },
   {
-    src: '/welcome-2.jpg',
+    src: welcome2,
     title: 'Swallow',
     wikipedia: 'https://en.wikipedia.org/wiki/Swallow',
   },
   {
-    src: '/welcome-5.jpg',
+    src: welcome5,
     title: 'Andromeda galaxy',
     wikipedia: 'https://en.wikipedia.org/wiki/Andromeda_Galaxy',
   },
