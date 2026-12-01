@@ -13,6 +13,7 @@ import {
   IconTrash,
   IconRestore,
   IconTrashX,
+  IconHistory,
 } from '@tabler/icons-react'
 import classes from '../styles/LateralNavBar.module.css'
 import { usePreferences } from '../../preferences/PreferencesProvider'
@@ -26,6 +27,7 @@ const tools = [
   { key: 'crop', icon: IconCrop },
   { key: 'shortcuts', icon: IconKeyboard },
   { key: 'presets', icon: IconGift },
+  { key: 'history', icon: IconHistory},
   { key: 'trash', icon: IconTrash},
   { key: 'export', icon: IconFileExport },
 ] as const

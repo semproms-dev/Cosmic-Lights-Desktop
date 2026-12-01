@@ -142,7 +142,8 @@ export function WelcomeScreen({
         <Text c="dimmed" style={{fontWeight: 'bold'}}>{t('about.tagline')}</Text>
 
         <Title order={3} className={classes.question}>{t('welcome.title')}</Title>
-        <div className={classes.options}>
+
+        <div className={classes.options} style={{marginTop: '30px'}}>
           <button
             type="button"
             className={classes.option}

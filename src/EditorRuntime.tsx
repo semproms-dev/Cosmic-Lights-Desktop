@@ -39,6 +39,7 @@ import { ObjectPromptOverlay } from './editor/ObjectPromptOverlay'
 import { TrashPanel } from './navigation/panels/TrashPanel'
 import type { TrashBulkRequest } from './navigation/panels/TrashPanel'
 import { listTrashEntries, notifyPhotosRestored, restoreTrashEntry, type TrashEntry } from './editor/trash'
+import { HistoryPanel } from './navigation/panels/HistoryPanel'
 
 function ColorSchemeSync({ appearance }: { appearance: 'light' | 'dark' | 'auto' }) {
   const { setColorScheme } = useMantineColorScheme()
@@ -56,6 +57,7 @@ const PANELS: Record<string, ComponentType> = {
   crop: CropPanel,
   shortcuts: ShortcutsPanel,
   presets: Presets,
+  history: HistoryPanel,
   export: ExportPanel,
 }
 

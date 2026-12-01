@@ -16,7 +16,7 @@ import { editorReducer, buildInitialAdjustments, type CropOrientation, type Edit
 import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
 import { IDENTITY_ORIENTATION } from './rotation'
 import { logger } from '../logger'
-import { canRedo, canUndo, editSnapshotOf, hasNonDefaultEdits, initHistory, snapshotHasNonDefaultEdits, undoable } from './editorHistory'
+import { activeHistoryEntry, canRedo, canUndo, editSnapshotOf, hasNonDefaultEdits, initHistory, snapshotHasNonDefaultEdits, undoable } from './editorHistory'
 import type { Preset } from './presets'
 import { deleteSidecar, readSidecar, writeSidecar, type EditSnapshot } from './sidecar'
 import { createMask, duplicateMask as cloneMask, DEFAULT_BRUSH, isPromptEmpty, MASK_TYPE_LABEL, MAX_MASKS, type BrushSettings, type BrushStroke, type DuplicateMaskOptions, type GradientLine, type MaskType, type ObjectPrompt, type RadialShape } from './masks'
@@ -361,6 +361,14 @@ export function EditorProvider({ children }: EditorProviderProps) {
 
   const redo = () => {
     dispatch({type: 'REDO'})
+  }
+
+  const deleteHistoryEntry = (id: string) => {
+    dispatch({ type: 'DELETE_HISTORY_ENTRY', id })
+  }
+
+  const jumpToHistory = (id: string) => {
+    dispatch({ type: 'JUMP_TO_HISTORY', id })
   }
 
   const rotateCw = () => {
@@ -870,6 +878,10 @@ export function EditorProvider({ children }: EditorProviderProps) {
         // The checkpoint object itself: the reducer builds a new one only when a
         // COMMIT actually changed something, which is exactly the signal.
         commitToken: history.checkpoint,
+        historyEntries: history.entries,
+        activeHistoryId: activeHistoryEntry(history).id,
+        deleteHistoryEntry,
+        jumpToHistory,
         canUndo: canUndo(history),
         canRedo: canRedo(history),
         masks: state.masks,

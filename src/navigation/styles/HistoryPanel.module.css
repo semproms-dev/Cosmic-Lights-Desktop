@@ -1,0 +1,47 @@
+.entry {
+  transition: opacity 120ms ease, background-color 120ms ease;
+}
+
+.entry:hover {
+  background-color: var(--mantine-color-default-hover);
+}
+
+.future {
+  opacity: 0.55;
+}
+
+/* The whole label (summary + nested changes) is the jump target. */
+.jumpButton {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.jumpButton[aria-current='true'] {
+  cursor: default;
+}
+
+.jumpButton:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+/* The delete affordance only appears on the row the pointer/focus is on, so a
+   long timeline stays readable. Touch devices have no hover, so keep it shown. */
+.deleteButton {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.entry:hover .deleteButton,
+.entry:focus-within .deleteButton {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .deleteButton {
+    opacity: 1;
+  }
+}

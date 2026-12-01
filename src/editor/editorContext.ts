@@ -18,6 +18,7 @@ import type { Preset } from './presets'
 import type { MaskAlphaCache, MaskStatus } from './segmentation/types'
 import type { Orientation, TurnDirection } from './rotation'
 import type { Geometry } from './geometry'
+import type { HistoryEntry } from './historyDiff'
 // import type { EditSnapshot } from './sidecar'
 
 /**
@@ -182,6 +183,26 @@ export interface EditorState {
    * one.
    */
   commitToken: object
+  /**
+   * Session timeline for the open photo, oldest first. It includes the initial
+   * state and stays aligned with undo/redo: an undone entry is still listed so
+   * it can be redone or jumped to.
+   */
+  historyEntries: HistoryEntry[]
+  /** Id of the entry matching the current checkpoint. */
+  activeHistoryId: string
+  /**
+   * Removes one step from the session timeline. Deleting the current step
+   * returns the photo to the previous checkpoint (like undo); deleting an
+   * older or future step only rewrites the labels and leaves the photo as is.
+   * The initial entry cannot be deleted.
+   */
+  deleteHistoryEntry: (id: string) => void
+  /**
+   * Moves the photo to one step of the timeline. Steps before it stay undoable
+   * and steps after it stay redoable, so jumping does not destroy history.
+   */
+  jumpToHistory: (id: string) => void
   /** Whether there is a checkpoint to undo back to. */
   canUndo: boolean
   /** Whether there is an undone checkpoint to redo. */
