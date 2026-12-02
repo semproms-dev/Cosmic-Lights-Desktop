@@ -88,6 +88,10 @@
   scroll-snap-type: x proximity;
 }
 
+.scrollerContainerWindowed {
+  scroll-snap-type: none;
+}
+
 .scrollerContent {
   display: flex;
   gap: var(--mantine-spacing-xs);
@@ -196,16 +200,29 @@
   content: '';
 }
 
-.tooltip {
+.selectedExif {
   display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  max-width: 22rem;
-  text-align: left;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+  overflow: hidden;
 }
 
-.tooltipDetail {
-  line-height: 1.35;
+.selectedExifName {
+  flex: 0 1 36ch;
+  min-width: 0;
+}
+
+.selectedExifValues {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.selectedExifBadge {
+  font-weight: 700;
 }
 
 .thumbnail,

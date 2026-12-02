@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
-import type { UIEvent as ReactUIEvent } from 'react'
 import { ActionIcon, Badge, Group, Loader, Radio, RadioGroup, Scroller, Select, Text, TextInput, Tooltip } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { FolderOpenIcon, ImagesIcon, MagnifyingGlassIcon, MinusIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react'
 import { photoMetadata, photoThumbnail, type PhotoFile, type PhotoMetadata } from '../../editor/photoLibrary'
+import { markFolderPerfOnce } from '../../editor/folderPerf'
 import type { PhotoLibrary } from '../../editor/usePhotoLibrary'
 import classes from '../styles/PhotoStrip.module.css'
 import { useEditor } from '../../editor/editorContext'
@@ -30,8 +30,6 @@ interface PhotoThumbnailProps {
   multiSelected: boolean
   selectedCount: number
   rating: number | undefined
-  /** Exposure fields read from the photo's headers, when present. */
-  metadata: PhotoMetadata | null
   /** Whether this photo currently has non-default saved settings. */
   edited: boolean
   /** Notifies the strip that this slide's preview finished (or failed). */
@@ -56,67 +54,40 @@ const PhotoThumbnail = memo(function PhotoThumbnail({
   multiSelected,
   selectedCount,
   rating,
-  metadata,
   edited,
   onLoaded,
   label,
   rawLabel,
 }: PhotoThumbnailProps) {
   const [thumbnail, setThumbnail] = useState<string | null>(null)
-  const [exposure, setExposure] = useState<PhotoMetadata | null>(metadata)
   const { t } = useTranslation(['common'])
   const { isDenoising } = useEditor()
   const { showContextMenu } = useContextMenu()
   const { buildContextMenu } = usePhotoActions()
 
   useEffect(() => {
-    if (metadata !== null) setExposure(metadata)
-  }, [metadata])
-
-  useEffect(() => {
     if (!visible) return
     let cancelled = false
+    const thumbnailStartedAt = performance.now()
     void photoThumbnail(photo).then((url) => {
       if (cancelled) return
+      markFolderPerfOnce('first-thumbnail-ready', {
+        thumbnailMs: Math.round((performance.now() - thumbnailStartedAt) * 10) / 10,
+        raw: photo.isRaw,
+        index,
+        selected: active,
+      })
       setThumbnail(url)
       // A failed preview resolves to null: it must not keep the strip's
       // loading indicator alive forever either.
       onLoaded(index)
-    })
-    void photoMetadata(photo).then((value) => {
-      if (!cancelled) setExposure(value)
     })
     return () => {
       cancelled = true
     }
   }, [photo, visible, index, onLoaded])
 
-  const details = [
-    exposure?.iso ? `ISO ${exposure.iso}` : null,
-    exposure?.aperture ? formatAperture(exposure.aperture) : null,
-    exposure?.shutter ? formatShutterSpeed(exposure.shutter) : null,
-  ].filter((part): part is string => part !== null)
   const editedLabel = t('folderNav.edited')
-  const tooltip = (
-    <div className={classes.tooltip}>
-      <Text size="xs" fw={600}>{photo.name}</Text>
-      {rating !== undefined && (
-        <Text size="xs" c="orange" className={classes.tooltipDetail}>
-          {'★'.repeat(rating)}
-        </Text>
-      )}
-      {details.length > 0 && (
-        <Text size="xs" c="dimmed" className={classes.tooltipDetail}>
-          {details.join(' · ')}
-        </Text>
-      )}
-      {edited && (
-        <Text size="xs" c="orange" fw={600} className={classes.tooltipDetail}>
-          {editedLabel}
-        </Text>
-      )}
-    </div>
-  )
 
   // Same menu the canvas shows for the open photo, with the filmstrip's
   // multi-selection wording when the right-clicked slide is part of one.
@@ -132,36 +103,34 @@ const PhotoThumbnail = memo(function PhotoThumbnail({
   })
 
   return (
-    <Tooltip label={tooltip} withArrow position="top">
-      <button
-        type="button"
-        className={classes.photoButton}
-        data-active={active}
-        data-edited={edited}
-        data-multi-selected={multiSelected}
-        aria-current={active || undefined}
-        aria-pressed={selecting ? multiSelected : undefined}
-        disabled={isDenoising}
-        aria-label={`${photo.name} — ${selecting ? t(multiSelected ? 'folderNav.deselectPhoto' : 'folderNav.selectPhoto') : label}${edited ? ` — ${editedLabel}` : ''}${rating !== undefined ? ` — ${t('contextMenu.rating')}: ${rating}` : ''}`}
-        onClick={(event) => onSelect(index, event)}
-        onContextMenu={showContextMenu(contextMenuItems)}
-      >
-        {thumbnail !== null ? (
-          <img
-            className={classes.thumbnail}
-            src={thumbnail}
-            alt=""
-            decoding="async"
-            draggable={false}
-          />
-        ) : (
-          <span className={classes.placeholder} aria-hidden="true">
-            <ImagesIcon size={24} />
-            {photo.isRaw && <small>{rawLabel}</small>}
-          </span>
-        )}
-      </button>
-    </Tooltip>
+    <button
+      type="button"
+      className={classes.photoButton}
+      data-active={active}
+      data-edited={edited}
+      data-multi-selected={multiSelected}
+      aria-current={active || undefined}
+      aria-pressed={selecting ? multiSelected : undefined}
+      disabled={isDenoising}
+      aria-label={`${photo.name} — ${selecting ? t(multiSelected ? 'folderNav.deselectPhoto' : 'folderNav.selectPhoto') : label}${edited ? ` — ${editedLabel}` : ''}${rating !== undefined ? ` — ${t('contextMenu.rating')}: ${rating}` : ''}`}
+      onClick={(event) => onSelect(index, event)}
+      onContextMenu={showContextMenu(contextMenuItems)}
+    >
+      {thumbnail !== null ? (
+        <img
+          className={classes.thumbnail}
+          src={thumbnail}
+          alt=""
+          decoding="async"
+          draggable={false}
+        />
+      ) : (
+        <span className={classes.placeholder} aria-hidden="true">
+          <ImagesIcon size={24} />
+          {photo.isRaw && <small>{rawLabel}</small>}
+        </span>
+      )}
+    </button>
   )
 })
 
@@ -173,6 +142,11 @@ interface PhotoStripProps {
 
 /** Pixels moved by the Scroller chevrons and by the scrollbar's arrow keys. */
 const SCROLL_AMOUNT = 500;
+const WINDOWED_PHOTO_THRESHOLD = 100
+const INITIAL_PHOTO_WINDOW = 40
+const PHOTO_WINDOW_OVERSCAN_PX = 240
+const DEFAULT_PHOTO_SLIDE_WIDTH = 104
+const FIRST_VISIBLE_PREVIEW_TARGET = 3
 
 const NO_INDICES: ReadonlySet<number> = new Set()
 
@@ -213,10 +187,41 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   // re-attached) on every keystroke.
   const [debouncedQuery] = useDebouncedValue(query, 700);
   const [visible, setVisible] = useState<Set<number>>(() => new Set())
-  const [, setScroll] = useState({ progress: 0, span: 1 })
+  const [photoWindow, setPhotoWindow] = useState({ start: 0, end: INITIAL_PHOTO_WINDOW })
+  const [slideMetrics, setSlideMetrics] = useState({
+    width: DEFAULT_PHOTO_SLIDE_WIDTH,
+    gap: 8,
+  })
   const [collapsed, setCollapsed] = useState(false)
   const { isDenoising, editedPaths, activePhotoPath, activePhotoEdited } = useEditor()
   const { ratings, requestTrash } = usePhotoActions()
+  const selectedPhoto = selectedIndex >= 0 ? photos[selectedIndex] ?? null : null
+  const [selectedExif, setSelectedExif] = useState<{
+    path: string
+    metadata: PhotoMetadata | null
+  } | null>(null)
+
+  useEffect(() => {
+    if (selectedPhoto === null) {
+      setSelectedExif(null)
+      return
+    }
+    let cancelled = false
+    setSelectedExif(null)
+    void photoMetadata(selectedPhoto, true).then((metadata) => {
+      if (!cancelled) setSelectedExif({ path: selectedPhoto.path, metadata })
+    })
+    return () => { cancelled = true }
+  }, [selectedPhoto])
+
+  const selectedMetadata = selectedExif !== null && selectedExif.path === selectedPhoto?.path
+    ? selectedExif.metadata
+    : null
+  const selectedExposureDetails = [
+    selectedMetadata?.iso ? `ISO ${selectedMetadata.iso}` : null,
+    selectedMetadata?.aperture ? formatAperture(selectedMetadata.aperture) : null,
+    selectedMetadata?.shutter ? formatShutterSpeed(selectedMetadata.shutter) : null,
+  ].filter((part): part is string => part !== null)
 
   // Previews are reported per slide, but the spinner is strip-wide: it waits
   // only for the slides in the visible window (plus the open photo), never for
@@ -296,6 +301,31 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
     return result
   }, [photos, debouncedQuery, sortBy, sortDirection, metadataSort, sortMetadata, editedPaths, activePhotoPath, activePhotoEdited, ratings])
 
+  const isWindowed = matches.length > WINDOWED_PHOTO_THRESHOLD
+  const windowStart = isWindowed ? Math.min(photoWindow.start, matches.length) : 0
+  const windowEnd = isWindowed
+    ? Math.max(windowStart, Math.min(photoWindow.end, matches.length))
+    : matches.length
+  const photoWindowRef = useRef({ start: windowStart, end: windowEnd })
+  photoWindowRef.current = { start: windowStart, end: windowEnd }
+  const slideMetricsRef = useRef(slideMetrics)
+  slideMetricsRef.current = slideMetrics
+  const renderedMatches = matches.slice(windowStart, windowEnd)
+  const leftSpacerWidth = windowStart > 0
+    ? Math.max(0, windowStart * (slideMetrics.width + slideMetrics.gap) - slideMetrics.gap)
+    : 0
+  const rightSpacerWidth = windowEnd < matches.length
+    ? Math.max(0, (matches.length - windowEnd) * (slideMetrics.width + slideMetrics.gap) - slideMetrics.gap)
+    : 0
+
+  useEffect(() => {
+    if (matches.length === 0 || renderedMatches.length === 0) return
+    markFolderPerfOnce('photo-strip-mounted', {
+      totalPhotos: matches.length,
+      mountedPhotos: renderedMatches.length,
+    })
+  }, [matches.length, renderedMatches.length])
+
   // A different folder starts without a filter, and its slides must be
   // measured again: the old indices no longer refer to the same photos.
   useEffect(() => {
@@ -314,6 +344,20 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   useEffect(() => {
     setVisible(new Set())
     setMeasured(false)
+    if (matches.length === 0) {
+      setPhotoWindow((current) =>
+        current.start === 0 && current.end === INITIAL_PHOTO_WINDOW
+          ? current
+          : { start: 0, end: INITIAL_PHOTO_WINDOW },
+      )
+      getContainer()?.scrollTo({ left: 0 })
+      return
+    }
+    setPhotoWindow({
+      start: 0,
+      end: Math.min(matches.length, INITIAL_PHOTO_WINDOW),
+    })
+    getContainer()?.scrollTo({ left: 0 })
   }, [matches])
 
   /** Scroller forwards its `ref` to the root; the actual scroller is inside. */
@@ -327,19 +371,38 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
     getContainer()?.scrollTo({ left: 0, behavior: 'smooth' })
   }, [debouncedQuery])
 
-  const refreshScroll = useCallback((container: HTMLElement): void => {
-    const max = container.scrollWidth - container.clientWidth
-    const progress = max > 0 ? container.scrollLeft / max : 0
-    const span = container.scrollWidth > 0
-      ? Math.min(1, container.clientWidth / container.scrollWidth)
-      : 1
-    setScroll({ progress, span })
-  }, [])
+  const updatePhotoWindow = useCallback((container: HTMLElement): void => {
+    if (matches.length <= WINDOWED_PHOTO_THRESHOLD) return
+    const firstSlide = container.querySelector<HTMLElement>('[data-photo-index]')
+    const content = container.firstElementChild instanceof HTMLElement
+      ? container.firstElementChild
+      : null
+    const width = firstSlide?.getBoundingClientRect().width || slideMetrics.width
+    const measuredGap = content === null
+      ? Number.NaN
+      : Number.parseFloat(getComputedStyle(content).columnGap)
+    const gap = Number.isFinite(measuredGap) ? measuredGap : slideMetrics.gap
+    setSlideMetrics((current) =>
+      current.width === width && current.gap === gap ? current : { width, gap },
+    )
 
-  // Scroll fires on every animation frame. Only two numbers in the strip
-  // change, so the memoized slides keep their props and are not re-rendered.
-  const onScrollCapture = (event: ReactUIEvent<HTMLDivElement>): void => {
-    if (event.target instanceof HTMLElement) refreshScroll(event.target)
+    const step = Math.max(1, width + gap)
+    const overscan = Math.max(2, Math.ceil(PHOTO_WINDOW_OVERSCAN_PX / step))
+    const start = Math.max(0, Math.floor(container.scrollLeft / step) - overscan)
+    const end = Math.min(
+      matches.length,
+      Math.max(start + 1, Math.ceil((container.scrollLeft + container.clientWidth) / step) + overscan),
+    )
+    setPhotoWindow((current) =>
+      current.start === start && current.end === end ? current : { start, end },
+    )
+  }, [matches.length, slideMetrics.gap, slideMetrics.width])
+
+  // The target of a captured scroll event can be a nested element. Read the
+  // actual Mantine viewport so virtualization follows its scrollLeft exactly.
+  const onScrollCapture = (): void => {
+    const container = getContainer()
+    if (container !== null) updatePhotoWindow(container)
   }
 
   // Re-observes when the filtered slide set changes: React may replace the DOM
@@ -347,7 +410,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   useEffect(() => {
     const container = getContainer()
     if (container === null) return
-    refreshScroll(container)
+    setVisible(new Set())
 
     // Only thumbnails near the viewport are decoded; the observer fires just
     // when a slide enters or leaves, not on every scroll frame.
@@ -367,9 +430,27 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
       },
       { root: container, rootMargin: '120px' },
     )
-    container.querySelectorAll<HTMLElement>('[data-photo-index]').forEach((slide) => {
+    const slides = Array.from(container.querySelectorAll<HTMLElement>('[data-photo-index]'))
+    slides.forEach((slide) => {
       observer.observe(slide)
     })
+    // Prime the visible set from layout immediately. IntersectionObserver may
+    // first report only non-intersecting slides after a virtual-window change;
+    // treating that callback as a measured, empty viewport lets the loading
+    // gate finish before any on-screen thumbnail is ready.
+    const viewport = container.getBoundingClientRect()
+    const margin = 120
+    const inPreloadRange = slides.filter((slide) => {
+      const rect = slide.getBoundingClientRect()
+      return rect.right >= viewport.left - margin &&
+        rect.left <= viewport.right + margin &&
+        rect.bottom >= viewport.top - margin &&
+        rect.top <= viewport.bottom + margin
+    })
+    if (container.clientWidth > 0) {
+      setVisible(new Set(inPreloadRange.map((slide) => Number(slide.dataset.photoIndex))))
+      setMeasured(true)
+    }
 
     // A plain mouse wheel does not scroll horizontally on its own; translate
     // its vertical delta so the strip behaves like the old carousel did.
@@ -384,13 +465,34 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
       observer.disconnect()
       container.removeEventListener('wheel', onWheel)
     }
-  }, [matches, refreshScroll, collapsed])
+  }, [matches, collapsed, photoWindow.start, photoWindow.end])
 
   useEffect(() => {
+    if (selectedIndex < 0) return
+    const position = matches.findIndex(({ index }) => index === selectedIndex)
+    if (position < 0) return
+
     const container = getContainer()
-    const slide = container?.querySelector<HTMLElement>(`[data-photo-index="${selectedIndex}"]`)
+    if (container === null) return
+    const { start: currentWindowStart, end: currentWindowEnd } = photoWindowRef.current
+
+    if (isWindowed && (position < currentWindowStart || position >= currentWindowEnd)) {
+      const { width, gap } = slideMetricsRef.current
+      const step = Math.max(1, width + gap)
+      const start = Math.max(0, position - Math.floor(INITIAL_PHOTO_WINDOW / 2))
+      setPhotoWindow({
+        start,
+        end: Math.min(matches.length, start + INITIAL_PHOTO_WINDOW),
+      })
+      container.scrollTo({ left: position * step, behavior: 'smooth' })
+      return
+    }
+
+    const slide = container.querySelector<HTMLElement>(`[data-photo-index="${selectedIndex}"]`)
     slide?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
-  }, [selectedIndex])
+  // The refs expose current window geometry without making scroll-driven window
+  // changes rerun this effect and pull the strip back to the selected photo.
+  }, [selectedIndex, matches, isWindowed])
 
   /**
    * Only clicking a thumbnail opens a photo. Scrolling or dragging just moves
@@ -463,15 +565,17 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   }, [])
 
   const pendingPreviews = useMemo(() => {
-    const wanted = new Set(visible)
-    // A filtered-out photo has no slide to report its thumbnail as ready.
-    if (selectedIndex >= 0 && matches.some(({ index }) => index === selectedIndex)) {
-      wanted.add(selectedIndex)
-    }
-    let count = 0
-    for (const index of wanted) if (!readyIndices.has(index)) count += 1
-    return count
-  }, [visible, selectedIndex, matches, readyIndices])
+    const selectedPosition = matches.findIndex(({ index }) => index === selectedIndex)
+    const selectedMounted = selectedPosition >= windowStart && selectedPosition < windowEnd
+    const selectedPending = selectedPosition >= 0 && !readyIndices.has(selectedIndex)
+    const otherVisible = [...visible].filter((index) => index !== selectedIndex)
+    const requiredOtherPreviews = Math.min(
+      FIRST_VISIBLE_PREVIEW_TARGET - (selectedMounted ? 1 : 0),
+      otherVisible.length,
+    )
+    const readyOtherPreviews = otherVisible.filter((index) => readyIndices.has(index)).length
+    return Number(selectedPending) + Math.max(0, requiredOtherPreviews - readyOtherPreviews)
+  }, [visible, selectedIndex, matches, readyIndices, windowStart, windowEnd])
 
   const previewsReady = folderPath !== null && primedFolderPath === folderPath
   const loadingPreviews = matches.length > 0 && !previewsReady
@@ -481,8 +585,14 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   // never bring the strip-wide loader back.
   useEffect(() => {
     if (folderPath === null || !measured || pendingPreviews !== 0 || previewsReady) return
+    markFolderPerfOnce('first-visible-batch-ready', {
+      visiblePhotos: visible.size,
+      totalPhotos: photos.length,
+      mountedPhotos: renderedMatches.length,
+      readyVisiblePhotos: [...visible].filter((index) => readyIndices.has(index)).length,
+    })
     setPrimedFolderPath(folderPath)
-  }, [folderPath, measured, pendingPreviews, previewsReady])
+  }, [folderPath, measured, pendingPreviews, previewsReady, visible.size, photos.length, renderedMatches.length])
 
   // Publish the gate so the toolbar and the editor panels can stay out of the
   // user's way until the first visible thumbnails are on screen.
@@ -507,11 +617,6 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   // Size the field to its localized placeholder (one extra character for the
   // magnifier's room) instead of letting TextInput stretch across the strip.
   const searchWidth = `${searchPlaceholder.length + 1}ch`
-  //const trackWidth = Math.round(scroll.span * 100)
-  /*const trackLeft = Math.round(
-    Math.min(1, Math.max(0, scroll.progress)) * (1 - scroll.span) * 100,
-  )*/
-
   return (
     <section id="photo-strip" className={classes.strip} aria-label={t('folderNav.stripTitle')}>
       <div className={classes.header}>
@@ -597,6 +702,24 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
 
       {!collapsed && (
         <div id="photo-strip-content" className={classes.content}>
+          {selectedPhoto !== null && (
+            <div className={classes.selectedExif} aria-live="polite">
+              <Group>
+                <Text size="xs" fw={600} className={classes.selectedExifName} truncate>
+                  {selectedPhoto.name}
+                </Text>
+                {selectedExposureDetails.length > 0 && (
+                  <div className={classes.selectedExifValues}>
+                    {selectedExposureDetails.map((detail) => (
+                      <Badge key={detail} size="sm" variant="light" className={classes.selectedExifBadge}>
+                        {detail}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </Group>
+            </div>
+          )}
           {photos.length > 0 && (
             <Group>
               <TextInput
@@ -681,11 +804,19 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
               <Scroller
                 ref={rootRef}
                 className={classes.scroller}
-                classNames={{ container: classes.scrollerContainer, content: classes.scrollerContent }}
+                classNames={{
+                  container: isWindowed
+                    ? `${classes.scrollerContainer} ${classes.scrollerContainerWindowed}`
+                    : classes.scrollerContainer,
+                  content: classes.scrollerContent,
+                }}
                 scrollAmount={SCROLL_AMOUNT}
                 onScrollCapture={onScrollCapture}
               >
-                {matches.map(({ photo, index }) => (
+                {leftSpacerWidth > 0 && (
+                  <div aria-hidden="true" style={{ flex: `0 0 ${leftSpacerWidth}px` }} />
+                )}
+                {renderedMatches.map(({ photo, index }) => (
                   <div key={photo.path} className={classes.slide} data-photo-index={index}>
                     <PhotoThumbnail
                       index={index}
@@ -698,7 +829,6 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
                       multiSelected={selectedTrashPaths.has(photo.path)}
                       selectedCount={selectedTrashPaths.size}
                       rating={ratings[photo.path]}
-                      metadata={sortMetadata[photo.path] ?? null}
                       edited={isEdited(photo)}
                       onLoaded={handleThumbnailLoaded}
                       label={label}
@@ -706,6 +836,9 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
                     />
                   </div>
                 ))}
+                {rightSpacerWidth > 0 && (
+                  <div aria-hidden="true" style={{ flex: `0 0 ${rightSpacerWidth}px` }} />
+                )}
               </Scroller>
               {loadingPreviews && (
                 <div

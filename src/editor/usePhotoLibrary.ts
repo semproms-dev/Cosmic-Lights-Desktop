@@ -9,6 +9,7 @@ import {
   isSupportedPhotoName,
 } from '../components/canvas/rawFormats'
 import { logger } from '../logger'
+import { markFolderPerf, startFolderPerf } from './folderPerf'
 import { useEditor } from './editorContext'
 import { isBrowsableDirectory } from './explorerPaths'
 import { photoPreviewBitmap, readPhotoFile, type PhotoFile } from './photoLibrary'
@@ -113,19 +114,31 @@ export function usePhotoLibrary(): PhotoLibrary {
         setErrorKey('folderNav.pathNotAllowed')
         return
       }
+      startFolderPerf()
       const request = ++folderRequest.current
       setLoading(true)
       setErrorKey(null)
       try {
         // The chosen directory is added to both the fs and the asset scope by
         // the backend, so the frontend never needs a broad, permanent scope.
+        const grantStartedAt = performance.now()
         await invoke<void>('grant_photo_directory', { path })
+        markFolderPerf('folder-scope-ready', {
+          phaseMs: Math.round((performance.now() - grantStartedAt) * 10) / 10,
+        })
+        const listingStartedAt = performance.now()
         const entries = await readDir(path)
         const supported = entries
           .filter((entry) => entry.isFile && isSupportedPhotoName(entry.name))
           .sort((a, b) =>
             a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }),
           )
+        markFolderPerf('directory-listed', {
+          phaseMs: Math.round((performance.now() - listingStartedAt) * 10) / 10,
+          entries: entries.length,
+          supportedPhotos: supported.length,
+        })
+        const pathsStartedAt = performance.now()
         const found: PhotoFile[] = await Promise.all(
           supported.map(async (entry) => ({
             path: await join(path, entry.name),
@@ -133,6 +146,11 @@ export function usePhotoLibrary(): PhotoLibrary {
             isRaw: isRawPhotoName(entry.name),
           })),
         )
+        markFolderPerf('photo-list-ready', {
+          phaseMs: Math.round((performance.now() - pathsStartedAt) * 10) / 10,
+          photos: found.length,
+          rawPhotos: found.filter((photo) => photo.isRaw).length,
+        })
         if (request !== folderRequest.current) return
 
         setFolderPath(path)
@@ -147,6 +165,7 @@ export function usePhotoLibrary(): PhotoLibrary {
           const restored = previous === null ? -1 : found.findIndex((p) => p.path === previous)
           const index = restored >= 0 ? restored : 0
           await loadPhoto(found[index], index)
+          markFolderPerf('selected-photo-load-returned')
           // Give the selected photo's preview and full decode first use of the
           // filesystem. The strip's edited markers can fill in afterwards.
           if (request === folderRequest.current) {
@@ -157,10 +176,14 @@ export function usePhotoLibrary(): PhotoLibrary {
         }
       } catch (error) {
         if (request !== folderRequest.current) return
+        markFolderPerf('open-failed')
         logger.error(`could not list ${path}`, error)
         setErrorKey('folderNav.loadError')
       } finally {
-        if (request === folderRequest.current) setLoading(false)
+        if (request === folderRequest.current) {
+          markFolderPerf('open-finished')
+          setLoading(false)
+        }
       }
     },
     [loadPhoto, syncEditedPaths],

@@ -16,6 +16,7 @@ import { editorReducer, buildInitialAdjustments, type CropOrientation, type Edit
 import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
 import { IDENTITY_ORIENTATION } from './rotation'
 import { logger } from '../logger'
+import { markFolderPerfOnce } from './folderPerf'
 import { activeHistoryEntry, canRedo, canUndo, editSnapshotOf, hasNonDefaultEdits, initHistory, snapshotHasNonDefaultEdits, undoable } from './editorHistory'
 import type { Preset } from './presets'
 import { deleteSidecar, readSidecar, writeSidecar, type EditSnapshot } from './sidecar'
@@ -157,13 +158,20 @@ export function EditorProvider({ children }: EditorProviderProps) {
 
   /** Reads the folder's sidecars once so the whole strip is marked from the start. */
   const syncEditedPaths = useCallback(async (photoPaths: string[]): Promise<void> => {
+    const sidecarsStartedAt = performance.now()
     const edited = await Promise.all(photoPaths.map(async (path) => {
       const snapshot = await readSidecar(path)
       const isEdited = snapshot !== null && snapshotHasNonDefaultEdits(snapshot)
       if (snapshot !== null && !isEdited) await deleteSidecar(path)
       return isEdited ? path : null
     }))
-    setEditedPaths(new Set(edited.filter((path): path is string => path !== null)))
+    const editedPaths = edited.filter((path): path is string => path !== null)
+    markFolderPerfOnce('sidecars-synced', {
+      photos: photoPaths.length,
+      editedPhotos: editedPaths.length,
+      phaseMs: Math.round((performance.now() - sidecarsStartedAt) * 10) / 10,
+    })
+    setEditedPaths(new Set(editedPaths))
   }, [])
 
   // The denoiser closes the original bitmap when it swaps in the result, so the
@@ -633,9 +641,22 @@ export function EditorProvider({ children }: EditorProviderProps) {
     const stale = (): boolean => isCurrent !== undefined && !isCurrent()
     if (stale()) return
     let previewShown = false
+    const flushStartedAt = performance.now()
     await flushPersist()
+    if (options?.sidecarPath !== null && options?.sidecarPath !== undefined) {
+      markFolderPerfOnce('previous-edit-flushed', {
+        phaseMs: Math.round((performance.now() - flushStartedAt) * 10) / 10,
+      })
+    }
     const sidecarPath = options?.sidecarPath ?? null
+    const sidecarStartedAt = performance.now()
     const savedSnapshot = sidecarPath !== null ? await readSidecar(sidecarPath) : null
+    if (sidecarPath !== null) {
+      markFolderPerfOnce('selected-sidecar-read', {
+        phaseMs: Math.round((performance.now() - sidecarStartedAt) * 10) / 10,
+        found: savedSnapshot !== null,
+      })
+    }
     if (stale()) return
     activeSidecarPath.current = sidecarPath
     setActivePhotoPath(sidecarPath)
@@ -655,6 +676,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
       // Cheap first frame. For a folder photo the library hands us the cached
       // JPEG — no disk read, no demosaic. For a picked/dropped file the browser
       // scales during decode. RAW drops have no browser preview and skip it.
+      const previewStartedAt = performance.now()
       const first = preview !== undefined
         ? await preview()
         : typeof source !== 'function'
@@ -670,6 +692,10 @@ export function EditorProvider({ children }: EditorProviderProps) {
         return
       }
       if (first !== null) {
+        markFolderPerfOnce('selected-preview-ready', {
+          phaseMs: Math.round((performance.now() - previewStartedAt) * 10) / 10,
+          source: first.source,
+        })
         releaseImage()
         bitmapRef.current = first.bitmap
         dispatch({
@@ -691,16 +717,35 @@ export function EditorProvider({ children }: EditorProviderProps) {
           dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot: savedSnapshot })
         }
         previewShown = true
+      } else if (sidecarPath !== null) {
+        markFolderPerfOnce('selected-preview-unavailable', {
+          phaseMs: Math.round((performance.now() - previewStartedAt) * 10) / 10,
+        })
       }
 
       // Only now — with something already on screen — read the full bytes.
+      const sourceReadStartedAt = performance.now()
       const file = typeof source === 'function' ? await source() : source
       if (stale()) return
+      if (sidecarPath !== null) {
+        markFolderPerfOnce('selected-source-ready', {
+          phaseMs: Math.round((performance.now() - sourceReadStartedAt) * 10) / 10,
+          sizeMiB: Math.round((file.size / (1024 * 1024)) * 10) / 10,
+        })
+      }
       // SET_IMAGE above set the status to idle; keep it `loading` while the real
       // decode runs. The App's blocking overlay stays hidden while a preview is
       // up, so this only drives the disabled states and the refining badge.
       dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
+      const decodeStartedAt = performance.now()
       const decoded = await decodeImage(file)
+      if (sidecarPath !== null) {
+        markFolderPerfOnce('selected-full-decode-ready', {
+          phaseMs: Math.round((performance.now() - decodeStartedAt) * 10) / 10,
+          width: decoded.bitmap.width,
+          height: decoded.bitmap.height,
+        })
+      }
       if (stale()) {
         decoded.bitmap.close()
         return

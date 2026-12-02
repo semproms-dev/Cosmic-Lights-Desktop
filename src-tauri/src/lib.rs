@@ -1,5 +1,6 @@
 mod filesystem;
 mod nlm;
+mod photo_preview;
 mod trash;
 
 use tauri::Manager;
@@ -44,6 +45,9 @@ pub fn run() {
             grant_photo_directory,
             filesystem::create_directory,
             filesystem::delete_directory,
+            photo_preview::get_raw_photo_preview,
+            photo_preview::get_raw_photo_metadata,
+            photo_preview::prioritize_raw_photo_preview,
             nlm::nlm_denoise_native,
             nlm::nlm_cancel_native,
             trash::move_photo_to_trash,

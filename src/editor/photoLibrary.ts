@@ -1,8 +1,10 @@
 import type LibRaw from 'libraw-wasm'
 import type { Metadata } from 'libraw-wasm'
+import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { readFile } from '@tauri-apps/plugin-fs'
 import { logger } from '../logger'
 import { decodeImage } from './decodeImage'
+import { markFolderPerfOnce } from './folderPerf'
 import { rgbToRgba } from './image'
 import { readJpegMetadata } from './jpegMetadata'
 
@@ -23,9 +25,8 @@ export interface PhotoMetadata {
 }
 
 const BYTE_CACHE_LIMIT = 4
-// Thumbnails are tiny JPEG object URLs (a few tens of KB each). Keeping the
-// whole strip cached means scrolling back never decodes a RAW twice — with the
-// old limit of 40 a 100-photo folder re-decoded everything on every bounce.
+// Thumbnails are small JPEG URLs. Native RAW previews point into the persistent
+// disk cache; browser-decoded images use object URLs and stay cached for the strip.
 const THUMB_CACHE_LIMIT = 600
 /** Longest side of a filmstrip thumbnail — the strip only draws 96×60 px. */
 const THUMB_EDGE = 180
@@ -40,6 +41,11 @@ interface RawHeader {
   thumbnail: NonNullable<Awaited<ReturnType<LibRaw['thumbnailData']>>> | null
 }
 
+interface NativeRawPreview {
+  thumbnailPath: string | null
+  cacheHit: boolean
+}
+
 const fileCache = new Map<string, File>()
 const thumbCache = new Map<string, string>()
 const thumbRequests = new Map<string, Promise<string | null>>()
@@ -50,6 +56,88 @@ const METADATA_CACHE_LIMIT = 600
 const metadataCache = new Map<string, PhotoMetadata | null>()
 const metadataRequests = new Map<string, Promise<PhotoMetadata | null>>()
 const rawHeaderRequests = new Map<string, Promise<RawHeader>>()
+const nativeRawPreviewRequests = new Map<string, Promise<NativeRawPreview>>()
+const MAX_CONCURRENT_RAW_HEADERS = 2
+let activeRawHeaders = 0
+const rawHeaderWaiters: Array<{ path: string; start: () => void }> = []
+
+/** Limit full-file RAW reads so a wide filmstrip cannot exhaust WebAssembly memory. */
+function acquireRawHeaderSlot(path: string, priority = false): Promise<() => void> {
+  if (activeRawHeaders < MAX_CONCURRENT_RAW_HEADERS) {
+    activeRawHeaders += 1
+    return Promise.resolve(() => releaseRawHeaderSlot())
+  }
+
+  return new Promise((resolve) => {
+    const waiter = {
+      path,
+      start: () => resolve(() => releaseRawHeaderSlot()),
+    }
+    if (priority) rawHeaderWaiters.unshift(waiter)
+    else rawHeaderWaiters.push(waiter)
+  })
+}
+
+function releaseRawHeaderSlot(): void {
+  const next = rawHeaderWaiters.shift()
+  if (next !== undefined) {
+    next.start()
+  } else {
+    activeRawHeaders -= 1
+  }
+}
+
+function prioritizeRawHeader(path: string): void {
+  const index = rawHeaderWaiters.findIndex((waiter) => waiter.path === path)
+  if (index > 0) {
+    const [waiter] = rawHeaderWaiters.splice(index, 1)
+    if (waiter !== undefined) rawHeaderWaiters.unshift(waiter)
+  }
+}
+
+function prioritizeNativeRawPreview(path: string): void {
+  if (!nativeRawPreviewRequests.has(path)) return
+  void invoke<void>('prioritize_raw_photo_preview', { photoPath: path }).catch(() => undefined)
+}
+
+function prioritizeNativeRawMetadata(path: string): void {
+  if (!metadataRequests.has(path)) return
+  void invoke<void>('prioritize_raw_photo_preview', { photoPath: path }).catch(() => undefined)
+}
+
+function nativeRawPreview(photo: PhotoFile, priority = false): Promise<NativeRawPreview> {
+  const pending = nativeRawPreviewRequests.get(photo.path)
+  if (pending !== undefined) {
+    if (priority) prioritizeNativeRawPreview(photo.path)
+    return pending
+  }
+
+  const startedAt = performance.now()
+  const request = invoke<NativeRawPreview>('get_raw_photo_preview', {
+    photoPath: photo.path,
+    priority,
+  })
+    .then((preview) => {
+      markFolderPerfOnce('native-raw-preview-ready', {
+        durationMs: Math.round((performance.now() - startedAt) * 10) / 10,
+        cacheHit: preview.cacheHit,
+        hasPreview: preview.thumbnailPath !== null,
+        priority,
+      })
+      return preview
+    })
+    .finally(() => nativeRawPreviewRequests.delete(photo.path))
+
+  nativeRawPreviewRequests.set(photo.path, request)
+  return request
+}
+
+function nativeRawMetadata(photo: PhotoFile, priority: boolean): Promise<PhotoMetadata | null> {
+  return invoke<PhotoMetadata | null>('get_raw_photo_metadata', {
+    photoPath: photo.path,
+    priority,
+  })
+}
 
 /** LRU insert: the least recently used entry is the first Map key. */
 function remember<T>(map: Map<string, T>, key: string, value: T, limit: number): void {
@@ -138,18 +226,23 @@ function pickMetadata(metadata: Metadata | null | undefined): PhotoMetadata | nu
  * deduplicated for the case where a slide enters the viewport while its
  * metadata is already being read by a sort.
  */
-function readRawHeader(photo: PhotoFile): Promise<RawHeader> {
+function readRawHeader(photo: PhotoFile, priority = false): Promise<RawHeader> {
   const pending = rawHeaderRequests.get(photo.path)
-  if (pending !== undefined) return pending
+  if (pending !== undefined) {
+    if (priority) prioritizeRawHeader(photo.path)
+    return pending
+  }
 
   const request = (async (): Promise<RawHeader> => {
-    const [{ default: LibRaw }, file] = await Promise.all([
-      import('libraw-wasm'),
-      readPhotoFile(photo),
-    ])
-    const bytes = await file.arrayBuffer()
-    const raw = new LibRaw()
+    let raw: LibRaw | null = null
+    const releaseSlot = await acquireRawHeaderSlot(photo.path, priority)
     try {
+      const [{ default: LibRawClass }, file] = await Promise.all([
+        import('libraw-wasm'),
+        readPhotoFile(photo),
+      ])
+      const bytes = await file.arrayBuffer()
+      raw = new LibRawClass()
       await raw.open(new Uint8Array(bytes), {})
       let metadata: PhotoMetadata | null = null
       try {
@@ -162,8 +255,9 @@ function readRawHeader(photo: PhotoFile): Promise<RawHeader> {
       const thumb = await raw.thumbnailData()
       return { metadata, thumbnail: thumb ?? null }
     } finally {
-      raw.dispose()
+      raw?.dispose()
       rawHeaderRequests.delete(photo.path)
+      releaseSlot()
     }
   })()
 
@@ -183,8 +277,8 @@ function readRawHeader(photo: PhotoFile): Promise<RawHeader> {
  *
  * @returns An object URL, or null when the file has no usable embedded preview.
  */
-async function embeddedRawPreview(photo: PhotoFile): Promise<string | null> {
-  const { metadata, thumbnail: thumb } = await readRawHeader(photo)
+async function embeddedRawPreview(photo: PhotoFile, priority = false): Promise<string | null> {
+  const { metadata, thumbnail: thumb } = await readRawHeader(photo, priority)
   remember(metadataCache, photo.path, metadata, METADATA_CACHE_LIMIT)
   if (thumb === null || thumb.data.length === 0) return null
   if (thumb.format === 'jpeg') {
@@ -203,21 +297,36 @@ async function embeddedRawPreview(photo: PhotoFile): Promise<string | null> {
 /**
  * Exposure data for one directory photo, read from headers only.
  *
- * JPEGs use the same 256 KB EXIF scan as the full image loader; RAW files share
- * the `LibRaw.open()` already done for their embedded preview. Results live in
- * a small LRU keyed by path, so hovering a slide twice never touches the disk.
+ * Read metadata only for the open photo (or when metadata sorting is requested).
+ * RAW headers use the native reader, with LibRaw as a fallback. Results live in
+ * a small LRU keyed by path.
  */
-export async function photoMetadata(photo: PhotoFile): Promise<PhotoMetadata | null> {
+export async function photoMetadata(
+  photo: PhotoFile,
+  priority = false,
+): Promise<PhotoMetadata | null> {
   const cached = metadataCache.get(photo.path)
   if (cached !== undefined) return cached
   const pending = metadataRequests.get(photo.path)
-  if (pending !== undefined) return pending
+  if (pending !== undefined) {
+    if (priority) prioritizeNativeRawMetadata(photo.path)
+    return pending
+  }
 
   const request = (async (): Promise<PhotoMetadata | null> => {
     try {
-      const metadata = photo.isRaw
-        ? (await readRawHeader(photo)).metadata
-        : pickMetadata(await readJpegMetadata(await readPhotoFile(photo)))
+      let metadata: PhotoMetadata | null
+      if (photo.isRaw) {
+        try {
+          metadata = await nativeRawMetadata(photo, priority)
+        } catch (error) {
+          logger.warn(`Native EXIF read failed for ${photo.name}; using the fallback: ${String(error)}`)
+          metadata = null
+        }
+        if (metadata === null) metadata = (await readRawHeader(photo, priority)).metadata
+      } else {
+        metadata = pickMetadata(await readJpegMetadata(await readPhotoFile(photo)))
+      }
       remember(metadataCache, photo.path, metadata, METADATA_CACHE_LIMIT)
       return metadata
     } catch (error) {
@@ -271,44 +380,69 @@ async function developedThumbnail(photo: PhotoFile): Promise<string> {
  * and requests deduplicated: the strip can ask for the same thumbnail from
  * several render passes without decoding the file more than once.
  *
- * @returns An object URL for the preview, or null when the file cannot be decoded.
+ * @returns A preview URL, or null when the file cannot be decoded.
  */
-export async function photoThumbnail(photo: PhotoFile): Promise<string | null> {
+export async function photoThumbnail(photo: PhotoFile, priority = false): Promise<string | null> {
   const cached = thumbCache.get(photo.path)
   if (cached !== undefined) return cached
   if (failedThumbs.has(photo.path)) return null
 
   const inFlight = thumbRequests.get(photo.path)
-  if (inFlight !== undefined) return inFlight
+  if (inFlight !== undefined) {
+    if (priority) {
+      prioritizeRawHeader(photo.path)
+      prioritizeNativeRawPreview(photo.path)
+    }
+    return inFlight
+  }
 
   const request = (async (): Promise<string | null> => {
     try {
       let url: string | null
       if (photo.isRaw) {
-        url = await embeddedRawPreview(photo).catch(() => null)
+        let nativePreview: NativeRawPreview
+        try {
+          nativePreview = await nativeRawPreview(photo, priority)
+        } catch (error) {
+          logger.warn(`Native preview read failed for ${photo.name}; using the fallback: ${String(error)}`)
+          nativePreview = { thumbnailPath: null, cacheHit: false }
+        }
+        url = nativePreview.thumbnailPath === null
+          ? null
+          : convertFileSrc(nativePreview.thumbnailPath.replace(/\\/g, '/'))
+        if (url === null) {
+          // Keep the existing decoder path for RAW formats without an embedded
+          // EXIF JPEG; supported previews are now read and cached by Rust.
+          url = await embeddedRawPreview(photo, priority)
+        }
         if (url === null) {
           // No embedded preview (or an unsupported format): fall back to a real
           // decode, but skip noise/histogram — a thumbnail needs only pixels.
-          const file = await readPhotoFile(photo)
-          const decoded = await decodeImage(file, { analyze: false })
-          remember(metadataCache, photo.path, pickMetadata(decoded.metadata), METADATA_CACHE_LIMIT)
-          const bitmap = decoded.bitmap
+          const releaseSlot = await acquireRawHeaderSlot(photo.path, priority)
           try {
-            const scale = Math.min(1, THUMB_EDGE / Math.max(bitmap.width, bitmap.height))
-            const canvas = document.createElement('canvas')
-            canvas.width = Math.max(1, Math.round(bitmap.width * scale))
-            canvas.height = Math.max(1, Math.round(bitmap.height * scale))
-            const context = canvas.getContext('2d')
-            if (context === null) throw new Error('no 2D canvas available')
-            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-            const blob = await new Promise<Blob | null>((resolve) => {
-              canvas.toBlob(resolve, 'image/jpeg', PREVIEW_QUALITY)
-            })
-            if (blob === null) throw new Error('could not encode the preview')
-            url = URL.createObjectURL(blob)
+            const file = await readPhotoFile(photo)
+            const decoded = await decodeImage(file, { analyze: false })
+            remember(metadataCache, photo.path, pickMetadata(decoded.metadata), METADATA_CACHE_LIMIT)
+            const bitmap = decoded.bitmap
+            try {
+              const scale = Math.min(1, THUMB_EDGE / Math.max(bitmap.width, bitmap.height))
+              const canvas = document.createElement('canvas')
+              canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+              canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+              const context = canvas.getContext('2d')
+              if (context === null) throw new Error('no 2D canvas available')
+              context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+              const blob = await new Promise<Blob | null>((resolve) => {
+                canvas.toBlob(resolve, 'image/jpeg', PREVIEW_QUALITY)
+              })
+              if (blob === null) throw new Error('could not encode the preview')
+              url = URL.createObjectURL(blob)
+            } finally {
+              // The full-size RAW frame is never needed after the preview is drawn.
+              bitmap.close()
+            }
           } finally {
-            // The full-size RAW frame is never needed after the preview is drawn.
-            bitmap.close()
+            releaseSlot()
           }
         }
       } else {
@@ -317,7 +451,7 @@ export async function photoThumbnail(photo: PhotoFile): Promise<string | null> {
       if (url === null) return null
 
       if (thumbCache.has(photo.path)) {
-        URL.revokeObjectURL(url)
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url)
         return thumbCache.get(photo.path) ?? null
       }
       if (thumbCache.size >= THUMB_CACHE_LIMIT) {
@@ -325,7 +459,7 @@ export async function photoThumbnail(photo: PhotoFile): Promise<string | null> {
         if (oldest !== undefined) {
           const stale = thumbCache.get(oldest)
           thumbCache.delete(oldest)
-          if (stale !== undefined) URL.revokeObjectURL(stale)
+          if (stale?.startsWith('blob:')) URL.revokeObjectURL(stale)
         }
       }
       thumbCache.set(photo.path, url)
@@ -350,7 +484,7 @@ export async function photoThumbnail(photo: PhotoFile): Promise<string | null> {
  * and must close it when the full-resolution frame replaces it.
  */
 export async function photoPreviewBitmap(photo: PhotoFile): Promise<ImageBitmap | null> {
-  const url = await photoThumbnail(photo)
+  const url = await photoThumbnail(photo, true)
   if (url === null) return null
   try {
     const blob = await (await fetch(url)).blob()
