@@ -1,0 +1,41 @@
+.trigger {
+  display: block;
+  width: 100%;
+  border-radius: var(--mantine-radius-md);
+  cursor: zoom-in;
+  /* The section Stacks use a 4px gap, so 21px + gap gives ~25px after the previous text. */
+  margin-top: 21px;
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-6);
+  outline-offset: 2px;
+}
+
+.imageFrame {
+  display: grid;
+  /* Give the row a definite height so the image can shrink and stay fully visible. */
+  grid-template-rows: minmax(0, 1fr);
+  height: clamp(220px, 30vh, 320px);
+  place-items: center;
+  overflow: hidden;
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+  transition: border-color 120ms ease;
+}
+
+.trigger:hover .imageFrame {
+  border-color: var(--mantine-color-blue-6);
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.modalImage {
+  width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+}

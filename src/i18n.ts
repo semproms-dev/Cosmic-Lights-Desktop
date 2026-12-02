@@ -2,9 +2,10 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import en from './locales/en/common.json'
 import es from './locales/es/common.json'
+import ca from './locales/ca/common.json'
 import { DEFAULT_PREFERENCES, PREFERENCES_STORAGE_KEY, type Preferences } from './preferences/preferences'
 
-const ENABLED_LANGUAGES: Preferences['language'][] = ['en', 'es']
+const ENABLED_LANGUAGES: Preferences['language'][] = ['en', 'es', 'ca']
 
 function loadLanguage(): Preferences['language'] {
   try {
@@ -23,6 +24,7 @@ void i18n.use(initReactI18next).init({
   resources: {
     en: { common: en },
     es: { common: es },
+    ca: { common: ca },
   },
   lng: loadLanguage(),
   fallbackLng: 'en',

@@ -1,0 +1,28 @@
+.tabs {
+  display: flex;
+  height: min(72vh, 640px);
+  min-height: 480px;
+}
+
+.list {
+  width: 180px;
+  flex: 0 0 180px;
+  gap: var(--mantine-spacing-xs);
+  /* Keep the sections in one column and let them scroll when the font grows. */
+  flex-wrap: nowrap;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.panel {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  margin-left: var(--mantine-spacing-md);
+  padding-left: var(--mantine-spacing-lg);
+  /* Keep the justified text clear of the scrollbar. */
+  padding-right: var(--mantine-spacing-lg);
+  scrollbar-gutter: stable;
+  border-left: 1px solid var(--mantine-color-default-border);
+}

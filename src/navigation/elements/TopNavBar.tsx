@@ -4,6 +4,7 @@ import {
   IconArrowBackUp,
   IconArrowForwardUp,
   IconFolderOpen,
+  IconHelp,
   IconInfoCircle,
   IconLogout,
   IconMaximize,
@@ -41,12 +42,16 @@ export function TopNavBar({
   disabled = false,
 }: TopNavBarProps) {
   const { t } = useTranslation(['common'])
-  const { isDenoising, image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canUndo, canRedo, clearImage, openWelcome } =
+  const { isDenoising, image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canUndo, canRedo, clearImage, openWelcome, openUserGuide } =
     useEditor();
   const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false)
 
   const confirmWindow = () => {
     openConfirm()
+  }
+
+  const openModalHelp = () => {
+    openUserGuide()
   }
 
   const handleConfirmClose = () => {
@@ -104,11 +109,17 @@ export function TopNavBar({
       disabled: isDenoising,
     },
     {
+      label: t('topNavbar.userGuide'),
+      icon: IconHelp,
+      disabled: false,
+      onClick: openModalHelp
+    },
+    {
       label: t('topNav.close'),
       icon: IconLogout,
       disabled: false,
       onClick: confirmWindow
-    },
+    }
   ]
 
   return (

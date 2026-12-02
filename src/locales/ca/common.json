@@ -70,6 +70,152 @@
     "about": "Quant a",
     "close": "Tanca la imatge"
   },
+  "topNavbar": {
+    "userGuide": "Guia d’usuari"
+  },
+  "firstRunGuide": {
+    "title": "És la teva primera vegada a Cosmic Lights?",
+    "description": "Si és la primera vegada que utilitzes Cosmic Lights, et recomanem fer una ullada a la guia d’usuari. Hi trobaràs un recorregut per l’espai de treball, els taulers d’edició i les eines principals per començar amb més facilitat.",
+    "open": "Obre la guia d’usuari",
+    "dismiss": "Ara no"
+  },
+  "userGuide": {
+    "title": "Guia d’usuari",
+    "enlargeImage": "Amplia la imatge: {{alt}}",
+    "welcome": {
+      "heading": "Et donem la benvinguda a Cosmic Lights!",
+      "intro": "Aquesta és una breu guia d’usuari per ajudar-te a orientar-te per les pantalles de l’aplicació.",
+      "description": "El projecte es va dissenyar perquè l’aplicació fos intuïtiva i la corba d’aprenentatge tan suau com fos possible. A mesura que continuï evolucionant, seran molt benvinguts els suggeriments i les idees que millorin l’accessibilitat i l’experiència d’usuari.",
+      "goals": "Aquest és un projecte de codi obert; pots bifurcar, utilitzar o modificar el codi com vulguis sota la Llicència Pública General Affero de GNU v3.0. Tens tots els enllaços i la informació de contacte a la secció Quant a.",
+      "imageAlt": "Exemple de la pantalla de benvinguda"
+    },
+    "sections": {
+      "welcome": "Benvinguda",
+      "explorer": "Explorador",
+      "workspace": "Espai de treball",
+      "settings": "Configuració",
+      "info": "Informació",
+      "adjustments": "Ajustos",
+      "masks": "Màscares",
+      "crop": "Retall",
+      "shortcuts": "Dreceres",
+      "presets": "Predefinits",
+      "history": "Historial",
+      "trash": "Paperera",
+      "export": "Exportació"
+    },
+    "fileExplorer": {
+      "title": "L’explorador de fitxers",
+      "intro": "L’explorador de fitxers és una de les estructures de treball bàsiques de Cosmic Lights; permet navegar pel teu sistema de fitxers per seleccionar les carpetes que contenen les imatges amb què vols treballar.",
+      "description": "Cosmic Lights permet crear, eliminar i modificar carpetes del teu sistema de fitxers mitjançant menús contextuals.",
+      "panelAlt": "Tauler de l’explorador de fitxers",
+      "contextMenuLabel": "Menú contextual de l’explorador de fitxers",
+      "contextMenuAlt": "Menú contextual de l’explorador de fitxers"
+    },
+    "workspace": {
+      "title": "Espai de treball",
+      "intro": "L’espai de treball reuneix la tira de fotos, que recorre la part inferior i et permet moure’t entre les fotos de la carpeta oberta, i el menú contextual, que s’obre en fer clic dret sobre una foto, una miniatura o el llenç per donar-te accés ràpid a les accions més habituals. En passar el cursor sobre una miniatura també apareix una informació emergent amb el nom del fitxer, la valoració, les dades principals d’exposició i un indicador «Editada» quan la foto té ajustos.",
+      "photoStripLabel": "La tira de fotos",
+      "photoStripAlt": "Tira de fotos",
+      "contextMenuLabel": "El menú contextual",
+      "contextMenuAlt": "Menú contextual",
+      "fileModificationTitle": "Com funciona la modificació de fitxers",
+      "fileModification": "Quan fas un canvi en una foto, Cosmic Lights genera un fitxer .cosmiclights a la mateixa carpeta on estàs treballant. No cal que premis cap combinació de tecles per desar la feina: es desa automàticament. Quan tornis a obrir Cosmic Lights, continuaràs veient els teus canvis. Cosmic Lights t’avisarà que una foto s’ha modificat amb un petit punt a la part superior de la miniatura de la tira de fotos.",
+      "editedTooltipAlt": "Informació emergent de foto editada"
+    },
+    "settings": {
+      "title": "Configuració",
+      "description": "La pestanya General del tauler de configuració et permet adaptar Cosmic Lights a la teva manera de treballar. Tria on se situen els taulers d’edició, l’explorador de fitxers, el menú i la barra de navegació; selecciona l’aparença clara, fosca o automàtica i un tema de color; ajusta la mida de la font de la interfície i activa o desactiva les etiquetes d’ajuda.",
+      "panelAlt": "Tauler de configuració"
+    },
+    "info": {
+      "title": "Informació",
+      "description": "El tauler d’informació mostra les metadades incrustades a la foto (EXIF). Un cop oberta una imatge, pots consultar dades com el nom del fitxer, la data de captura, la càmera i l’objectiu, l’obertura, la distància focal, l’ISO i la velocitat d’obturació.",
+      "panelAlt": "Tauler d’informació"
+    },
+    "adjustments": {
+      "title": "Ajustos",
+      "intro": "El tauler d’ajustos reuneix els controls principals d’edició, organitzats en cinc seccions desplegables: Bàsic, Color, Detalls, Efectes i Corbes.",
+      "panelAlt": "Tauler d’ajustos",
+      "usageLabel": "Ajustos bàsics en ús",
+      "usageAlt": "Exemple d’ajustos bàsics",
+      "sections": {
+        "basic": {
+          "name": "Bàsic",
+          "description": "Ajust automàtic, exposició, contrast, llums, ombres, blancs i negres.",
+          "alt": "Ajustos bàsics"
+        },
+        "color": {
+          "name": "Color",
+          "description": "Plantilles de color, balanç de blancs, presència, mesclador de color i gradació de color.",
+          "alt": "Ajustos de color"
+        },
+        "details": {
+          "name": "Detalls",
+          "description": "Contrast local (claredat, desboirina i textura) i reducció de soroll.",
+          "alt": "Ajustos de detalls"
+        },
+        "effects": {
+          "name": "Efectes",
+          "description": "Vinyeta i gra de pel·lícula.",
+          "alt": "Ajustos d’efectes"
+        },
+        "curves": {
+          "name": "Corbes",
+          "description": "Corbes tonals per als canals RGB, vermell, verd i blau.",
+          "alt": "Ajustos de corbes"
+        }
+      },
+      "footer": "Cada control lliscant inclou una breu descripció, i tots els canvis queden registrats a l’historial."
+    },
+    "masks": {
+      "title": "Màscares",
+      "intro": "Les màscares et permeten aplicar ajustos a zones concretes de la imatge. Crea-les amb seleccions automàtiques com el subjecte, el cel o l’objecte, pinta-les amb el pinzell, dibuixa gradients lineals i radials, o selecciona un interval de color, lluminositat o profunditat. També pots invertir, duplicar, canviar el nom i eliminar màscares des d’aquest tauler.",
+      "panelAlt": "Tauler de màscares",
+      "usageLabel": "Màscares en ús",
+      "usageAlt": "Exemple de màscares en ús",
+      "contextMenuLabel": "Menú contextual de la màscara",
+      "contextMenuAlt": "Menú contextual de la màscara"
+    },
+    "crop": {
+      "title": "Retall",
+      "intro": "L’eina Retall et permet enquadrar la foto triant un retall lliure o una relació d’aspecte fixa, canviant entre horitzontal i vertical, i mostrant guies de composició com terços, diagonal, espiral, quadrat i cercle.",
+      "panelAlt": "Tauler de retall",
+      "usageLabel": "Retall en ús",
+      "usageAlt": "Exemple de retall en ús"
+    },
+    "shortcuts": {
+      "title": "Dreceres",
+      "intro": "El tauler de dreceres llista les dreceres de teclat disponibles a Cosmic Lights, agrupades per categoria (Fitxer, Edita, Mostra i Màscares), perquè puguis treballar més de pressa sense sortir de la imatge.",
+      "panelAlt": "Tauler de dreceres"
+    },
+    "presets": {
+      "title": "Predefinits",
+      "intro": "Els predefinits són estils desats que pots aplicar amb un sol clic. Explora les col·leccions integrades d’estil, color, blanc i negre, llums i cinema, o desa els teus propis ajustos com a predefinit personal per reutilitzar el mateix tractament en fotos diferents.",
+      "panelAlt": "Tauler de predefinits",
+      "usageLabel": "Predefinits en ús",
+      "usageAlt": "Exemple de predefinits en ús"
+    },
+    "history": {
+      "title": "Historial",
+      "intro": "El tauler d’historial desa un registre cronològic de cada edició feta a la foto. Pots tornar a qualsevol pas anterior o eliminar un pas per retornar la imatge a aquell estat i descartar els canvis posteriors.",
+      "panelAlt": "Tauler d’historial",
+      "usageLabel": "Historial en ús",
+      "usageAlt": "Exemple d’historial en ús"
+    },
+    "trash": {
+      "title": "Paperera",
+      "intro": "La paperera de Cosmic Lights conserva les fotos que treus de l’explorador juntament amb els seus ajustos d’edició. Des d’aquí les pots restaurar a la carpeta original o eliminar-les definitivament; eliminar des de la paperera no es pot desfer i esborrarà les imatges del teu sistema de fitxers. Així que ves amb compte!",
+      "panelAlt": "Tauler de la paperera",
+      "usageLabel": "Paperera en ús",
+      "usageAlt": "Exemple de la paperera en ús"
+    },
+    "export": {
+      "title": "Exportació",
+      "intro": "El tauler d’exportació et permet desar la imatge final com a fitxer JPEG. Tria la qualitat, decideix si vols conservar les metadades (inclosa la informació GPS i de la càmera) i selecciona on vols desar el fitxer.",
+      "panelAlt": "Tauler d’exportació"
+    }
+  },
   "directoryPreview": {
     "open": "Explora una carpeta",
     "noImagesTitle": "No s’han trobat imatges",

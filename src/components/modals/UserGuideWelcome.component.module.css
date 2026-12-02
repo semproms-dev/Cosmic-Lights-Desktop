@@ -1,0 +1,39 @@
+.content {
+  width: 100%;
+  min-height: 100%;
+}
+
+.title {
+  letter-spacing: -0.025em;
+  text-align: center;
+  color: light-dark(var(--mantine-color-dark-9), #fff);
+  /* The section Stacks use a 4px gap, so 21px + gap gives ~25px. */
+  margin: 0 0 21px;
+}
+
+.subtitle {
+  line-height: 1.65;
+  color: light-dark(var(--mantine-color-dark-9), #fff);
+  text-align: justify;
+  /* The image below already adds its own top margin; the 4px Stack gap completes the 25px. */
+  margin: 21px 0 0;
+}
+
+.intro,
+.description,
+.textcontent {
+  max-width: 68ch;
+  line-height: 1.65;
+  color: light-dark(var(--mantine-color-dark-9), #fff);
+  text-align: justify;
+  margin: 0;
+}
+
+/* Keep ~25px between consecutive paragraphs (4px Stack gap + 21px). */
+.intro + .description,
+.description + .description,
+.subtitle + .description,
+.subtitle + .textcontent,
+button[aria-label^='Enlarge image'] + .description {
+  margin-top: 21px;
+}

@@ -4,6 +4,7 @@ import { createTheme, Loader, MantineProvider, Modal, useMantineColorScheme } fr
 import { useTranslation } from 'react-i18next'
 import { PreferencesProvider, usePreferences } from './preferences/PreferencesProvider'
 import { WelcomeScreen } from './components/welcome/WelcomeScreen'
+import { UserGuidePromptModal } from './components/modals/UserGuidePrompt.modal'
 import type { StartupAction } from './EditorRuntime'
 import '@mantine/core/styles.css'
 import './App.css'
@@ -99,6 +100,7 @@ function AppShell() {
           <SettingsModal compact />
         </Suspense>
       </Modal>
+      <UserGuidePromptModal />
     </MantineProvider>
   )
 }

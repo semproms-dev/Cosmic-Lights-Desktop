@@ -122,6 +122,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const [showWelcome, setShowWelcome] = useState(false)
   const openWelcome = () => setShowWelcome(true)
   const closeWelcome = () => setShowWelcome(false)
+  const [userGuideOpened, setUserGuideOpened] = useState(false)
+  const openUserGuide = () => setUserGuideOpened(true)
+  const closeUserGuide = () => setUserGuideOpened(false)
 
   // Edit settings copied from a photo. Lives outside the store: it is a UI
   // clipboard, not an edit of the open image, and must survive photo switches.
@@ -926,7 +929,10 @@ export function EditorProvider({ children }: EditorProviderProps) {
         clearImage,
         showWelcome,
         openWelcome,
-        closeWelcome
+        closeWelcome,
+        userGuideOpened,
+        openUserGuide,
+        closeUserGuide,
       }}
     >
       <ViewProvider>{children}</ViewProvider>

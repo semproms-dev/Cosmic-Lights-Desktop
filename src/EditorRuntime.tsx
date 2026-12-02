@@ -21,6 +21,7 @@ import { MasksPanel } from './navigation/panels/MaskPanel'
 import { ShortcutsPanel } from './navigation/panels/ShortcutsPanel'
 import { Presets } from './navigation/panels/Presets'
 import { AboutModal } from './components/modals/About.modal'
+import { UserGuideModal } from './components/modals/UserGuide.modal'
 import { WelcomeScreen } from './components/welcome/WelcomeScreen'
 import { SettingsModal } from './components/modals/Settings.modal'
 import { usePreferences } from './preferences/PreferencesProvider'
@@ -66,7 +67,20 @@ export type StartupAction = 'continue' | 'directory' | 'empty'
 function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   const { t } = useTranslation(['common'])
   const { preferences } = usePreferences()
-  const { image, imageStatus, masks, activeMaskId, maskOverlayHidden, refiningMaskId, loadImage, showWelcome, closeWelcome, refreshTrashCount } = useEditor()
+  const {
+    image,
+    imageStatus,
+    masks,
+    activeMaskId,
+    maskOverlayHidden,
+    refiningMaskId,
+    loadImage,
+    showWelcome,
+    closeWelcome,
+    refreshTrashCount,
+    userGuideOpened,
+    closeUserGuide,
+  } = useEditor()
   const photoLibrary = usePhotoLibrary()
   const [explorerReady, setExplorerReady] = useState(startupAction === 'empty')
   const explorer = useFileExplorer(explorerReady)
@@ -380,6 +394,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
           >
             <SettingsModal compact={showWelcome} />
           </Modal>
+          <UserGuideModal opened={userGuideOpened} onClose={closeUserGuide} />
         </PhotoActionsProvider>
       </ContextMenuProvider>
   )

@@ -71,6 +71,152 @@
     "about": "Acerca de",
     "close": "Salir"
   },
+  "topNavbar": {
+    "userGuide": "Guía de usuario"
+  },
+  "firstRunGuide": {
+    "title": "¿Es tu primera vez en Cosmic Lights?",
+    "description": "Si es la primera vez que usas Cosmic Lights, te recomendamos echar un vistazo a la guía de usuario. En ella encontrarás un recorrido por el espacio de trabajo, los paneles de edición y las herramientas principales para empezar con más facilidad.",
+    "open": "Abrir la guía de usuario",
+    "dismiss": "Ahora no"
+  },
+  "userGuide": {
+    "title": "Guía de usuario",
+    "enlargeImage": "Ampliar imagen: {{alt}}",
+    "welcome": {
+      "heading": "¡Bienvenido a Cosmic Lights!",
+      "intro": "Esta es una breve guía de usuario para ayudarte a orientarte por las pantallas de la aplicación.",
+      "description": "El proyecto se diseñó para que la aplicación fuera intuitiva y su curva de aprendizaje lo más suave posible. A medida que siga evolucionando, ¡serán muy bienvenidas las sugerencias e ideas que mejoren la accesibilidad y la experiencia de usuario!",
+      "goals": "Este es un proyecto de código abierto; puedes bifurcar, usar o modificar el código como quieras bajo la Licencia Pública General Affero de GNU v3.0. Tienes todos los enlaces e información de contacto en nuestra sección Acerca de.",
+      "imageAlt": "Ejemplo de la pantalla de bienvenida"
+    },
+    "sections": {
+      "welcome": "Bienvenida",
+      "explorer": "Explorador",
+      "workspace": "Espacio de trabajo",
+      "settings": "Configuración",
+      "info": "Información",
+      "adjustments": "Ajustes",
+      "masks": "Máscaras",
+      "crop": "Recortar",
+      "shortcuts": "Atajos",
+      "presets": "Presets",
+      "history": "Historial",
+      "trash": "Papelera",
+      "export": "Exportar"
+    },
+    "fileExplorer": {
+      "title": "El explorador de archivos",
+      "intro": "El explorador de archivos es una de las estructuras de trabajo básicas de Cosmic Lights; permite navegar por tu propio sistema de archivos para seleccionar las carpetas que contienen las imágenes con las que quieres trabajar.",
+      "description": "Cosmic Lights permite crear, eliminar y modificar carpetas de tu propio sistema de archivos mediante menús contextuales.",
+      "panelAlt": "Panel del explorador de archivos",
+      "contextMenuLabel": "Menú contextual del explorador de archivos",
+      "contextMenuAlt": "Menú contextual del explorador de archivos"
+    },
+    "workspace": {
+      "title": "Espacio de trabajo",
+      "intro": "El espacio de trabajo reúne la tira de fotos, que recorre la parte inferior y permite moverte entre las fotos de la carpeta abierta, y el menú contextual, que se abre al hacer clic derecho sobre una foto, una miniatura o el lienzo para darte acceso rápido a las acciones más habituales. Al pasar el cursor sobre una miniatura también aparece una información emergente con el nombre del archivo, la valoración, los datos principales de exposición y un indicador «Editada» cuando la foto tiene ajustes.",
+      "photoStripLabel": "La tira de fotos",
+      "photoStripAlt": "Tira de fotos",
+      "contextMenuLabel": "El menú contextual",
+      "contextMenuAlt": "Menú contextual",
+      "fileModificationTitle": "Cómo funciona la modificación de archivos",
+      "fileModification": "Cuando haces un cambio en una foto, Cosmic Lights genera un archivo .cosmiclights en la misma carpeta en la que estás trabajando. No necesitas pulsar ninguna combinación de teclas para guardar tu trabajo: se guarda automáticamente. Cuando vuelvas a abrir Cosmic Lights, seguirás viendo tus cambios. Cosmic Lights te avisará de que una foto ha sido modificada con un pequeño punto en la parte superior de la miniatura de la tira de fotos.",
+      "editedTooltipAlt": "Información emergente de foto editada"
+    },
+    "settings": {
+      "title": "Configuración",
+      "description": "La pestaña General del panel de configuración te permite adaptar Cosmic Lights a tu forma de trabajar. Elige dónde se sitúan los paneles de edición, el explorador de archivos, el menú y la barra de navegación; selecciona la apariencia clara, oscura o automática y un tema de color; ajusta el tamaño de fuente de la interfaz y activa o desactiva las etiquetas de ayuda.",
+      "panelAlt": "Panel de configuración"
+    },
+    "info": {
+      "title": "Información",
+      "description": "El panel de información muestra los metadatos incrustados en tu foto (EXIF). Una vez abierta una imagen, puedes consultar datos como el nombre del archivo, la fecha de captura, la cámara y el objetivo, la apertura, la distancia focal, el ISO y la velocidad de obturación.",
+      "panelAlt": "Panel de información"
+    },
+    "adjustments": {
+      "title": "Ajustes",
+      "intro": "El panel de ajustes reúne los principales controles de edición, organizados en cinco secciones desplegables: Básico, Color, Detalles, Efectos y Curvas.",
+      "panelAlt": "Panel de ajustes",
+      "usageLabel": "Ajustes básicos en uso",
+      "usageAlt": "Ejemplo de ajustes básicos",
+      "sections": {
+        "basic": {
+          "name": "Básico",
+          "description": "Ajuste automático, exposición, contraste, luces altas, sombras, blancos y negros.",
+          "alt": "Ajustes básicos"
+        },
+        "color": {
+          "name": "Color",
+          "description": "Plantillas de color, balance de blancos, presencia, mezclador de color y graduación de color.",
+          "alt": "Ajustes de color"
+        },
+        "details": {
+          "name": "Detalles",
+          "description": "Contraste local (claridad, desempañar y textura) y reducción de ruido.",
+          "alt": "Ajustes de detalles"
+        },
+        "effects": {
+          "name": "Efectos",
+          "description": "Viñeta y grano de película.",
+          "alt": "Ajustes de efectos"
+        },
+        "curves": {
+          "name": "Curvas",
+          "description": "Curvas tonales para los canales RGB, rojo, verde y azul.",
+          "alt": "Ajustes de curvas"
+        }
+      },
+      "footer": "Cada control deslizante incluye una breve descripción, y todos los cambios quedan registrados en el historial."
+    },
+    "masks": {
+      "title": "Máscaras",
+      "intro": "Las máscaras te permiten aplicar ajustes a zonas concretas de la imagen. Créalas con selecciones automáticas como sujeto, cielo u objeto, píntalas con el pincel, dibuja degradados lineales y radiales, o selecciona un rango de color, luminancia o profundidad. También puedes invertir, duplicar, renombrar y eliminar máscaras desde este panel.",
+      "panelAlt": "Panel de máscaras",
+      "usageLabel": "Máscaras en uso",
+      "usageAlt": "Ejemplo de máscaras en uso",
+      "contextMenuLabel": "Menú contextual de la máscara",
+      "contextMenuAlt": "Menú contextual de la máscara"
+    },
+    "crop": {
+      "title": "Recortar",
+      "intro": "La herramienta Recortar te permite encuadrar la foto eligiendo un recorte libre o una relación de aspecto fija, cambiando entre horizontal y vertical, y mostrando guías de composición como tercios, diagonal, espiral, cuadrado y círculo.",
+      "panelAlt": "Panel de recorte",
+      "usageLabel": "Recorte en uso",
+      "usageAlt": "Ejemplo de recorte en uso"
+    },
+    "shortcuts": {
+      "title": "Atajos",
+      "intro": "El panel de atajos enumera los atajos de teclado disponibles en Cosmic Lights, agrupados por categoría (Archivo, Editar, Ver y Máscaras), para que puedas trabajar más rápido sin salir de la imagen.",
+      "panelAlt": "Panel de atajos"
+    },
+    "presets": {
+      "title": "Presets",
+      "intro": "Los presets son estilos guardados que puedes aplicar con un solo clic. Explora las colecciones integradas de estilo, color, blanco y negro, luces y cine, o guarda tus propios ajustes como un preset personal para reutilizar el mismo tratamiento en distintas fotos.",
+      "panelAlt": "Panel de presets",
+      "usageLabel": "Presets en uso",
+      "usageAlt": "Ejemplo de presets en uso"
+    },
+    "history": {
+      "title": "Historial",
+      "intro": "El panel de historial guarda un registro cronológico de cada edición realizada en la foto. Puedes volver a cualquier paso anterior o eliminar un paso para devolver la imagen a ese estado y descartar los cambios posteriores.",
+      "panelAlt": "Panel de historial",
+      "usageLabel": "Historial en uso",
+      "usageAlt": "Ejemplo de historial en uso"
+    },
+    "trash": {
+      "title": "Papelera",
+      "intro": "La papelera de Cosmic Lights conserva las fotos que quitas del explorador junto con sus ajustes de edición. Desde aquí puedes restaurarlas a su carpeta original o eliminarlas de forma permanente; eliminar desde la papelera no se puede deshacer y borrará las imágenes de tu sistema de archivos. ¡Así que ten cuidado!",
+      "panelAlt": "Panel de la papelera",
+      "usageLabel": "Papelera en uso",
+      "usageAlt": "Ejemplo de la papelera en uso"
+    },
+    "export": {
+      "title": "Exportar",
+      "intro": "El panel de exportación te permite guardar la imagen final como archivo JPEG. Elige la calidad, decide si conservar los metadatos (incluida la información GPS y de la cámara) y selecciona dónde guardar el archivo.",
+      "panelAlt": "Panel de exportación"
+    }
+  },
   "directoryPreview": {
     "open": "Explorar una carpeta",
     "noImagesTitle": "No se encontraron imágenes",

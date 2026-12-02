@@ -342,6 +342,9 @@ export interface EditorState {
   openWelcome: () => void
   /** Leaves the welcome screen and opens the editor. */
   closeWelcome: () => void
+  userGuideOpened: boolean
+  openUserGuide: () => void
+  closeUserGuide: () => void
 }
 
 export const EditorContext = createContext<EditorState | null>(null)

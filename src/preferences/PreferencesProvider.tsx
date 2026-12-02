@@ -37,7 +37,7 @@ interface PreferencesContextValue {
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null)
 
-const ENABLED_LANGUAGES: LanguageCode[] = ['en', 'es']
+const ENABLED_LANGUAGES: LanguageCode[] = ['en', 'es', 'ca']
 
 function loadPreferences(): Preferences {
   try {

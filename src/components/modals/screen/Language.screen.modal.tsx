@@ -6,6 +6,7 @@ import type { LanguageCode } from '../../../preferences/preferences'
 const LANGUAGES = [
   { value: 'en', label: 'English' },
   { value: 'es', label: 'Castellano' },
+  { value: 'ca', label: 'Català' },
 ]
 
 export function Language() {
