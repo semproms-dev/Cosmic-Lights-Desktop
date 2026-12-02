@@ -41,6 +41,21 @@ export function UserGuideAdjustmentsComponent() {
           src={basicsUsageExample}
           alt={t('userGuide.adjustments.usageAlt')}
         />
+        <Text size="sm" fw={600} className={classes.subtitle}>
+          {t('userGuide.adjustments.denoiseTitle')}
+        </Text>
+        <Text size="sm" className={classes.description}>
+          {t('userGuide.adjustments.denoiseDescription')}
+        </Text>
+        <Text size="sm" fw={600} className={classes.subtitle}>
+          {t('userGuide.adjustments.compareTitle')}
+        </Text>
+        <Text size="sm" className={classes.description}>
+          {t('userGuide.adjustments.compareDescription')}
+        </Text>
+        <Text size="sm" className={classes.description}>
+          {t('userGuide.adjustments.gifPlaceholder')}
+        </Text>
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" verticalSpacing="md">
           {ADJUSTMENT_SECTIONS.map(({ key, image }) => (
             <Stack key={key} gap={4}>
