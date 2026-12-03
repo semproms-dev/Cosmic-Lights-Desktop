@@ -2,13 +2,20 @@
   "$schema": "https://schema.tauri.app/config/2",
   "build": {
     "beforeBuildCommand": {
-      "script": "pnpm build && bash ./scripts/stage-libomp-macos.sh",
+      "script": "pnpm build",
+      "cwd": ".."
+    },
+    "beforeBundleCommand": {
+      "script": "bash ./scripts/stage-libomp-macos.sh",
       "cwd": ".."
     }
   },
   "bundle": {
     "macOS": {
-      "frameworks": ["resources/libomp.dylib"]
+      "frameworks": [
+        "resources/libomp.dylib"
+      ],
+      "signingIdentity": "-"
     }
   }
 }
