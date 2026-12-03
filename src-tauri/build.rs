@@ -23,6 +23,7 @@ fn libomp_prefix() -> Option<String> {
 
 fn main() {
     println!("cargo:rerun-if-changed=../src/editor/nlm/c/denoise_nlm.c");
+    println!("cargo:rerun-if-changed=resources/libomp.dylib");
     for key in [
         "CC",
         "CFLAGS",
