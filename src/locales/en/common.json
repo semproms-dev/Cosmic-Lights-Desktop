@@ -548,7 +548,7 @@
     "discardTitle": "Discard changes?",
     "discardMessage": "Opening a new picture will discard all unsaved adjustments. Continue?",
     "closeTitle": "Close image?",
-    "closeMessage": "Closing this image will discard all unsaved adjustments. Continue?"
+    "closeMessage": "Do you want to go back to the main screen?"
   },
   "trash": {
     "title": "CosmicLights trash",

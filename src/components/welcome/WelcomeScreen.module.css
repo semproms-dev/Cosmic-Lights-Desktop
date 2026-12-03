@@ -15,15 +15,19 @@
   --carousel-duration: 15s;
 }
 
-/* Dark overlay lowers the photo's exposure; tune the alpha to taste. */
+/* Dark overlay lowers the photo's exposure; light theme keeps it almost clear
+   so daylight photos stay bright against the light panel. */
 .visual::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  box-shadow: inset -2.5rem 0 3.5rem -1.5rem rgb(0 0 0 / 65%);
-  background: linear-gradient(rgb(0 0 0 / 35%), rgb(0 0 0 / 35%));
+  box-shadow: inset -2.5rem 0 3.5rem -1.5rem light-dark(rgb(0 0 0 / 25%), rgb(0 0 0 / 65%));
+  background: linear-gradient(
+    light-dark(rgb(0 0 0 / 4%), rgb(0 0 0 / 35%)),
+    light-dark(rgb(0 0 0 / 4%), rgb(0 0 0 / 35%))
+  );
 }
 
 /* Fades the photo into the panel colour instead of ending abruptly. */
@@ -50,6 +54,8 @@
   background-size: cover;
   background-repeat: no-repeat;
   opacity: 0;
+  /* Lift exposure slightly in light theme; dark theme keeps the original look. */
+  filter: light-dark(brightness(1.12) saturate(1.05), brightness(1));
   animation: fadeCarousel var(--carousel-duration) infinite;
 }
 
@@ -193,7 +199,7 @@
   }
 
   .visual::before {
-    box-shadow: inset 0 -2.5rem 3.5rem -1.5rem rgb(0 0 0 / 65%);
+    box-shadow: inset 0 -2.5rem 3.5rem -1.5rem light-dark(rgb(0 0 0 / 25%), rgb(0 0 0 / 65%));
   }
 
   .visual::after {

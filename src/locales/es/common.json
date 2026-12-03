@@ -546,7 +546,7 @@
     "discardTitle": "¿Descartar cambios?",
     "discardMessage": "Abrir una nueva imagen descartará todos los ajustes no guardados. ¿Continuar?",
     "closeTitle": "Salir al menú principal",
-    "closeMessage": "¿Estás seguro de que quieres salir? Los progresos se guardarán automáticamente"
+    "closeMessage": "¿Quieres volver a la pantalla principal?"
   },
   "trash": {
     "title": "Papelera de CosmicLights",
