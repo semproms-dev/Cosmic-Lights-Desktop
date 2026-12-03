@@ -48,6 +48,7 @@ pub fn run() {
             photo_preview::get_raw_photo_preview,
             photo_preview::get_raw_photo_metadata,
             photo_preview::prioritize_raw_photo_preview,
+            photo_preview::prioritize_raw_photo_previews,
             nlm::nlm_denoise_native,
             nlm::nlm_cancel_native,
             trash::move_photo_to_trash,

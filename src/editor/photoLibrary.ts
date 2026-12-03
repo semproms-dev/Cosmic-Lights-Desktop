@@ -105,6 +105,10 @@ function prioritizeNativeRawMetadata(path: string): void {
   void invoke<void>('prioritize_raw_photo_preview', { photoPath: path }).catch(() => undefined)
 }
 
+export function prioritizeRawPhotoPreviews(paths: string[]): void {
+  void invoke<void>('prioritize_raw_photo_previews', { photoPaths: paths }).catch(() => undefined)
+}
+
 function nativeRawPreview(photo: PhotoFile, priority = false): Promise<NativeRawPreview> {
   const pending = nativeRawPreviewRequests.get(photo.path)
   if (pending !== undefined) {

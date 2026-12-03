@@ -4,6 +4,7 @@ import classes from './UserGuideWelcome.component.module.css'
 import { UserGuideImage } from './UserGuideImage.component'
 import adjustmentsExample from '../../assets/user-guide/adjustments-panel-example.webp'
 import basicsUsageExample from '../../assets/user-guide/example-usage-basics.gif'
+import compareUsageExample from '../../assets/user-guide/example-usage-compare.gif'
 import basicExample from '../../assets/user-guide/basic-panel-adjustments.webp'
 import colorExample from '../../assets/user-guide/color-panel-adjustments.webp'
 import detailsExample from '../../assets/user-guide/details-panel-adjustments.webp'
@@ -53,9 +54,10 @@ export function UserGuideAdjustmentsComponent() {
         <Text size="sm" className={classes.description}>
           {t('userGuide.adjustments.compareDescription')}
         </Text>
-        <Text size="sm" className={classes.description}>
-          {t('userGuide.adjustments.gifPlaceholder')}
-        </Text>
+        <UserGuideImage
+          src={compareUsageExample}
+          alt={t('userGuide.adjustments.compareAlt')}
+        />
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" verticalSpacing="md">
           {ADJUSTMENT_SECTIONS.map(({ key, image }) => (
             <Stack key={key} gap={4}>

@@ -3,7 +3,7 @@ import { ActionIcon, Badge, Group, Loader, Radio, RadioGroup, Scroller, Select, 
 import { useDebouncedValue } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { FolderOpenIcon, ImagesIcon, MagnifyingGlassIcon, MinusIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react'
-import { photoMetadata, photoThumbnail, type PhotoFile, type PhotoMetadata } from '../../editor/photoLibrary'
+import { photoMetadata, photoThumbnail, prioritizeRawPhotoPreviews, type PhotoFile, type PhotoMetadata } from '../../editor/photoLibrary'
 import { markFolderPerfOnce } from '../../editor/folderPerf'
 import type { PhotoLibrary } from '../../editor/usePhotoLibrary'
 import classes from '../styles/PhotoStrip.module.css'
@@ -69,7 +69,7 @@ const PhotoThumbnail = memo(function PhotoThumbnail({
     if (!visible) return
     let cancelled = false
     const thumbnailStartedAt = performance.now()
-    void photoThumbnail(photo).then((url) => {
+    void photoThumbnail(photo, visible).then((url) => {
       if (cancelled) return
       markFolderPerfOnce('first-thumbnail-ready', {
         thumbnailMs: Math.round((performance.now() - thumbnailStartedAt) * 10) / 10,
@@ -176,6 +176,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   // just because a different photo became active.
   const selectRef = useRef(selectPhoto)
   selectRef.current = selectPhoto
+  const clickedPhotoIndexRef = useRef<number | null>(null)
   const [query, setQuery] = useState('')
   const [sortBy, setSortBy] = useState<SortKey | null>(null)
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
@@ -222,6 +223,16 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
     selectedMetadata?.aperture ? formatAperture(selectedMetadata.aperture) : null,
     selectedMetadata?.shutter ? formatShutterSpeed(selectedMetadata.shutter) : null,
   ].filter((part): part is string => part !== null)
+
+  useEffect(() => {
+    const priorityPaths = new Set<string>()
+    for (const index of visible) {
+      const photo = photos[index]
+      if (photo?.isRaw) priorityPaths.add(photo.path)
+    }
+    if (selectedPhoto?.isRaw) priorityPaths.add(selectedPhoto.path)
+    prioritizeRawPhotoPreviews([...priorityPaths])
+  }, [visible, photos, selectedPhoto?.path])
 
   // Previews are reported per slide, but the spinner is strip-wide: it waits
   // only for the slides in the visible window (plus the open photo), never for
@@ -301,6 +312,14 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
     return result
   }, [photos, debouncedQuery, sortBy, sortDirection, metadataSort, sortMetadata, editedPaths, activePhotoPath, activePhotoEdited, ratings])
 
+  // Selection changes can rebuild `matches` without changing the displayed
+  // photo order. Use the ordered paths for effects that reset or observe the
+  // strip, so selecting a photo does not reset its scroll position.
+  const matchesOrderKey = useMemo(
+    () => matches.map(({ photo }) => photo.path).join('\0'),
+    [matches],
+  )
+
   const isWindowed = matches.length > WINDOWED_PHOTO_THRESHOLD
   const windowStart = isWindowed ? Math.min(photoWindow.start, matches.length) : 0
   const windowEnd = isWindowed
@@ -358,7 +377,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
       end: Math.min(matches.length, INITIAL_PHOTO_WINDOW),
     })
     getContainer()?.scrollTo({ left: 0 })
-  }, [matches])
+  }, [matchesOrderKey])
 
   /** Scroller forwards its `ref` to the root; the actual scroller is inside. */
   const getContainer = (): HTMLElement | null =>
@@ -419,13 +438,18 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
         setMeasured(true)
         setVisible((current) => {
           const next = new Set(current)
+          let changed = false
           for (const entry of entries) {
             const index = Number((entry.target as HTMLElement).dataset.photoIndex)
             if (Number.isNaN(index)) continue
-            if (entry.isIntersecting) next.add(index)
-            else next.delete(index)
+            if (entry.isIntersecting && !next.has(index)) {
+              next.add(index)
+              changed = true
+            } else if (!entry.isIntersecting && next.delete(index)) {
+              changed = true
+            }
           }
-          return next
+          return changed ? next : current
         })
       },
       { root: container, rootMargin: '120px' },
@@ -465,12 +489,16 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
       observer.disconnect()
       container.removeEventListener('wheel', onWheel)
     }
-  }, [matches, collapsed, photoWindow.start, photoWindow.end])
+  }, [matchesOrderKey, collapsed, photoWindow.start, photoWindow.end])
 
   useEffect(() => {
     if (selectedIndex < 0) return
     const position = matches.findIndex(({ index }) => index === selectedIndex)
     if (position < 0) return
+    if (clickedPhotoIndexRef.current === selectedIndex) {
+      clickedPhotoIndexRef.current = null
+      return
+    }
 
     const container = getContainer()
     if (container === null) return
@@ -489,10 +517,20 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
     }
 
     const slide = container.querySelector<HTMLElement>(`[data-photo-index="${selectedIndex}"]`)
-    slide?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
+    if (slide !== null) {
+      const containerRect = container.getBoundingClientRect()
+      const slideRect = slide.getBoundingClientRect()
+      const viewportLeft = containerRect.left + container.clientLeft
+      const viewportRight = viewportLeft + container.clientWidth
+      const fullyVisible = slideRect.left >= viewportLeft - 1 &&
+        slideRect.right <= viewportRight + 1
+      if (!fullyVisible) {
+        slide.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
+      }
+    }
   // The refs expose current window geometry without making scroll-driven window
   // changes rerun this effect and pull the strip back to the selected photo.
-  }, [selectedIndex, matches, isWindowed])
+  }, [selectedIndex, matchesOrderKey, isWindowed])
 
   /**
    * Only clicking a thumbnail opens a photo. Scrolling or dragging just moves
@@ -532,6 +570,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
     }
 
     selectionAnchorPath.current = photo.path
+    if (index !== selectedIndex) clickedPhotoIndexRef.current = index
     void showPhoto(index)
   }, [matches, photos, selectedIndex, selectionMode, showPhoto, toggleTrashSelection])
 
@@ -802,6 +841,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
           ) : (
             <div className={classes.scrollerWrap}>
               <Scroller
+                draggable={false}
                 ref={rootRef}
                 className={classes.scroller}
                 classNames={{

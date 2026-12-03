@@ -1,5 +1,5 @@
 use std::collections::hash_map::DefaultHasher;
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::fs::{self, File};
 use std::hash::{Hash, Hasher};
 use std::io::Cursor;
@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_fs::FsExt;
 
-const MAX_PREVIEW_WORKERS: usize = 2;
+const MAX_PREVIEW_WORKERS: usize = 4;
 const PREVIEW_EDGE: u32 = 640;
 const PREVIEW_CACHE_VERSION: &str = "raw-preview-v4";
 const CR3_PREVIEW_UUID: [u8; 16] = [
@@ -120,6 +120,20 @@ pub fn prioritize_raw_photo_preview(photo_path: String) {
         if waiter.path == path {
             waiter.priority = true;
         }
+    }
+    changed.notify_all();
+}
+
+/// Move pending work for the current strip viewport ahead of stale requests.
+#[tauri::command]
+pub fn prioritize_raw_photo_previews(photo_paths: Vec<String>) {
+    let priority_paths: HashSet<PathBuf> = photo_paths.into_iter().map(PathBuf::from).collect();
+    let (gate_lock, changed) = preview_gate();
+    let mut gate = gate_lock
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    for waiter in &mut gate.waiters {
+        waiter.priority = priority_paths.contains(&waiter.path);
     }
     changed.notify_all();
 }

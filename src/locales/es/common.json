@@ -144,7 +144,7 @@
       "denoiseDescription": "En la sección Detalles, el botón Auto aplica una reducción de ruido avanzada a la foto RAW abierta. El proceso puede tardar varios minutos; puedes detenerlo mientras está en curso. Al terminar, el resultado se conserva con la foto para que puedas seguir editándola.",
       "compareTitle": "Comparar el antes y el después",
       "compareDescription": "Cuando el denoising termina, pulsa Comparar en la sección Detalles. Se abrirá un visor con un separador que puedes arrastrar para comparar la imagen original con el resultado. Usa Ctrl + rueda para cambiar el zoom y Mayús + arrastrar para desplazarte por la imagen ampliada.",
-      "gifPlaceholder": "[Aquí se añadirá un GIF que muestra el proceso en la interfaz.]",
+      "compareAlt": "Comparación antes y después de la reducción de ruido",
       "sections": {
         "basic": {
           "name": "Básico",

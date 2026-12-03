@@ -145,7 +145,7 @@
       "denoiseDescription": "In the Details section, the Auto button applies advanced noise reduction to the open RAW photo. The process may take several minutes; you can stop it while it is running. When it finishes, the result is kept with the photo so you can continue editing.",
       "compareTitle": "Compare before and after",
       "compareDescription": "When denoising finishes, click Compare in the Details section. A viewer opens with a divider you can drag to compare the original image with the result. Use Ctrl + wheel to change zoom and Shift + drag to pan around the enlarged image.",
-      "gifPlaceholder": "[A GIF showing the process in the UI will be added here.]",
+      "compareAlt": "Before and after denoising comparison",
       "sections": {
         "basic": {
           "name": "Basic",
