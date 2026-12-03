@@ -8,8 +8,11 @@ import logoCosmicLights from '../../assets/CosmicLightsLogo.png'
 import welcome1 from '../../assets/welcome/welcome-1.jpg'
 import welcome2 from '../../assets/welcome/welcome-2.jpg'
 import welcome5 from '../../assets/welcome/welcome-5.jpg'
+import welcome4 from '../../assets/welcome/welcome-4.jpg';
 import { logger } from '../../logger'
 import classes from './WelcomeScreen.module.css'
+import { useEditor } from '../../editor/editorContext'
+import { usePreferences } from '../../preferences/PreferencesProvider'
 
 interface Slide {
   /** Vite rewrites imported assets (including hashed filenames) to a URL that
@@ -17,6 +20,7 @@ interface Slide {
   src: string
   title: string
   wikipedia: string
+  theme: string
 }
 
 
@@ -25,17 +29,26 @@ const SLIDES: Slide[] = [
     src: welcome1,
     title: 'Pleiades open start cluster',
     wikipedia: 'https://en.wikipedia.org/wiki/Pleiades',
+    theme: 'dark' // Valid also for gray theme
   },
   {
     src: welcome2,
     title: 'Swallow',
     wikipedia: 'https://en.wikipedia.org/wiki/Swallow',
+    theme: 'dark'
   },
   {
     src: welcome5,
     title: 'Andromeda galaxy',
     wikipedia: 'https://en.wikipedia.org/wiki/Andromeda_Galaxy',
+    theme: 'dark'
   },
+  {
+    src: welcome4,
+    title: 'Windmills in Spain',
+    wikipedia: 'https://en.wikipedia.org/wiki/Wind_power',
+    theme: 'light'
+  }
 ]
 
 const SECONDS_PER_SLIDE = 5
@@ -78,6 +91,8 @@ export function WelcomeScreen({
   const totalDuration = SECONDS_PER_SLIDE * SLIDES.length
   const [active, setActive] = useState(0)
   const [busyAction, setBusyAction] = useState<WelcomeAction | null>(null)
+  const {preferences} = usePreferences();
+  const slides = preferences.appearance === 'light' ? SLIDES.filter(element => element.theme === 'light') : SLIDES.filter(element => element.theme === 'dark');
 
   useEffect(() => {
     const id = window.setInterval(
@@ -115,7 +130,7 @@ export function WelcomeScreen({
           className={classes.visual}
           style={{ '--carousel-duration': `${totalDuration}s` } as CSSProperties}
         >
-          {SLIDES.map((slide, index) => (
+          {slides.map((slide, index) => (
             <a
               key={slide.src}
               className={classes.slide}
