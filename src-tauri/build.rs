@@ -47,17 +47,32 @@ fn main() {
         if target_env == "msvc" {
             cpu.flag("/openmp"); // MSVC enlaza vcomp automáticamente
         } else if target_os == "macos" {
-            // Apple clang no trae libomp: `brew install libomp`.
+            // Apple clang no trae libomp: `brew install libomp`. El hook de
+            // Tauri copia y fija su ID a @rpath/libomp.dylib antes de Cargo;
+            // enlazamos esa copia para que el ejecutable no dependa de la ruta
+            // de Homebrew de la máquina que lo compiló.
             cpu.flag("-Xpreprocessor").flag("-fopenmp");
             if let Some(prefix) = libomp_prefix() {
                 let prefix = Path::new(&prefix);
                 cpu.include(prefix.join("include"));
-                println!("cargo:rustc-link-search=native={}", prefix.join("lib").display());
             } else {
-                println!(
-                    "cargo:warning=libomp not found; set LIBOMP_PREFIX or run `brew install libomp`"
+                panic!("libomp not found; run `brew install libomp` or set LIBOMP_PREFIX");
+            }
+
+            let manifest_dir = env::var("CARGO_MANIFEST_DIR")
+                .expect("Cargo did not provide CARGO_MANIFEST_DIR");
+            let staged_libomp_dir = Path::new(&manifest_dir).join("resources");
+            let staged_libomp = staged_libomp_dir.join("libomp.dylib");
+            if !staged_libomp.is_file() {
+                panic!(
+                    "staged libomp not found at {}; run the macOS staging hook before building",
+                    staged_libomp.display()
                 );
             }
+            println!(
+                "cargo:rustc-link-search=native={}",
+                staged_libomp_dir.display()
+            );
             println!("cargo:rustc-link-lib=omp");
         } else {
             cpu.flag_if_supported("-fopenmp");
