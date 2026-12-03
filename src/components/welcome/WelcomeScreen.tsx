@@ -1,3 +1,4 @@
+
 import { CSSProperties, Loader, Text, Title, Tooltip } from '@mantine/core'
 import { ArrowRightIcon, ClockCounterClockwiseIcon, FolderOpenIcon, GearIcon } from '@phosphor-icons/react'
 import { openUrl } from '@tauri-apps/plugin-opener'
@@ -9,9 +10,10 @@ import welcome1 from '../../assets/welcome/welcome-1.jpg'
 import welcome2 from '../../assets/welcome/welcome-2.jpg'
 import welcome5 from '../../assets/welcome/welcome-5.jpg'
 import welcome4 from '../../assets/welcome/welcome-4.jpg';
+import welcome8 from '../../assets/welcome/welcome-8.jpeg';
+import welcome12 from '../../assets/welcome/welcome-12.jpg';
 import { logger } from '../../logger'
 import classes from './WelcomeScreen.module.css'
-import { useEditor } from '../../editor/editorContext'
 import { usePreferences } from '../../preferences/PreferencesProvider'
 
 interface Slide {
@@ -45,8 +47,20 @@ const SLIDES: Slide[] = [
   },
   {
     src: welcome4,
-    title: 'Windmills in Spain',
+    title: 'Windmills',
     wikipedia: 'https://en.wikipedia.org/wiki/Wind_power',
+    theme: 'light'
+  },
+  {
+    src: welcome12,
+    title: 'V1 speed',
+    wikipedia: 'https://en.wikipedia.org/wiki/V_speeds',
+    theme: 'light'
+  },
+  {
+    src: welcome8,
+    title: 'Moon',
+    wikipedia: 'https://en.wikipedia.org/wiki/Moon',
     theme: 'light'
   }
 ]
@@ -88,19 +102,26 @@ export function WelcomeScreen({
   const { t } = useTranslation(['common'])
   const folder = fileLabel(lastFolderPath)
   const photo = fileLabel(lastPhotoPath)
-  const totalDuration = SECONDS_PER_SLIDE * SLIDES.length
   const [active, setActive] = useState(0)
   const [busyAction, setBusyAction] = useState<WelcomeAction | null>(null)
   const {preferences} = usePreferences();
   const slides = preferences.appearance === 'light' ? SLIDES.filter(element => element.theme === 'light') : SLIDES.filter(element => element.theme === 'dark');
+  const activeSlide = slides[active] ?? slides[0]
+  const totalDuration = SECONDS_PER_SLIDE * slides.length
+  const slideKey = slides.map(slide => slide.src).join('|')
 
   useEffect(() => {
+    const count = slides.length
+    if (count === 0) return
+    // The CSS carousel restarts when the slide set changes, so reset the index
+    // too; otherwise the tooltip title and the visible image drift apart.
+    setActive(0)
     const id = window.setInterval(
-      () => setActive((index) => (index + 1) % SLIDES.length),
+      () => setActive((index) => (index + 1) % count),
       SECONDS_PER_SLIDE * 1000
     )
     return () => window.clearInterval(id)
-  }, [])
+  }, [slideKey])
 
   const handleLinkClick = (url: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
@@ -122,7 +143,7 @@ export function WelcomeScreen({
   return (
     <div className={classes.screen}>
       <Tooltip.Floating
-        label={SLIDES[active].title}
+        label={<span key={activeSlide.src}>{activeSlide.title}</span>}
         position="right"
         offset={16}
       >

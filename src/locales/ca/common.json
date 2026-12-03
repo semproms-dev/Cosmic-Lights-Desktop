@@ -536,7 +536,7 @@
     "discardTitle": "Vols descartar els canvis?",
     "discardMessage": "Obrir una imatge nova descartarà tots els ajustos sense desar. Continues?",
     "closeTitle": "Tancar la imatge?",
-    "closeMessage": "En tancar aquesta imatge es descartaran tots els ajustos sense desar. Continues?"
+    "closeMessage": "Vols tornar a la pantalla principal?"
   },
   "dropzone": {
     "title": "Arrossega una foto aquí o fes clic per obrir",
