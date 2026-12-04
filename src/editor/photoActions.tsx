@@ -7,7 +7,7 @@ import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import { Button, Group, Modal, Text, TextInput } from '@mantine/core'
 import { FaPaste, FaStar } from 'react-icons/fa'
 import { ConfirmDialog } from '../components/window/ConfirmDialog'
-import { useEditor } from './editorContext'
+import { useEditorStatus } from './editorContext'
 import { remapNestedPath } from './explorerPaths'
 import { FOLDER_RENAMED_EVENT, type FolderRenamedDetail } from './pathEvents'
 import type { PhotoFile } from './photoLibrary'
@@ -74,7 +74,7 @@ const PhotoActionsContext = createContext<PhotoActionsValue | null>(null)
  */
 export function PhotoActionsProvider({ library, children }: { library: PhotoLibrary; children: ReactNode }) {
   const { t } = useTranslation(['common'])
-  const editor = useEditor()
+  const editor = useEditorStatus()
   const libraryRef = useRef(library)
   libraryRef.current = library
   // The whole editor value, including `t`, is read when the menu is built.

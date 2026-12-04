@@ -11,7 +11,7 @@ import { bitmapToObjectUrl } from './bitmapToObjectUrl'
 import { CHROMA_NOISE_SIGMA_AT_100, denoiseParams, lumaShapeCurve } from './noise'
 import { nlmParams } from './nlm'
 import { quickFilePreview } from './photoLibrary'
-import { EditorContext, ViewContext, type CropOverlayType, type DenoiseComparison, type DenoiseResult, type RotationSpin } from './editorContext'
+import { EditorContext, EditorStatusContext, ViewContext, type CropOverlayType, type DenoiseComparison, type DenoiseResult, type RotationSpin } from './editorContext'
 import { editorReducer, buildInitialAdjustments, type CropOrientation, type EditorStoreState } from './editorReducer'
 import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
 import { IDENTITY_ORIENTATION } from './rotation'
@@ -918,6 +918,119 @@ export function EditorProvider({ children }: EditorProviderProps) {
 
   const closeDenoiseComparison = () => setDenoiseComparisonOpen(false)
 
+  const historyCanUndo = canUndo(history)
+  const historyCanRedo = canRedo(history)
+
+  // The slow-state context has to keep the same value while a slider moves, or
+  // splitting it would buy nothing. The reactive fields below are the only
+  // dependencies; the actions are delegates that always read the latest closure,
+  // so their identity is stable without freezing stale state.
+  const statusActions = useRef({
+    loadImage,
+    clearImage,
+    copyAdjustments,
+    pasteAdjustments,
+    openResetDialog,
+    setShowOriginal,
+    undo,
+    redo,
+    closeWelcome,
+    openWelcome,
+    openUserGuide,
+    closeUserGuide,
+    refreshTrashCount,
+    syncEditedPaths,
+    flushActivePhoto,
+    rekeyPhotoPath,
+    rekeyPhotoFolder,
+  })
+  statusActions.current = {
+    loadImage,
+    clearImage,
+    copyAdjustments,
+    pasteAdjustments,
+    openResetDialog,
+    setShowOriginal,
+    undo,
+    redo,
+    closeWelcome,
+    openWelcome,
+    openUserGuide,
+    closeUserGuide,
+    refreshTrashCount,
+    syncEditedPaths,
+    flushActivePhoto,
+    rekeyPhotoPath,
+    rekeyPhotoFolder,
+  }
+
+  const statusValue = useMemo(
+    () => ({
+      image: state.image,
+      imageStatus: state.imageStatus,
+      imageDirty: state.imageDirty,
+      showOriginal,
+      canUndo: historyCanUndo,
+      canRedo: historyCanRedo,
+      isDenoising,
+      masks: state.masks,
+      activeMaskId: state.activeMaskId,
+      maskOverlayHidden,
+      refiningMaskId,
+      showWelcome,
+      userGuideOpened,
+      editedPaths,
+      activePhotoPath,
+      activePhotoEdited,
+      trashCount,
+      hasCopiedAdjustments,
+      loadImage: (
+        source: Parameters<typeof loadImage>[0],
+        isCurrent?: Parameters<typeof loadImage>[1],
+        preview?: Parameters<typeof loadImage>[2],
+        options?: Parameters<typeof loadImage>[3],
+      ) => statusActions.current.loadImage(source, isCurrent, preview, options),
+      clearImage: () => statusActions.current.clearImage(),
+      copyAdjustments: (photoPath?: string) => statusActions.current.copyAdjustments(photoPath),
+      pasteAdjustments: () => statusActions.current.pasteAdjustments(),
+      openResetDialog: () => statusActions.current.openResetDialog(),
+      setShowOriginal: (value: boolean) => statusActions.current.setShowOriginal(value),
+      undo: () => statusActions.current.undo(),
+      redo: () => statusActions.current.redo(),
+      closeWelcome: () => statusActions.current.closeWelcome(),
+      openWelcome: () => statusActions.current.openWelcome(),
+      openUserGuide: () => statusActions.current.openUserGuide(),
+      closeUserGuide: () => statusActions.current.closeUserGuide(),
+      refreshTrashCount: () => statusActions.current.refreshTrashCount(),
+      syncEditedPaths: (paths: string[]) => statusActions.current.syncEditedPaths(paths),
+      flushActivePhoto: () => statusActions.current.flushActivePhoto(),
+      rekeyPhotoPath: (previousPath: string, nextPath: string, nextName?: string) =>
+        statusActions.current.rekeyPhotoPath(previousPath, nextPath, nextName),
+      rekeyPhotoFolder: (previousPath: string, nextPath: string) =>
+        statusActions.current.rekeyPhotoFolder(previousPath, nextPath),
+    }),
+    [
+      state.image,
+      state.imageStatus,
+      state.imageDirty,
+      showOriginal,
+      historyCanUndo,
+      historyCanRedo,
+      isDenoising,
+      state.masks,
+      state.activeMaskId,
+      maskOverlayHidden,
+      refiningMaskId,
+      showWelcome,
+      userGuideOpened,
+      editedPaths,
+      activePhotoPath,
+      activePhotoEdited,
+      trashCount,
+      hasCopiedAdjustments,
+    ],
+  )
+
   return (
     <EditorContext
       value={{
@@ -972,8 +1085,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
         activeHistoryId: activeHistoryEntry(history).id,
         deleteHistoryEntry,
         jumpToHistory,
-        canUndo: canUndo(history),
-        canRedo: canRedo(history),
+        canUndo: historyCanUndo,
+        canRedo: historyCanRedo,
         masks: state.masks,
         activeMaskId: state.activeMaskId,
         addMask,
@@ -1022,7 +1135,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
         closeUserGuide,
       }}
     >
-      <ViewProvider>{children}</ViewProvider>
+      <EditorStatusContext value={statusValue}>
+        <ViewProvider>{children}</ViewProvider>
+      </EditorStatusContext>
     </EditorContext>
   )
 }

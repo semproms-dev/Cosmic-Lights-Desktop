@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '../../components/window/ConfirmDialog'
 import { isRawPhotoName } from '../../components/canvas/rawFormats'
 import { photoThumbnail } from '../../editor/photoLibrary'
-import { useEditor } from '../../editor/editorContext'
+import { useEditorStatus } from '../../editor/editorContext'
 import {
   emptyTrash,
   listTrashEntries,
@@ -35,7 +35,7 @@ function parentPath(path: string): string {
 
 export function TrashPanel({ opened, bulkRequest, onBulkActionHandled }: TrashPanelProps) {
   const { t, i18n } = useTranslation(['common'])
-  const { trashCount, refreshTrashCount } = useEditor()
+  const { trashCount, refreshTrashCount } = useEditorStatus()
   const [entries, setEntries] = useState<TrashEntry[]>([])
   const [thumbnails, setThumbnails] = useState<Record<string, string | null>>({})
   const [loading, setLoading] = useState(true)

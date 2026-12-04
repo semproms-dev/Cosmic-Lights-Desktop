@@ -30,7 +30,7 @@ import { InfoPanel } from './navigation/panels/InfoPanel'
 import { ExportPanel } from './navigation/panels/ExportPanel'
 import { CropPanel } from './navigation/panels/CropPanel'
 import { EditorProvider } from './editor/EditorProvider'
-import { useEditor } from './editor/editorContext'
+import { useEditorStatus } from './editor/editorContext'
 import { Canvas } from './components/canvas/Canvas'
 import { OpenImageButton } from './components/canvas/OpenImageButton'
 import { CropOverlay } from './editor/CropOverlay'
@@ -80,7 +80,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
     refreshTrashCount,
     userGuideOpened,
     closeUserGuide,
-  } = useEditor()
+  } = useEditorStatus()
   const photoLibrary = usePhotoLibrary()
   const [explorerReady, setExplorerReady] = useState(startupAction === 'empty')
   const explorer = useFileExplorer(explorerReady)

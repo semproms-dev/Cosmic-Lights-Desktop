@@ -10,7 +10,7 @@ import {
 } from '../components/canvas/rawFormats'
 import { logger } from '../logger'
 import { markFolderPerf, startFolderPerf } from './folderPerf'
-import { useEditor } from './editorContext'
+import { useEditorStatus } from './editorContext'
 import { isBrowsableDirectory, isNestedPath, remapNestedPath } from './explorerPaths'
 import { FOLDER_RENAMED_EVENT, type FolderRenamedDetail } from './pathEvents'
 import { photoPreviewBitmap, readPhotoFile, type PhotoFile } from './photoLibrary'
@@ -62,7 +62,7 @@ export function usePhotoLibrary(): PhotoLibrary {
     refreshTrashCount,
     rekeyPhotoPath,
     rekeyPhotoFolder,
-  } = useEditor()
+  } = useEditorStatus()
   const [folderPath, setFolderPath] = useState<string | null>(null)
   const [folderName, setFolderName] = useState<string | null>(null)
   const [photos, setPhotos] = useState<PhotoFile[]>([])

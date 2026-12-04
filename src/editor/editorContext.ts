@@ -355,7 +355,66 @@ export interface EditorState {
   closeUserGuide: () => void
 }
 
+/**
+ * The subset of editor state that changes on a human timescale: which photo is
+ * open, whether it is decoding/denoising, the mask list, and the saved-edited
+ * flags. It deliberately leaves out `adjustments` and `curves`, which move on
+ * every slider tick.
+ *
+ * Why it exists: {@link EditorState} is one context, so any change to it
+ * re-renders every consumer. Dragging a slider therefore re-rendered the whole
+ * editor window — including the file tree and every visible filmstrip
+ * thumbnail — dozens of times per second, even though none of them read the
+ * adjustment. Components that only need the slow fields subscribe here instead,
+ * and React can skip them while the sliders move. The canvas, panels and
+ * controls still read {@link useEditor}, because they *do* need the live
+ * values.
+ */
+export interface EditorStatusState {
+  image: ImageState
+  imageStatus: ImageStatus
+  /** Whether the open photo differs from its saved state; moves on commit, not per tick. */
+  imageDirty: boolean
+  /** Whether the canvas is showing the untouched original instead of the edits. */
+  showOriginal: boolean
+  /** Whether there is a checkpoint to undo/redo; moves on commit, not per tick. */
+  canUndo: boolean
+  canRedo: boolean
+  isDenoising: boolean
+  masks: Mask[]
+  activeMaskId: string | null
+  maskOverlayHidden: boolean
+  refiningMaskId: string | null
+  showWelcome: boolean
+  userGuideOpened: boolean
+  editedPaths: ReadonlySet<string>
+  activePhotoPath: string | null
+  activePhotoEdited: boolean
+  trashCount: number
+  hasCopiedAdjustments: boolean
+  /** Stable delegates to the editor's actions; their identity never changes. */
+  loadImage: EditorState['loadImage']
+  clearImage: EditorState['clearImage']
+  copyAdjustments: EditorState['copyAdjustments']
+  pasteAdjustments: EditorState['pasteAdjustments']
+  openResetDialog: EditorState['openResetDialog']
+  setShowOriginal: EditorState['setShowOriginal']
+  undo: EditorState['undo']
+  redo: EditorState['redo']
+  closeWelcome: EditorState['closeWelcome']
+  openWelcome: EditorState['openWelcome']
+  openUserGuide: EditorState['openUserGuide']
+  closeUserGuide: EditorState['closeUserGuide']
+  refreshTrashCount: EditorState['refreshTrashCount']
+  syncEditedPaths: EditorState['syncEditedPaths']
+  flushActivePhoto: EditorState['flushActivePhoto']
+  rekeyPhotoPath: EditorState['rekeyPhotoPath']
+  rekeyPhotoFolder: EditorState['rekeyPhotoFolder']
+}
+
 export const EditorContext = createContext<EditorState | null>(null)
+
+export const EditorStatusContext = createContext<EditorStatusState | null>(null)
 
 /**
  * Interactive zoom/pan, kept in its own context instead of {@link EditorState}.
@@ -396,6 +455,23 @@ export function useEditor(): EditorState {
   const context = use(EditorContext)
   if (context === null) {
     throw new Error('useEditor must be used within an EditorProvider')
+  }
+  return context
+}
+
+/**
+ * Accesses only the editor fields that do not change while a slider is dragged.
+ *
+ * Use this in chrome (filmstrip, explorer shell, nav bars) so an adjustment tick
+ * does not re-render it. Anything that needs `adjustments` or `curves` must keep
+ * using {@link useEditor}.
+ *
+ * @throws if used outside of an `EditorProvider`.
+ */
+export function useEditorStatus(): EditorStatusState {
+  const context = use(EditorStatusContext)
+  if (context === null) {
+    throw new Error('useEditorStatus must be used within an EditorProvider')
   }
   return context
 }

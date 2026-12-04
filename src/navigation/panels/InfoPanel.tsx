@@ -7,11 +7,11 @@ import { AiFillVideoCamera } from "react-icons/ai";
 import { BiSolidCameraPlus } from "react-icons/bi";
 import { SiLens } from "react-icons/si";
 import { useTranslation } from 'react-i18next';
-import { useEditor } from '../../editor/editorContext';
+import { useEditorStatus } from '../../editor/editorContext';
 
 /** Read-only file and camera metadata for the currently loaded photo. */
 export function InfoPanel() {
-  const image = useEditor();
+  const image = useEditorStatus();
   const loaded = image.image;
 
   const {

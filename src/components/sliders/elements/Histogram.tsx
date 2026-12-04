@@ -7,7 +7,7 @@ import {
   type ColorHistogram,
   type HistogramView,
 } from '../../../editor/colorHistogram'
-import { useEditor } from '../../../editor/editorContext'
+import { useEditorStatus } from '../../../editor/editorContext'
 import { useLiveHistogram } from '../../../editor/histogramStore'
 import type { ImageState } from '../../../editor/image'
 import './Histogram.css'
@@ -37,7 +37,7 @@ const VIEWS: HistogramView[] = ['rgb', 'luminance', 'red', 'green', 'blue']
 
 export function Histogram() {
   const { t } = useTranslation(['common'])
-  const { image } = useEditor()
+  const { image } = useEditorStatus()
   const liveHistogram = useLiveHistogram()
   const [view, setView] = useState<HistogramView>('rgb')
   const fallback = useImageHistogram(image)

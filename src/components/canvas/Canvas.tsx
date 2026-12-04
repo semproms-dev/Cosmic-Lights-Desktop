@@ -30,14 +30,17 @@ import { isSupportedFile } from './rawFormats'
 const ZOOM_STEP = 1.1
 
 /**
- * Minimum gap between histogram readbacks (ms).
+ * Quiet period (ms) before the histogram is measured.
  *
- * `gl.readPixels` waits for the GPU to finish the frame, so measuring on every
- * slider tick costs more than the histogram is worth. Eight samples a second is
- * enough to look live while dragging, and the timer only runs after a frame
- * that actually changed the image (never during pan/zoom).
+ * `gl.readPixels` waits for the GPU to finish every queued frame, so sampling
+ * on each slider tick inserted a full pipeline stall into the middle of the
+ * drag — and made dragging feel slower than the render itself. Waiting for the
+ * frames to stop keeps the readback out of the interactive path: while a slider
+ * or curve moves, redraws keep resetting the timer, and the histogram catches up
+ * once the gesture settles. The image remains the live feedback during the drag;
+ * the chart simply stops competing with it for the GPU.
  */
-const HISTOGRAM_INTERVAL_MS = 120
+const HISTOGRAM_SETTLE_MS = 180
 
 // Stable empty mask list for the before/after preview. A fresh `[]` each render
 // would be a new reference and re-fire the draw effect on every render.
@@ -189,12 +192,10 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   // the current image, and kept outside the effect so a throttled read that is
   // already queued can use it after the effect has re-run.
   const readHistogramRef = useRef<() => void>(() => {})
-  // Pending readback timer and the time of the last read. They survive draw
-  // effect re-runs on purpose: dragging a slider re-runs the effect on every
-  // tick, and cancelling here would turn the throttle into a debounce that only
-  // updates once the user lets go.
+  // Pending readback timer. It survives draw effect re-runs on purpose: each
+  // tick resets the countdown from `requestHistogram`, so the read only runs
+  // once the stream of redraws stops (see `HISTOGRAM_SETTLE_MS`).
   const histogramTimerRef = useRef(0)
-  const histogramLastReadRef = useRef(0)
   // Active brush stroke while painting: the accumulated points (image px), the
   // last one, and the brush it was started with — frozen at pointer-down so
   // resizing mid-drag can't make the committed stroke differ from the strokes
@@ -285,17 +286,18 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     rendererRef.current?.uploadCurves(compileCurveTexture(showOriginal ? buildDefaultCurves() : curves))
   }, [curves, showOriginal])
 
-  // Queue a histogram readback at most once per HISTOGRAM_INTERVAL_MS. The
-  // read is deliberately not part of `draw`: `gl.readPixels` waits for the GPU
-  // and must not sit between the composite and the browser's present.
+  // Debounce the histogram readback until the redraws stop. The read is
+  // deliberately not part of `draw`: `gl.readPixels` waits for the GPU and must
+  // not sit between the composite and the browser's present, or between two
+  // frames of an ongoing drag.
   const requestHistogram = useCallback(() => {
-    if (histogramTimerRef.current !== 0) return
-    const elapsed = performance.now() - histogramLastReadRef.current
+    if (histogramTimerRef.current !== 0) {
+      window.clearTimeout(histogramTimerRef.current)
+    }
     histogramTimerRef.current = window.setTimeout(() => {
       histogramTimerRef.current = 0
-      histogramLastReadRef.current = performance.now()
       readHistogramRef.current()
-    }, Math.max(0, HISTOGRAM_INTERVAL_MS - elapsed))
+    }, HISTOGRAM_SETTLE_MS)
   }, [])
 
   // Drop any queued readback and fall back to the original image's histogram
@@ -305,7 +307,6 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       window.clearTimeout(histogramTimerRef.current)
       histogramTimerRef.current = 0
     }
-    histogramLastReadRef.current = 0
     publishHistogram(null)
   }, [image])
 

@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import type { ChangeEvent } from 'react'
 import { useDisclosure } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
-import { useEditor } from '../../editor/editorContext'
+import { useEditorStatus } from '../../editor/editorContext'
 import { ConfirmDialog } from '../window/ConfirmDialog'
 import { SUPPORTED_ACCEPT } from './rawFormats'
 
@@ -11,7 +11,7 @@ interface OpenImageButtonProps {
 }
 
 export function OpenImageButton({ fileInputRef }: OpenImageButtonProps) {
-  const { loadImage, imageStatus, image, imageDirty } = useEditor()
+  const { loadImage, imageStatus, image, imageDirty } = useEditorStatus()
   const { t } = useTranslation(['common'])
   const [opened, { open, close }] = useDisclosure(false)
   const pendingFile = useRef<File | null>(null)

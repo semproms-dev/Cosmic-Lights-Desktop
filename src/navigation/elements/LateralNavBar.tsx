@@ -1,6 +1,6 @@
 import { Indicator, Stack, Tooltip, UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import { useEditor } from '../../editor/editorContext'
+import { useEditorStatus } from '../../editor/editorContext'
 import {
   IconAdjustments,
   IconCrop,
@@ -46,7 +46,7 @@ interface LateralNavBarProps {
 
 export function LateralNavBar({ active, explorerOpen, onChange, position, disabled = false, onTrashBulkAction }: LateralNavBarProps) {
   const { t } = useTranslation(['common'])
-  const { isDenoising, trashCount } = useEditor();
+  const { isDenoising, trashCount } = useEditorStatus();
   const { preferences } = usePreferences();
   const { showContextMenu } = useContextMenu()
   const trashContextMenu: ContextMenuItemOptions[] = [

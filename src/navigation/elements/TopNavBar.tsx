@@ -17,7 +17,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '../../components/window/ConfirmDialog'
-import { useEditor } from '../../editor/editorContext'
+import { useEditorStatus } from '../../editor/editorContext'
 import classes from '../styles/TopNavBar.module.css'
 
 interface TopNavBarProps {
@@ -43,7 +43,7 @@ export function TopNavBar({
 }: TopNavBarProps) {
   const { t } = useTranslation(['common'])
   const { isDenoising, image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canUndo, canRedo, clearImage, openWelcome, openUserGuide } =
-    useEditor();
+    useEditorStatus();
   const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false)
 
   const confirmWindow = () => {

@@ -7,7 +7,7 @@ import { photoMetadata, photoThumbnail, prioritizeRawPhotoPreviews, type PhotoFi
 import { markFolderPerfOnce } from '../../editor/folderPerf'
 import type { PhotoLibrary } from '../../editor/usePhotoLibrary'
 import classes from '../styles/PhotoStrip.module.css'
-import { useEditor } from '../../editor/editorContext'
+import { useEditorStatus } from '../../editor/editorContext'
 import { useContextMenu } from 'mantine-contextmenu'
 import { usePhotoActions } from '../../editor/photoActions'
 import { formatAperture, formatShutterSpeed } from '../../utils'
@@ -61,7 +61,7 @@ const PhotoThumbnail = memo(function PhotoThumbnail({
 }: PhotoThumbnailProps) {
   const [thumbnail, setThumbnail] = useState<string | null>(null)
   const { t } = useTranslation(['common'])
-  const { isDenoising } = useEditor()
+  const { isDenoising } = useEditorStatus()
   const { showContextMenu } = useContextMenu()
   const { buildContextMenu } = usePhotoActions()
 
@@ -194,7 +194,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
     gap: 8,
   })
   const [collapsed, setCollapsed] = useState(false)
-  const { isDenoising, editedPaths, activePhotoPath, activePhotoEdited } = useEditor()
+  const { isDenoising, editedPaths, activePhotoPath, activePhotoEdited } = useEditorStatus()
   const { ratings, requestTrash, requestRename } = usePhotoActions()
   const selectedPhoto = selectedIndex >= 0 ? photos[selectedIndex] ?? null : null
   const [selectedExif, setSelectedExif] = useState<{
