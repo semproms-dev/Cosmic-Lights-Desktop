@@ -4,6 +4,8 @@ import { useEditor, useView } from '../../editor/editorContext'
 import { buildDefaultCurves } from '../../editor/curves'
 import { compileCurveTexture } from '../../editor/curvesMath'
 import { buildInitialAdjustments } from '../../editor/editorReducer'
+import { histogramFromRgba } from '../../editor/colorHistogram'
+import { publishHistogram } from '../../editor/histogramStore'
 import { WebGLRenderer } from '../../editor/gl/renderer'
 import { toRenderAdjustments } from '../../editor/renderAdjustments'
 import { logger } from '../../logger'
@@ -26,6 +28,16 @@ import { isSupportedFile } from './rawFormats'
 
 /** Per wheel notch, the fitted image grows/shrinks by this factor. */
 const ZOOM_STEP = 1.1
+
+/**
+ * Minimum gap between histogram readbacks (ms).
+ *
+ * `gl.readPixels` waits for the GPU to finish the frame, so measuring on every
+ * slider tick costs more than the histogram is worth. Eight samples a second is
+ * enough to look live while dragging, and the timer only runs after a frame
+ * that actually changed the image (never during pan/zoom).
+ */
+const HISTOGRAM_INTERVAL_MS = 120
 
 // Stable empty mask list for the before/after preview. A fresh `[]` each render
 // would be a new reference and re-fire the draw effect on every render.
@@ -173,6 +185,16 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   // resize observer lives for the canvas' whole lifetime, so it needs a stable
   // way to ask for a frame without recreating the observer itself.
   const scheduleRef = useRef<() => void>(() => {})
+  // Latest histogram readback routine, rebuilt with the draw effect so it sees
+  // the current image, and kept outside the effect so a throttled read that is
+  // already queued can use it after the effect has re-run.
+  const readHistogramRef = useRef<() => void>(() => {})
+  // Pending readback timer and the time of the last read. They survive draw
+  // effect re-runs on purpose: dragging a slider re-runs the effect on every
+  // tick, and cancelling here would turn the throttle into a debounce that only
+  // updates once the user lets go.
+  const histogramTimerRef = useRef(0)
+  const histogramLastReadRef = useRef(0)
   // Active brush stroke while painting: the accumulated points (image px), the
   // last one, and the brush it was started with — frozen at pointer-down so
   // resizing mid-drag can't make the committed stroke differ from the strokes
@@ -263,6 +285,41 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     rendererRef.current?.uploadCurves(compileCurveTexture(showOriginal ? buildDefaultCurves() : curves))
   }, [curves, showOriginal])
 
+  // Queue a histogram readback at most once per HISTOGRAM_INTERVAL_MS. The
+  // read is deliberately not part of `draw`: `gl.readPixels` waits for the GPU
+  // and must not sit between the composite and the browser's present.
+  const requestHistogram = useCallback(() => {
+    if (histogramTimerRef.current !== 0) return
+    const elapsed = performance.now() - histogramLastReadRef.current
+    histogramTimerRef.current = window.setTimeout(() => {
+      histogramTimerRef.current = 0
+      histogramLastReadRef.current = performance.now()
+      readHistogramRef.current()
+    }, Math.max(0, HISTOGRAM_INTERVAL_MS - elapsed))
+  }, [])
+
+  // Drop any queued readback and fall back to the original image's histogram
+  // while a new frame is decoded, so the widget never shows the previous photo.
+  useEffect(() => {
+    if (histogramTimerRef.current !== 0) {
+      window.clearTimeout(histogramTimerRef.current)
+      histogramTimerRef.current = 0
+    }
+    histogramLastReadRef.current = 0
+    publishHistogram(null)
+  }, [image])
+
+  // The before/after preview shows the untouched photo, so measure that instead
+  // of carrying the edited histogram over.
+  useEffect(() => {
+    if (!showOriginal) return
+    if (histogramTimerRef.current !== 0) {
+      window.clearTimeout(histogramTimerRef.current)
+      histogramTimerRef.current = 0
+    }
+    publishHistogram(null)
+  }, [showOriginal])
+
   // Redraw on image/adjustment change or resize, coalesced into one frame.
   useEffect(() => {
     const canvas = canvasRef.current
@@ -326,6 +383,12 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
         height,
         viewOnly,
       )
+      if (image !== null && !showOriginal && !viewOnly) {
+        // Use the full-image developed texture, not the visible canvas: viewport
+        // sampling made the histogram shift as users panned or zoomed the photo.
+        // Throttled through a timer, never awaited here.
+        requestHistogram()
+      }
       // The quality denoise hands back a slice of itself per frame rather than
       // locking the tab for a second, so keep the frames coming until it is
       // done. Each one shows the interactive filter's result; the last one swaps
@@ -337,6 +400,19 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     // Expose the latest draw so live brush painting can force a redraw (painting
     // changes no React state, so the effect alone wouldn't re-run).
     drawRef.current = draw
+
+    // Measure the last developed frame for the histogram. `image` is the same
+    // frame that was just uploaded, so its dimensions match the render target.
+    readHistogramRef.current = () => {
+      const activeRenderer = rendererRef.current
+      if (activeRenderer === null || image === null || showOriginal) return
+      const preview = activeRenderer.readDevelopedPreview(256, 256)
+      if (preview === null) return
+      const scale = Math.min(1, 256 / image.width, 256 / image.height)
+      const previewWidth = Math.max(1, Math.round(image.width * scale))
+      const previewHeight = Math.max(1, Math.round(image.height * scale))
+      publishHistogram(histogramFromRgba(preview, previewWidth, previewHeight))
+    }
 
     const schedule = () => {
       if (frame === 0) {
@@ -354,6 +430,15 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     // `maskAlphas` is a stable ref-backed Map, so it never fires this effect on
     // its own: `masks` (via each mask's `version`) is what signals a new alpha.
   }, [image, adjustments, curves, masks, maskAlphas, cropRegion, view, cropping, overlayMaskId, orientation, showOriginal, geometry])
+
+  // Cancel a queued readback when the canvas goes away, so its callback cannot
+  // publish after unmount.
+  useEffect(() => () => {
+    if (histogramTimerRef.current !== 0) {
+      window.clearTimeout(histogramTimerRef.current)
+      histogramTimerRef.current = 0
+    }
+  }, [])
 
   // One ResizeObserver for the canvas' whole lifetime. Re-creating it inside the
   // draw effect above meant every pan/zoom produced a fresh observation, whose

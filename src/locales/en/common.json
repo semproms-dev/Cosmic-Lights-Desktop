@@ -615,6 +615,14 @@
     "denoiseConfirmMessage": "This will launch a process that places a heavy load on your computer’s hardware. This process may take several minutes, during which CosmicLights will remain on hold. Once it has finished, you can carry on with your work. The process can be stopped at any time.\n\nDo you wish to continue?",
     "denoiseConfirmAction": "Continue"
   },
+  "histogram": {
+    "view": "Histogram view",
+    "rgb": "RGB",
+    "luminance": "Luma",
+    "red": "Red",
+    "green": "Green",
+    "blue": "Blue"
+  },
   "denoiseCompare": {
     "button": "Compare",
     "title": "Before and after denoising",

@@ -421,6 +421,10 @@ export class WebGLRenderer {
   // The render target holding the most recent fully-masked developed image.
   // Updated on every cache-miss frame; reused on view-only frames.
   private finalDeveloped: RenderTarget | null = null
+  // Persistent tiny target the developed image is scaled into before a
+  // histogram readback. Reusing it keeps a GPU stall from also paying for a
+  // fresh texture/FBO allocation on every sample.
+  private histogramTarget: RenderTarget | null = null
 
   // The developed image (tone/colour/details) rendered off-screen, so later
   // passes can sample it. Recreated whenever the image size changes.
@@ -2229,6 +2233,45 @@ export class WebGLRenderer {
     gl.bindVertexArray(null)
   }
 
+  /**
+   * Reads the developed image at thumbnail size for its histogram.
+   *
+   * The readback is synchronous and stalls the GPU until the frame is done, so
+   * callers should use it sparingly (the canvas throttles it); it is never part
+   * of the normal render path. The image is scaled into a persistent target
+   * first, because reading a 24 MP frame directly would copy hundreds of
+   * megabytes back to the CPU.
+   */
+  readDevelopedPreview(width = 256, height = 256): Uint8Array | null {
+    const source = this.finalDeveloped
+    if (source === null) return null
+    const gl = this.gl
+    const scale = Math.min(1, width / source.width, height / source.height)
+    const w = Math.max(1, Math.round(source.width * scale))
+    const h = Math.max(1, Math.round(source.height * scale))
+
+    // Grow or shrink the scratch target when the image (or request) changes.
+    if (this.histogramTarget === null || this.histogramTarget.width !== w || this.histogramTarget.height !== h) {
+      if (this.histogramTarget !== null) deleteRenderTarget(gl, this.histogramTarget)
+      this.histogramTarget = createRenderTarget(gl, w, h)
+    }
+    const target = this.histogramTarget
+
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.framebuffer)
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.framebuffer)
+    gl.blitFramebuffer(
+      0, 0, source.width, source.height,
+      0, 0, w, h,
+      gl.COLOR_BUFFER_BIT, gl.LINEAR,
+    )
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer)
+    const pixels = new Uint8Array(w * h * 4)
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+    // Leave the canvas as the active draw target, as createRenderTarget does.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    return pixels
+  }
+
   /** Releases every GL resource. Call when the host canvas unmounts. */
   dispose(): void {
     const gl = this.gl
@@ -2252,6 +2295,9 @@ export class WebGLRenderer {
     }
     if (this.amountMap !== null) {
       deleteRenderTarget(gl, this.amountMap)
+    }
+    if (this.histogramTarget !== null) {
+      deleteRenderTarget(gl, this.histogramTarget)
     }
     this.disposePyramid()
     this.disposeNlm()

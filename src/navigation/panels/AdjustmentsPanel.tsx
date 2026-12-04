@@ -21,6 +21,7 @@ import { ColorAdjustments } from '../../components/sliders/elements/ColorAdjustm
 import { CurvesAdjustments } from '../../components/sliders/elements/CurvesAdjustments'
 import { DetailsAdjustments } from '../../components/sliders/elements/DetailsAdjustments'
 import { EffectsAdjustments } from '../../components/sliders/elements/EffectsAdjustments'
+import { Histogram } from '../../components/sliders/elements/Histogram'
 
 type DenoiseState = 'idle' | 'running' | 'done' | 'cancelled' | 'error'
 
@@ -167,6 +168,10 @@ export function AdjustmentsPanel() {
 
   return (
     <>
+    <div className="adjustments-panel-content">
+      <div className="adjustments-histogram-sticky">
+        <Histogram />
+      </div>
       <Accordion multiple defaultValue={['basic']} className="adjustments-accordion">
         <Accordion.Item  value='basic'>
           <Accordion.Control><Text fw={700}>{t('groups.basic')}</Text></Accordion.Control>
@@ -244,6 +249,9 @@ export function AdjustmentsPanel() {
           <Accordion.Panel><CurvesAdjustments /></Accordion.Panel>
         </Accordion.Item>
       </Accordion>
+
+    </div>
+
 
       <ConfirmDialog
         opened={denoiseConfirmOpen}
