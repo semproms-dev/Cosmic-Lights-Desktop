@@ -19,6 +19,23 @@ Pushing to `main` or a tag like `v0.1.0` runs the release workflow in
 `.github/workflows/build.yml`, which produces installers for Linux, Windows and
 macOS (ARM64 and Intel).
 
+## MCP server (AI chats)
+
+The repository ships a **stdio MCP server** under `packages/mcp-server/`. It
+lets MCP-compatible chat clients (Claude Desktop, Cursor, Windsurf and any
+other client that launches stdio servers) inspect and edit the photo that is
+open in a running Cosmic Lights instance.
+
+```bash
+pnpm install
+pnpm mcp:build
+```
+
+Then point the client at the absolute path of
+`packages/mcp-server/dist/index.js`. See
+[`packages/mcp-server/README.md`](packages/mcp-server/README.md) for client
+configuration, available tools and security notes.
+
 ## Installing the macOS build (Apple Silicon)
 
 The CI DMG builds are **unsigned and not notarized** (no Apple Developer ID

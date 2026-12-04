@@ -1,4 +1,5 @@
 mod filesystem;
+mod mcp_bridge;
 mod nlm;
 mod photo_preview;
 mod trash;
@@ -36,6 +37,15 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
+        .manage(mcp_bridge::McpBridge::new())
+        .setup(|app| {
+            // The MCP bridge is optional: if the loopback port cannot be
+            // opened, the editor must still start normally.
+            if let Err(error) = mcp_bridge::start(app.handle()) {
+                eprintln!("could not start the MCP bridge: {error}");
+            }
+            Ok(())
+        })
         .on_window_event(|_window, _event| {
             #[cfg(target_os = "linux")]
             close_without_teardown(_event);
@@ -58,7 +68,10 @@ pub fn run() {
             trash::count_trash_entries,
             trash::restore_photo_from_trash,
             trash::delete_trash_entry,
-            trash::empty_trash
+            trash::empty_trash,
+            mcp_bridge::mcp_ready,
+            mcp_bridge::mcp_respond,
+            mcp_bridge::mcp_write_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

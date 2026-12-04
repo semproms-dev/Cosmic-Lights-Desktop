@@ -15,6 +15,8 @@ import { FileExplorer } from './navigation/elements/FileExplorer'
 import { PathBar } from './navigation/elements/PathBar'
 import { useFileExplorer } from './editor/useFileExplorer'
 import { usePhotoLibrary } from './editor/usePhotoLibrary'
+import { useUserPresets } from './editor/userPresets'
+import { McpBridge } from './mcp/McpBridge'
 import { PhotoActionsProvider } from './editor/photoActions'
 import { AdjustmentsPanel } from './navigation/panels/AdjustmentsPanel'
 import { MasksPanel } from './navigation/panels/MaskPanel'
@@ -82,6 +84,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
     closeUserGuide,
   } = useEditorStatus()
   const photoLibrary = usePhotoLibrary()
+  const userPresets = useUserPresets()
   const [explorerReady, setExplorerReady] = useState(startupAction === 'empty')
   const explorer = useFileExplorer(explorerReady)
   const mantineColorScheme = preferences.appearance === 'gray' ? 'dark' : preferences.appearance
@@ -246,6 +249,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
     <ContextMenuProvider>
         <PhotoActionsProvider library={photoLibrary}>
           <ColorSchemeSync appearance={mantineColorScheme} />
+          <McpBridge photos={photoLibrary} presets={userPresets} />
           {showWelcome ? (
             <WelcomeScreen
               lastFolderPath={photoLibrary.lastFolderPath}

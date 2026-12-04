@@ -345,6 +345,25 @@ export function registerTools(server: McpServer): void {
   )
 
   server.registerTool(
+    'cosmiclights_get_history',
+    {
+      description: "List the open photo's session history, oldest first, with each entry's id, timestamp and readable change label. Also returns the active entry id.",
+      annotations: READ_ONLY,
+    },
+    safe(() => callApp('history.get')),
+  )
+
+  server.registerTool(
+    'cosmiclights_jump_to_history',
+    {
+      description: 'Jump to a history entry by id. Later steps are not destroyed: they stay available for redo.',
+      inputSchema: z.object({ id: z.string().min(1) }),
+      annotations: WRITES,
+    },
+    safe((args: { id: string }) => callApp('history.jump', args)),
+  )
+
+  server.registerTool(
     'cosmiclights_save_sidecar',
     {
       description: "Force the current edit to be written to the photo's .cosmiclights sidecar instead of waiting for the debounced save.",
