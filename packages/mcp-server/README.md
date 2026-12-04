@@ -5,12 +5,17 @@ otros clientes usar un editor de Cosmic Lights **ya abierto**. No procesa fotos
 por su cuenta: envía cada llamada al puente local de la app, que ejecuta los
 mismos hooks del editor que usa la interfaz.
 
+Varios clientes pueden estar conectados a la vez: cada uno lanza su propio
+proceso del servidor y todos hablan con la misma instancia de la app.
+
 ## Requisitos
 
 - Node.js 20 o superior.
-- Cosmic Lights abierto con la versión que incluye el puente MCP.
-- Haber abierto al menos una vez una carpeta de fotos en la app (el puente
-  necesita que la app haya creado su directorio de datos).
+- Cosmic Lights abierto con la versión que incluye el puente MCP y ya dentro
+  del editor (pulsa **Continuar**, **Abrir carpeta** o **Empezar vacío**; en la
+  pantalla de bienvenida el puente todavía no está listo).
+- El servidor se puede lanzar desde cualquier directorio; la ruta del
+  ejecutable en la configuración del cliente debe ser absoluta.
 
 ## Compilación
 
@@ -18,10 +23,15 @@ Desde la raíz del repositorio:
 
 ```bash
 pnpm install
-pnpm --filter @cosmiclights/mcp-server build
+pnpm mcp:build
 ```
 
-El ejecutable queda en `packages/mcp-server/dist/index.js`.
+El ejecutable queda en `packages/mcp-server/dist/index.js`. Para probarlo
+manualmente (no imprime nada: el protocolo usa stdout):
+
+```bash
+pnpm mcp:start
+```
 
 ## Configuración del cliente
 
@@ -46,6 +56,27 @@ Edita `%APPDATA%\Claude\claude_desktop_config.json` (Windows),
 
 Añade el mismo bloque en `.cursor/mcp.json` o en la configuración MCP de
 Windsurf. Reinicia el cliente tras cambiar el archivo.
+
+### Cualquier otro cliente MCP
+
+Sirve cualquier cliente que sepa lanzar un servidor MCP por **stdio**. La
+configuración siempre tiene esta forma:
+
+```json
+{
+  "mcpServers": {
+    "cosmic-lights": {
+      "command": "node",
+      "args": ["/RUTA/ABSOLUTA/CosmicLights/packages/mcp-server/dist/index.js"]
+    }
+  }
+}
+```
+
+En Windows usa la ruta con barras invertidas escapadas, por ejemplo
+`"C:\\Users\\tu-usuario\\CosmicLights\\packages\\mcp-server\\dist\\index.js"`.
+No hace falta pasar variables de entorno ni un token: el servidor lee el
+puerto y el token del archivo que escribe la app.
 
 ## Seguridad
 
@@ -72,6 +103,7 @@ Windsurf. Reinicia el cliente tras cambiar el archivo.
 | `cosmiclights_add_mask` / `remove_mask` / `set_mask_adjustment` / `set_object_prompt` / `retry_mask` | máscaras locales |
 | `cosmiclights_denoise` / `cancel_denoise` | denoise nativo |
 | `cosmiclights_undo` / `redo` / `save_sidecar` / `reset_all` | historial y persistencia |
+| `cosmiclights_get_history` / `jump_to_history` | lee y navega la línea de tiempo de la sesión |
 | `cosmiclights_export` | exporta JPEG/PNG/WebP a una ruta permitida |
 | `cosmiclights_create_directory` / `delete_directory` | carpetas |
 | `cosmiclights_list_trash` / `count_trash` / `move_to_trash` / `restore_from_trash` / `delete_trash_entry` / `empty_trash` | papelera |

@@ -13,7 +13,9 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
-    "test:ui": "vitest run --project ui"
+    "test:ui": "vitest run --project ui",
+    "mcp:build": "pnpm --filter @cosmiclights/mcp-server build",
+    "mcp:start": "node packages/mcp-server/dist/index.js"
   },
   "dependencies": {
     "@huggingface/transformers": "4.2.0",

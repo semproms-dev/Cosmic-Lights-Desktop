@@ -191,7 +191,10 @@ fn handle_request(
     if !ready.load(Ordering::Relaxed) {
         return (
             503,
-            json!({ "ok": false, "error": "the editor bridge is still starting; retry shortly" })
+            json!({
+                "ok": false,
+                "error": "the editor bridge is not ready yet; finish the Cosmic Lights welcome screen (continue, open a folder or start empty) and retry"
+            })
                 .to_string(),
         );
     }

@@ -13,6 +13,23 @@ One of the things that has motivated me the most in recent years has been the wi
 
 I started (like most people) using Adobe Lightroom suite. And it has been a really great tool for me. Very powerful, easy to understand, user friendly... but it is difficult to use on a low-power computer. So I started to search for better alternatives. And I found them; There are great free software projects out there that have served me well over the past year. So, after seeing how these projects worked—and realizing that I’d recently needed features from each of them, (for astrophotography, for example) while also somewhat missing the visual aesthetic of Lightroom—I decided to take the plunge and program my own. After all, I’ve been working as a software engineer for years; could building a photo-editing application really be as difficult as it seems? It was, I can tell you without hesitation, but the path was also interesting.
 
+## MCP server (AI chats)
+
+The repository ships a **stdio MCP server** under `packages/mcp-server/`. It
+lets MCP-compatible chat clients (Claude Desktop, Cursor, Windsurf and any
+other client that launches stdio servers) inspect and edit the photo that is
+open in a running Cosmic Lights instance.
+
+```bash
+pnpm install
+pnpm mcp:build
+```
+
+Then point the client at the absolute path of
+`packages/mcp-server/dist/index.js`. See
+[`packages/mcp-server/README.md`](packages/mcp-server/README.md) for client
+configuration, available tools and security notes.
+
 
 ## Downloads and installation
 

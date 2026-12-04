@@ -4,8 +4,11 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import packageJson from '../../package.json'
 import { logger } from '../logger'
 import { CHANNELS, type ChannelId, type CurvePoint } from '../editor/curves'
+import type { TFunction } from 'i18next'
 import type { PhotoLibrary } from '../editor/usePhotoLibrary'
 import type { UserPresetsApi } from '../editor/userPresets'
+import { formatHistoryChange } from '../editor/historyLabels'
+import i18n from '../i18n'
 import { useEditor, type EditorState } from '../editor/editorContext'
 import { BUILTIN_PRESETS, type Preset } from '../editor/presets'
 import { exportDimensions } from '../editor/export'
@@ -338,6 +341,26 @@ async function dispatch(method: string, params: Params, ctx: BridgeContext): Pro
     case 'history.redo':
       editor.redo()
       return { canUndo: editor.canUndo, canRedo: editor.canRedo }
+
+    case 'history.get':
+      return {
+        activeHistoryId: editor.activeHistoryId,
+        entries: editor.historyEntries.map((entry) => ({
+          id: entry.id,
+          timestamp: entry.timestamp,
+          kind: entry.kind,
+          label: formatHistoryChange(entry, i18n.t.bind(i18n) as TFunction),
+          labelKey: entry.labelKey,
+          labelParams: entry.labelParams ?? {},
+          subjectKey: entry.subjectKey ?? null,
+          controlKey: entry.controlKey ?? null,
+          changeCount: entry.changes.length,
+        })),
+      }
+
+    case 'history.jump':
+      editor.jumpToHistory(str(params, 'id'))
+      return { ok: true }
 
     case 'edits.save_sidecar':
       if (editor.activePhotoPath === null) throw new Error('no photo is open')
