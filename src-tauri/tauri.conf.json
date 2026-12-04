@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "com.semproms.cosmiclights",
   "build": {
-    "beforeDevCommand": "pnpm dev",
+    "beforeDevCommand": "pnpm mcp:standalone && pnpm dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm build",
+    "beforeBuildCommand": "pnpm mcp:standalone && pnpm build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -34,6 +34,9 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
+    ],
+    "externalBin": [
+      "binaries/cosmiclights-mcp"
     ]
   }
 }

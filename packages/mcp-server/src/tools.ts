@@ -134,7 +134,12 @@ export function registerTools(server: McpServer): void {
       description: 'Replace the control points of one tone-curve channel. Points use 0-255 coordinates; the identity curve is (0,0) to (255,255).',
       inputSchema: z.object({
         channel: z.enum(['rgb', 'red', 'green', 'blue']),
-        points: z.array(z.object({ x: z.number(), y: z.number() })),
+        points: z.array(z.object({
+          x: z.number().min(0).max(255), y: z.number().min(0).max(255),
+        })).min(2).max(256).refine((points) =>
+          points[0].x === 0 && points[points.length - 1].x === 255
+          && points.every((point, index) => index === 0 || point.x > points[index - 1].x),
+        { message: 'Curve x coordinates must increase strictly from 0 to 255' }),
         commit: z.boolean().optional(),
       }),
       annotations: WRITES,
@@ -342,6 +347,25 @@ export function registerTools(server: McpServer): void {
     'cosmiclights_redo',
     { description: 'Redo the last undone edit.', annotations: WRITES },
     safe(() => callApp('history.redo')),
+  )
+
+  server.registerTool(
+    'cosmiclights_get_history',
+    {
+      description: "List the open photo's session history, oldest first, with each entry's id, timestamp and readable change label. Also returns the active entry id.",
+      annotations: READ_ONLY,
+    },
+    safe(() => callApp('history.get')),
+  )
+
+  server.registerTool(
+    'cosmiclights_jump_to_history',
+    {
+      description: 'Jump to a history entry by id. Later steps are not destroyed: they stay available for redo.',
+      inputSchema: z.object({ id: z.string().min(1) }),
+      annotations: WRITES,
+    },
+    safe((args: { id: string }) => callApp('history.jump', args)),
   )
 
   server.registerTool(

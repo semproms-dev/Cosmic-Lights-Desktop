@@ -31,6 +31,8 @@ kamadak-exif = "0.6.1"
 memmap2 = "0.9.11"
 tauri-plugin-hid = "0.2.3"
 rusb = "0.9.4"
+tiny_http = "0.12"
+getrandom = "0.3"
 
 [target.'cfg(unix)'.dependencies]
 libloading = "0.7.4"

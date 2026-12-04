@@ -36,6 +36,7 @@ export interface PhotoLibrary {
   resumeLastSession: () => Promise<void>
   clearFolder: () => void
   openPath: (path: string, restorePhoto?: boolean) => Promise<void>
+  openPathChecked: (path: string) => Promise<number>
   selectPhoto: (index: number) => Promise<void>
   /** Renames one photo (and its sidecar) without leaving the folder. */
   renamePhoto: (photoPath: string, nextName: string) => Promise<PhotoFile>
@@ -119,7 +120,7 @@ export function usePhotoLibrary(): PhotoLibrary {
   )
 
   const openPath = useCallback(
-    async (path: string, restorePhoto = false): Promise<void> => {
+    async (path: string, restorePhoto = false, onOpened?: (count: number) => void): Promise<void> => {
       if (!isTauri()) {
         setErrorKey('folderNav.desktopOnly')
         return
@@ -189,6 +190,7 @@ export function usePhotoLibrary(): PhotoLibrary {
         } else {
           setSelectedIndex(-1)
         }
+        if (request === folderRequest.current) onOpened?.(found.length)
       } catch (error) {
         if (request !== folderRequest.current) return
         markFolderPerf('open-failed')
@@ -266,6 +268,14 @@ export function usePhotoLibrary(): PhotoLibrary {
     setSelectedIndex(-1)
     setErrorKey(null)
   }, [])
+
+  // Keep the UI's inline errors while giving automation an explicit outcome.
+  const openPathChecked = useCallback(async (path: string): Promise<number> => {
+    let photoCount: number | undefined
+    await openPath(path, false, (count) => { photoCount = count })
+    if (photoCount === undefined) throw new Error(`Could not open folder: ${path}`)
+    return photoCount
+  }, [openPath])
 
   const selectPhoto = useCallback(
     async (index: number): Promise<void> => {
@@ -493,6 +503,7 @@ export function usePhotoLibrary(): PhotoLibrary {
     resumeLastSession,
     clearFolder,
     openPath,
+    openPathChecked,
     selectPhoto,
     renamePhoto,
     movePhotoToTrash,

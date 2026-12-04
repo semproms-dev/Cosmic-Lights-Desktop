@@ -15,12 +15,12 @@ use std::fs;
 use std::io::Read;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::{channel, Sender};
+use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_fs::FsExt;
 use tiny_http::{Header, Method, Response, Server};
@@ -44,7 +44,11 @@ pub struct BridgeResult {
 
 impl BridgeResult {
     pub fn err(message: impl Into<String>) -> Self {
-        Self { ok: false, value: Value::Null, error: Some(message.into()) }
+        Self {
+            ok: false,
+            value: Value::Null,
+            error: Some(message.into()),
+        }
     }
 }
 
@@ -92,10 +96,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     getrandom::fill(&mut random).map_err(|e| e.to_string())?;
     let token: String = random.iter().map(|byte| format!("{byte:02x}")).collect();
 
-    let data_dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| e.to_string())?;
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     fs::create_dir_all(&data_dir).map_err(|e| e.to_string())?;
     let endpoint_path = data_dir.join(ENDPOINT_FILE);
     fs::write(
@@ -121,32 +122,81 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     let expected_token = token;
     let app_handle = app.clone();
 
-    std::thread::Builder::new()
-        .name("cosmiclights-mcp-bridge".into())
-        .spawn(move || {
-            for mut request in server.incoming_requests() {
-                let (status, result) = handle_request(
-                    &app_handle,
-                    &mut request,
-                    &expected_token,
-                    &pending,
-                    &next_id,
-                    &ready,
-                );
-                let response = Response::from_string(result)
-                    .with_status_code(status)
-                    .with_header(
-                        Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..])
-                            .expect("valid content-type header"),
-                    );
-                if request.respond(response).is_err() {
-                    break;
-                }
-            }
-        })
-        .map_err(|e| e.to_string())?;
+    serve_requests(Arc::new(server), move |request| {
+        handle_request(
+            &app_handle,
+            request,
+            &expected_token,
+            &pending,
+            &next_id,
+            &ready,
+        )
+    })?;
 
     Ok(())
+}
+
+// A fixed-size pool lets cancellation and health requests reach the app while a
+// long-running operation awaits its webview response, without unbounded threads.
+fn serve_requests(
+    server: Arc<Server>,
+    handler: impl Fn(&mut tiny_http::Request) -> (u16, String) + Send + Sync + 'static,
+) -> Result<(), String> {
+    let handler = Arc::new(handler);
+    for index in 0..8 {
+        let server = Arc::clone(&server);
+        let handler = Arc::clone(&handler);
+        std::thread::Builder::new()
+            .name(format!("cosmiclights-mcp-{index}"))
+            .spawn(move || {
+                while let Ok(mut request) = server.recv() {
+                    let (status, body) = handler(&mut request);
+                    let response = Response::from_string(body)
+                        .with_status_code(status)
+                        .with_header(
+                            Header::from_bytes("Content-Type", "application/json")
+                                .expect("valid content-type header"),
+                        );
+                    // A client disconnect must not stop this worker or the server.
+                    let _ = request.respond(response);
+                }
+            })
+            .map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+/// The packaged standalone executable lives next to the main app binary.
+#[tauri::command]
+pub fn mcp_server_path(app: AppHandle) -> Result<String, String> {
+    let name = if cfg!(windows) {
+        "cosmiclights-mcp.exe"
+    } else {
+        "cosmiclights-mcp"
+    };
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    let mut candidates = vec![exe.with_file_name(name)];
+    if let Ok(resources) = app.path().resource_dir() {
+        candidates.push(resources.join(name));
+    }
+    #[cfg(debug_assertions)]
+    candidates.push(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("binaries")
+            .join(format!(
+                "cosmiclights-mcp-{}{}",
+                env!("TAURI_ENV_TARGET_TRIPLE"),
+                if cfg!(windows) { ".exe" } else { "" }
+            )),
+    );
+    candidates
+        .into_iter()
+        .find(|path| path.is_file())
+        .map(|path| path.to_string_lossy().into_owned())
+        .ok_or_else(|| {
+            "MCP executable is missing. Build it with pnpm mcp:standalone and restart the app."
+                .into()
+        })
 }
 
 fn handle_request(
@@ -170,28 +220,59 @@ fn handle_request(
         .iter()
         .find(|header| header.field.equiv("x-cosmiclights-token"))
         .map(|header| header.value.as_str().to_owned());
-    if request.url() != "/call" || *request.method() != Method::Post || supplied.as_deref() != Some(expected_token) {
-        return (401, json!({ "ok": false, "error": "unauthorized" }).to_string());
+    if request.url() != "/call"
+        || *request.method() != Method::Post
+        || supplied.as_deref() != Some(expected_token)
+    {
+        return (
+            401,
+            json!({ "ok": false, "error": "unauthorized" }).to_string(),
+        );
     }
 
     let mut body = Vec::new();
-    if request.as_reader().take(MAX_BODY + 1).read_to_end(&mut body).is_err() || body.len() as u64 > MAX_BODY {
-        return (400, json!({ "ok": false, "error": "invalid or oversized body" }).to_string());
+    if request
+        .as_reader()
+        .take(MAX_BODY + 1)
+        .read_to_end(&mut body)
+        .is_err()
+        || body.len() as u64 > MAX_BODY
+    {
+        return (
+            400,
+            json!({ "ok": false, "error": "invalid or oversized body" }).to_string(),
+        );
     }
     let request_body: Value = match serde_json::from_slice(&body) {
         Ok(value) => value,
-        Err(error) => return (400, json!({ "ok": false, "error": error.to_string() }).to_string()),
+        Err(error) => {
+            return (
+                400,
+                json!({ "ok": false, "error": error.to_string() }).to_string(),
+            );
+        }
     };
     let method = match request_body.get("method").and_then(Value::as_str) {
         Some(method) if !method.is_empty() => method.to_owned(),
-        _ => return (400, json!({ "ok": false, "error": "missing method" }).to_string()),
+        _ => {
+            return (
+                400,
+                json!({ "ok": false, "error": "missing method" }).to_string(),
+            );
+        }
     };
-    let params = request_body.get("params").cloned().unwrap_or_else(|| json!({}));
+    let params = request_body
+        .get("params")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
 
     if !ready.load(Ordering::Relaxed) {
         return (
             503,
-            json!({ "ok": false, "error": "the editor bridge is still starting; retry shortly" })
+            json!({
+                "ok": false,
+                "error": "the editor bridge is not ready yet; finish the Cosmic Lights welcome screen (continue, open a folder or start empty) and retry"
+            })
                 .to_string(),
         );
     }
@@ -207,7 +288,11 @@ fn handle_request(
         if let Ok(mut table) = pending.lock() {
             table.remove(&id);
         }
-        return (500, json!({ "ok": false, "error": format!("could not reach the app: {error}") }).to_string());
+        return (
+            500,
+            json!({ "ok": false, "error": format!("could not reach the app: {error}") })
+                .to_string(),
+        );
     }
 
     let result = match receiver.recv_timeout(RESPONSE_TIMEOUT) {
@@ -229,13 +314,17 @@ fn handle_request(
 
 /// Called by the webview as soon as its event listener is installed.
 #[tauri::command]
-pub fn mcp_ready(state: tauri::State<'_, McpBridge>) {
-    state.ready.store(true, Ordering::Relaxed);
+pub fn mcp_ready(state: tauri::State<'_, McpBridge>, ready: bool) {
+    state.ready.store(ready, Ordering::Relaxed);
 }
 
 /// Called by the webview once it has executed a request.
 #[tauri::command]
-pub fn mcp_respond(state: tauri::State<'_, McpBridge>, id: u64, result: BridgeResult) -> Result<(), String> {
+pub fn mcp_respond(
+    state: tauri::State<'_, McpBridge>,
+    id: u64,
+    result: BridgeResult,
+) -> Result<(), String> {
     let sender = state
         .pending
         .lock()
@@ -251,11 +340,96 @@ pub fn mcp_respond(state: tauri::State<'_, McpBridge>, id: u64, result: BridgeRe
 pub fn mcp_write_file(app: AppHandle, path: String, bytes: Vec<u8>) -> Result<(), String> {
     let target = Path::new(&path);
     if !app.fs_scope().is_allowed(target) {
-        return Err(format!("path is outside the directories granted to Cosmic Lights: {path}"));
+        return Err(format!(
+            "path is outside the directories granted to Cosmic Lights: {path}"
+        ));
     }
-    let parent = target.parent().ok_or_else(|| "invalid output path".to_string())?;
+    let parent = target
+        .parent()
+        .ok_or_else(|| "invalid output path".to_string())?;
     if !parent.exists() {
-        return Err(format!("output directory does not exist: {}", parent.display()));
+        return Err(format!(
+            "output directory does not exist: {}",
+            parent.display()
+        ));
     }
     fs::write(target, bytes).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::{Shutdown, SocketAddr, TcpStream};
+    use std::sync::Condvar;
+
+    fn call(address: SocketAddr, path: &str) -> String {
+        let mut stream = TcpStream::connect_timeout(&address, Duration::from_secs(3)).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        write!(
+            stream,
+            "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+        )
+        .unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        response
+    }
+
+    #[test]
+    fn cancellation_is_served_while_a_long_request_is_pending() {
+        let server = Arc::new(Server::http("127.0.0.1:0").unwrap());
+        let address = server.server_addr().to_ip().unwrap();
+        let gate = Arc::new((Mutex::new(false), Condvar::new()));
+        let worker_gate = Arc::clone(&gate);
+        let (started, waiting) = channel();
+        serve_requests(Arc::clone(&server), move |request| {
+            let (lock, changed) = &*worker_gate;
+            if request.url() == "/denoise" {
+                started.send(()).unwrap();
+                let guard = lock.lock().unwrap();
+                let (guard, timeout) = changed
+                    .wait_timeout_while(guard, Duration::from_secs(3), |cancelled| !*cancelled)
+                    .unwrap();
+                assert!(
+                    !timeout.timed_out(),
+                    "cancellation was blocked by the long request"
+                );
+                assert!(*guard);
+            } else if request.url() == "/cancel" {
+                *lock.lock().unwrap() = true;
+                changed.notify_all();
+            }
+            (200, "ok".into())
+        })
+        .unwrap();
+        let denoise = std::thread::spawn(move || call(address, "/denoise"));
+        waiting.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert!(call(address, "/cancel").contains("200 OK"));
+        assert!(denoise.join().unwrap().contains("200 OK"));
+        for _ in 0..8 {
+            server.unblock();
+        }
+    }
+
+    #[test]
+    fn a_disconnected_client_does_not_stop_subsequent_requests() {
+        let server = Arc::new(Server::http("127.0.0.1:0").unwrap());
+        let address = server.server_addr().to_ip().unwrap();
+        serve_requests(Arc::clone(&server), |_| (200, "ok".into())).unwrap();
+        let mut stream = TcpStream::connect(address).unwrap();
+        stream
+            .write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+            .unwrap();
+        stream.shutdown(Shutdown::Both).unwrap();
+        drop(stream);
+        for _ in 0..12 {
+            assert!(call(address, "/health").contains("200 OK"));
+        }
+        for _ in 0..8 {
+            server.unblock();
+        }
+    }
 }

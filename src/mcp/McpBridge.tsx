@@ -1,11 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { invoke } from '@tauri-apps/api/core'
+import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import packageJson from '../../package.json'
 import { logger } from '../logger'
-import { CHANNELS, type ChannelId, type CurvePoint } from '../editor/curves'
+import { CHANNELS, type ChannelId } from '../editor/curves'
+import { validateCurvePoints } from './validation'
+import type { TFunction } from 'i18next'
 import type { PhotoLibrary } from '../editor/usePhotoLibrary'
 import type { UserPresetsApi } from '../editor/userPresets'
+import { formatHistoryChange } from '../editor/historyLabels'
+import i18n from '../i18n'
 import { useEditor, type EditorState } from '../editor/editorContext'
 import { BUILTIN_PRESETS, type Preset } from '../editor/presets'
 import { exportDimensions } from '../editor/export'
@@ -150,8 +154,8 @@ async function dispatch(method: string, params: Params, ctx: BridgeContext): Pro
     case 'photos.open_folder': {
       const path = str(params, 'path')
       editor.closeWelcome()
-      await photos.openPath(path)
-      return { path, photoCount: photos.photos.length }
+      const photoCount = await photos.openPathChecked(path)
+      return { path, photoCount }
     }
 
     case 'photos.open': {
@@ -203,11 +207,7 @@ async function dispatch(method: string, params: Params, ctx: BridgeContext): Pro
     case 'curve.set': {
       const channel = str(params, 'channel') as ChannelId
       if (!CHANNELS.includes(channel)) throw new Error(`unknown curve channel: ${channel}`)
-      if (!Array.isArray(params.points)) throw new Error("'points' must be an array")
-      const points: CurvePoint[] = params.points.map((point, index) => {
-        if (!isObject(point)) throw new Error(`points[${index}] must be an object`)
-        return { x: num(point, 'x'), y: num(point, 'y') }
-      })
+      const points = validateCurvePoints(params.points)
       editor.setCurve(channel, points)
       commitIfRequested(params, editor)
       return { channel, points: points.length }
@@ -339,6 +339,26 @@ async function dispatch(method: string, params: Params, ctx: BridgeContext): Pro
       editor.redo()
       return { canUndo: editor.canUndo, canRedo: editor.canRedo }
 
+    case 'history.get':
+      return {
+        activeHistoryId: editor.activeHistoryId,
+        entries: editor.historyEntries.map((entry) => ({
+          id: entry.id,
+          timestamp: entry.timestamp,
+          kind: entry.kind,
+          label: formatHistoryChange(entry, i18n.t.bind(i18n) as TFunction),
+          labelKey: entry.labelKey,
+          labelParams: entry.labelParams ?? {},
+          subjectKey: entry.subjectKey ?? null,
+          controlKey: entry.controlKey ?? null,
+          changeCount: entry.changes.length,
+        })),
+      }
+
+    case 'history.jump':
+      editor.jumpToHistory(str(params, 'id'))
+      return { ok: true }
+
     case 'edits.save_sidecar':
       if (editor.activePhotoPath === null) throw new Error('no photo is open')
       await editor.flushActivePhoto()
@@ -356,6 +376,7 @@ async function dispatch(method: string, params: Params, ctx: BridgeContext): Pro
       return { ok: true }
 
     case 'export.write': {
+      confirmWrite(params)
       const path = str(params, 'path')
       const format = str(params, 'format') as ExportFormat
       if (!['jpeg', 'png', 'webp'].includes(format)) {
@@ -455,17 +476,29 @@ export function McpBridge({ photos, presets }: McpBridgeProps) {
   presetRef.current = presets
 
   useEffect(() => {
+    if (!isTauri()) return
     let cancelled = false
     let unlisten: UnlistenFn | undefined
+    let queue = Promise.resolve()
 
     void listen<{ id: number; method: string; params?: Params }>(REQUEST_EVENT, async ({ payload }) => {
       const result: BridgeResult = { ok: false, value: null, error: null }
       try {
-        result.value = await dispatch(payload.method, payload.params ?? {}, {
-          editor: editorRef.current,
-          photos: photoRef.current,
-          presets: presetRef.current,
-        })
+        const execute = async () => {
+          if (cancelled) throw new Error('Editor bridge was closed')
+          result.value = await dispatch(payload.method, payload.params ?? {}, {
+            editor: editorRef.current,
+            photos: photoRef.current,
+            presets: presetRef.current,
+          })
+        }
+        // Cancellation must bypass a denoise waiting in the normal edit queue.
+        if (payload.method === 'denoise.cancel') await execute()
+        else {
+          const task = queue.then(execute)
+          queue = task.catch(() => {})
+          await task
+        }
         result.ok = true
       } catch (error) {
         result.error = error instanceof Error ? error.message : String(error)
@@ -483,14 +516,17 @@ export function McpBridge({ photos, presets }: McpBridgeProps) {
       }
       unlisten = fn
       // Only accept calls once the listener is actually installed.
-      void invoke('mcp_ready').catch((error) => {
+      void invoke('mcp_ready', { ready: true }).catch((error) => {
         logger.error('MCP could not mark the bridge as ready', error)
       })
+    }).catch((error) => {
+      logger.error('MCP could not install the editor listener', error)
     })
 
     return () => {
       cancelled = true
       unlisten?.()
+      void invoke('mcp_ready', { ready: false }).catch(() => {})
     }
   }, [])
 

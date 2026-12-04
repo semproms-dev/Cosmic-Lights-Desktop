@@ -20,6 +20,8 @@ run_check() {
 run_check "Frontend build" pnpm build
 run_check "Frontend tests with coverage" pnpm test:coverage
 run_check "TypeScript typecheck" pnpm typecheck
+run_check "MCP protocol tests" pnpm mcp:test
+run_check "Build MCP executable" pnpm mcp:standalone
 run_check "Rust tests (same as CI)" cargo test --manifest-path src-tauri/Cargo.toml
 
 printf '\nAll pre-commit checks passed.\n'

@@ -398,6 +398,13 @@
     "mixLum": "Luminancia"
   },
   "settings": {
+    "mcpDescription": "Conecta un cliente MCP al editor abierto.",
+    "mcpUnavailable": "MCP no disponible",
+    "mcpInstructions": "Copia esta configuración en tu cliente MCP.",
+    "mcpConfig": "Configuración MCP",
+    "mcpLoading": "Cargando…",
+    "mcpCopied": "Copiado",
+    "mcpCopy": "Copiar configuración",
     "general": "General",
     "language": "Idioma",
     "help": "Ayudas",
