@@ -18,6 +18,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-xs);
+  min-width: 0;
 }
 
 .header {
@@ -25,12 +26,87 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--mantine-spacing-sm);
+  min-width: 0;
   min-height: 1.75rem;
   color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-0));
 }
 
 .folderLabel {
-  max-width: 45vw;
+  min-width: 0;
+  max-width: min(45vw, 24rem);
+}
+
+.header > :first-child,
+.header > :last-child {
+  min-width: 0;
+}
+
+.header > :last-child {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.content > :global(.mantine-Group-root) {
+  min-width: 0;
+  flex-wrap: wrap !important;
+}
+
+.controls {
+  align-items: flex-start;
+  row-gap: var(--mantine-spacing-xs);
+}
+
+.searchControl,
+.sortControl {
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+
+.searchControl {
+  width: min(100%, 18rem) !important;
+}
+
+.sortControl {
+  width: min(100%, 12rem);
+}
+
+@media (max-width: 700px) {
+  .strip {
+    padding-inline: var(--mantine-spacing-xs);
+  }
+
+  .header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .header > :first-child {
+    flex: 1 1 12rem;
+  }
+
+  .header > :last-child {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+
+  .folderLabel {
+    max-width: 55vw;
+  }
+}
+
+@media (max-height: 760px) {
+  .strip {
+    flex: 0 1 auto;
+    max-height: 38vh;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .selectedExif {
+    display: none;
+  }
 }
 
 .openButton {

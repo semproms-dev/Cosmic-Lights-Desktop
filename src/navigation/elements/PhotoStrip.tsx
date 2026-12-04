@@ -771,8 +771,9 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
             </div>
           )}
           {photos.length > 0 && (
-            <Group>
+            <Group className={classes.controls}>
               <TextInput
+                className={classes.searchControl}
                 size="xs"
                 w={searchWidth}
                 maw="100%"
@@ -797,6 +798,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
                 onChange={(event) => setQuery(event.currentTarget.value)}
               />
               <Select
+                className={classes.sortControl}
                 size="xs"
                 aria-label={t('folderNav.sortBy')}
                 placeholder={t('folderNav.sortBy')}
