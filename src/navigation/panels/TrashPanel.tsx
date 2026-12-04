@@ -74,6 +74,7 @@ export function TrashPanel({ opened, bulkRequest, onBulkActionHandled }: TrashPa
             path: entry.storedPath,
             name: entry.originalName,
             isRaw: isRawPhotoName(entry.originalName),
+            ratings: [],
           }
           return [entry.id, await photoThumbnail(photo)] as const
         }))

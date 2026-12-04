@@ -156,6 +156,7 @@ export function usePhotoLibrary(): PhotoLibrary {
             path: await join(path, entry.name),
             name: entry.name,
             isRaw: isRawPhotoName(entry.name),
+            ratings: [],
           })),
         )
         markFolderPerf('photo-list-ready', {
