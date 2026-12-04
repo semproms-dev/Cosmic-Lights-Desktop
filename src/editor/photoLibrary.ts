@@ -15,6 +15,7 @@ export interface PhotoFile {
   name: string
   /** RAW files need a decoded thumbnail; developed files can be shown directly. */
   isRaw: boolean
+  ratings: string[]
 }
 
 /** The three exposure fields the filmstrip shows in each photo's tooltip. */

@@ -196,24 +196,27 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   const [collapsed, setCollapsed] = useState(false)
   const { isDenoising, editedPaths, activePhotoPath, activePhotoEdited } = useEditorStatus()
   const { ratings, requestTrash, requestRename } = usePhotoActions()
-  const selectedPhoto = selectedIndex >= 0 ? photos[selectedIndex] ?? null : null
+  const selectedFile = selectedIndex >= 0 ? photos[selectedIndex] ?? null : null
+  const selectedPhoto = selectedFile === null
+    ? null
+    : { ...selectedFile, rating: ratings[selectedFile.path] }
   const [selectedExif, setSelectedExif] = useState<{
     path: string
     metadata: PhotoMetadata | null
   } | null>(null)
 
   useEffect(() => {
-    if (selectedPhoto === null) {
+    if (selectedFile === null) {
       setSelectedExif(null)
       return
     }
     let cancelled = false
     setSelectedExif(null)
-    void photoMetadata(selectedPhoto, true).then((metadata) => {
-      if (!cancelled) setSelectedExif({ path: selectedPhoto.path, metadata })
+    void photoMetadata(selectedFile, true).then((metadata) => {
+      if (!cancelled) setSelectedExif({ path: selectedFile.path, metadata })
     })
     return () => { cancelled = true }
-  }, [selectedPhoto])
+  }, [selectedFile])
 
   const selectedMetadata = selectedExif !== null && selectedExif.path === selectedPhoto?.path
     ? selectedExif.metadata
@@ -766,6 +769,9 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
                       </Badge>
                     ))}
                   </div>
+                )}
+                {selectedPhoto.rating != null && (
+                  <Text size="xs" c="orange">{'★'.repeat(selectedPhoto.rating)}</Text>
                 )}
               </Group>
             </div>
