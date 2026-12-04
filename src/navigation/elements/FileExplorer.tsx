@@ -15,6 +15,7 @@ import {
   HouseIcon,
   ImageSquareIcon,
   MagnifyingGlassIcon,
+  PencilSimpleIcon,
   TrashIcon,
   XIcon,
 } from '@phosphor-icons/react'
@@ -69,11 +70,12 @@ interface TreeBranchProps {
   mutating: boolean
   onSelect: (path: string) => void
   onCreate: (path: string) => void
+  onRename: (target: { path: string; name: string }) => void
   onDelete: (path: string) => void
 }
 
 /** One folder row; its children are only rendered once the row is expanded. */
-function TreeBranch({ item, depth, needle, explorer, disabled, mutating, onSelect, onCreate, onDelete }: TreeBranchProps) {
+function TreeBranch({ item, depth, needle, explorer, disabled, mutating, onSelect, onCreate, onRename, onDelete }: TreeBranchProps) {
   const { t } = useTranslation(['common'])
   const children = (explorer.treeChildren[item.path] ?? []).filter((entry) => entry.isDirectory)
   const selfMatches = needle === '' || normalize(item.label).includes(needle)
@@ -90,6 +92,16 @@ function TreeBranch({ item, depth, needle, explorer, disabled, mutating, onSelec
   const { showContextMenu } = useContextMenu();
   const contextMenuItems : ContextMenuItemOptions[] = [
     {key: 'createfolder', title: t('folderNav.createFolder'), icon: <IconFolder size={14}/>, onClick: () => {onCreate(item.path)}},
+    // The roots (home, pictures, drive) are fixed entry points, not ordinary
+    // folders: renaming them would leave the tree pointing at stale paths.
+    ...(item.rootKey === undefined
+      ? [{
+          key: 'renamefolder',
+          title: t('folderNav.renameFolder'),
+          icon: <PencilSimpleIcon size={14} />,
+          onClick: () => onRename({ path: item.path, name: item.label }),
+        }]
+      : []),
     {key: 'removefolder', title: t('folderNav.deleteFolder'), icon: <TrashIcon size={14}/>, onClick: () => {onDelete(item.path)}}
   ]
 
@@ -138,6 +150,7 @@ function TreeBranch({ item, depth, needle, explorer, disabled, mutating, onSelec
           mutating={mutating}
           onSelect={onSelect}
           onCreate={onCreate}
+          onRename={onRename}
           onDelete={onDelete}
         />
       ))}
@@ -156,6 +169,9 @@ export function FileExplorer({ explorer, onSelectFolder, onOpenFolder, onClose, 
   const [query, setQuery] = useState('')
   const [createTarget, setCreateTarget] = useState<string | null>(null)
   const [folderName, setFolderName] = useState('')
+  const [renameTarget, setRenameTarget] = useState<{ path: string; name: string } | null>(null)
+  const [renameName, setRenameName] = useState('')
+  const [renameError, setRenameError] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
   const [mutating, setMutating] = useState(false)
   const blocked = disabled || explorer.loading
@@ -174,6 +190,40 @@ export function FileExplorer({ explorer, onSelectFolder, onOpenFolder, onClose, 
     const created = await explorer.createDirectory(createTarget, name)
     setMutating(false)
     if (created !== null) setCreateTarget(null)
+  }
+
+  const openRename = (target: { path: string; name: string }) => {
+    setRenameTarget(target)
+    setRenameName(target.name)
+    setRenameError(null)
+  }
+
+  const closeRename = () => {
+    if (mutating) return
+    setRenameTarget(null)
+    setRenameError(null)
+  }
+
+  const confirmRename = async () => {
+    if (renameTarget === null) return
+    const name = renameName.trim()
+    if (name === '') {
+      setRenameError(t('folderNav.invalidFolderName'))
+      return
+    }
+    if (name === renameTarget.name) {
+      setRenameTarget(null)
+      return
+    }
+    setMutating(true)
+    setRenameError(null)
+    const result = await explorer.renameDirectory(renameTarget.path, name)
+    setMutating(false)
+    if (result.path !== null) {
+      setRenameTarget(null)
+    } else {
+      setRenameError(t(result.errorKey ?? 'folderNav.renameFolderError'))
+    }
   }
 
   const confirmDelete = async () => {
@@ -347,6 +397,7 @@ export function FileExplorer({ explorer, onSelectFolder, onOpenFolder, onClose, 
             mutating={mutating}
             onSelect={onSelectFolder}
             onCreate={openCreate}
+            onRename={openRename}
             onDelete={setDeleteTarget}
           />
         ))}
@@ -420,6 +471,40 @@ export function FileExplorer({ explorer, onSelectFolder, onOpenFolder, onClose, 
           </Button>
           <Button onClick={() => void confirmCreate()} loading={mutating} disabled={folderName.trim() === ''}>
             {t('folderNav.createFolderConfirm')}
+          </Button>
+        </Group>
+      </Modal>
+
+      <Modal
+        opened={renameTarget !== null}
+        onClose={closeRename}
+        title={t('folderNav.renameFolderTitle')}
+        centered
+        size="sm"
+      >
+        <TextInput
+          data-autofocus
+          label={t('folderNav.newFolderName')}
+          value={renameName}
+          error={renameError ?? undefined}
+          onChange={(event) => {
+            setRenameName(event.currentTarget.value)
+            setRenameError(null)
+          }}
+          onFocus={(event) => event.currentTarget.select()}
+          onKeyDown={(event) => { if (event.key === 'Enter') void confirmRename() }}
+          disabled={mutating}
+        />
+        <Group mt="xl" justify="flex-end">
+          <Button variant="default" onClick={closeRename} disabled={mutating}>
+            {t('confirm.cancel')}
+          </Button>
+          <Button
+            onClick={() => void confirmRename()}
+            loading={mutating}
+            disabled={renameName.trim() === ''}
+          >
+            {t('folderNav.renameFolderConfirm')}
           </Button>
         </Group>
       </Modal>

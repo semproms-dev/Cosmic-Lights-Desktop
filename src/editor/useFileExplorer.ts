@@ -4,7 +4,8 @@ import { dirname, homeDir, join, pictureDir, sep } from '@tauri-apps/api/path'
 import { readDir } from '@tauri-apps/plugin-fs'
 import { isRawPhotoName, isSupportedPhotoName } from '../components/canvas/rawFormats'
 import { logger } from '../logger'
-import { isBrowsableDirectory } from './explorerPaths'
+import { isBrowsableDirectory, remapNestedPath } from './explorerPaths'
+import { notifyFolderRenamed } from './pathEvents'
 
 const RECENT_KEY = 'cosmiclights.explorerRecent'
 const RECENT_LIMIT = 8
@@ -33,6 +34,12 @@ export interface ExplorerRoot {
 
 export type ExplorerLocation = 'home' | 'images' | 'recent'
 
+/** Outcome of renaming a directory: its new path, or the failure key. */
+export interface DirectoryRenameResult {
+  path: string | null
+  errorKey: string | null
+}
+
 export interface FileExplorer {
   /** Currently listed directory, or null before the first navigation. */
   path: string | null
@@ -59,6 +66,8 @@ export interface FileExplorer {
   goUp: () => Promise<void>
   refresh: () => Promise<void>
   createDirectory: (parentPath: string, name: string) => Promise<string | null>
+  /** Renames one directory in place, returning its new path or the failure. */
+  renameDirectory: (targetPath: string, name: string) => Promise<DirectoryRenameResult>
   deleteDirectory: (targetPath: string) => Promise<boolean>
 }
 
@@ -379,6 +388,69 @@ export function useFileExplorer(enabled = true): FileExplorer {
     }
   }, [listDirectory, loadChildren, path])
 
+  const renameDirectory = useCallback(async (targetPath: string, name: string): Promise<DirectoryRenameResult> => {
+    if (!isTauri()) return { path: null, errorKey: 'folderNav.desktopOnly' }
+    if (!isBrowsableDirectory(targetPath)) return { path: null, errorKey: 'folderNav.pathNotAllowed' }
+    const trimmed = name.trim()
+    if (trimmed === '') {
+      setErrorKey('folderNav.invalidFolderName')
+      return { path: null, errorKey: 'folderNav.invalidFolderName' }
+    }
+    setErrorKey(null)
+    try {
+      const parent = await dirname(targetPath)
+      const renamed = await invoke<string>('rename_directory', { path: targetPath, name: trimmed })
+      if (renamed === targetPath) return { path: renamed, errorKey: null }
+
+      const remap = (candidate: string) => remapNestedPath(candidate, targetPath, renamed)
+      commit(historyRef.current.map(remap), indexRef.current)
+      setExpanded((current) => [...new Set(current.map(remap))])
+      setRoots((current) => current.map((root) => {
+        const mapped = remap(root.path)
+        return mapped === root.path ? root : { ...root, path: mapped }
+      }))
+      setTreeChildren((current) => {
+        const next: Record<string, ExplorerEntry[]> = {}
+        for (const [key, value] of Object.entries(current)) {
+          next[remap(key)] = value.map((entry) => {
+            const mapped = remap(entry.path)
+            if (mapped === entry.path) return entry
+            return {
+              ...entry,
+              path: mapped,
+              name: entry.path === targetPath ? trimmed : entry.name,
+            }
+          })
+        }
+        // The parent's listing is reloaded below so the new name is accurate.
+        delete next[parent]
+        return next
+      })
+      const remappedRecent = [...new Set(readRecent().map(remap))]
+      localStorage.setItem(RECENT_KEY, JSON.stringify(remappedRecent))
+      setRecent(remappedRecent)
+
+      await loadChildren(parent)
+      if (path !== null) {
+        const mappedPath = remap(path)
+        if (mappedPath !== path) await listDirectory(mappedPath)
+        else if (path === parent) await refresh()
+      }
+      notifyFolderRenamed({ previousPath: targetPath, nextPath: renamed })
+      return { path: renamed, errorKey: null }
+    } catch (error) {
+      logger.error(`could not rename directory ${targetPath}`, error)
+      const message = error instanceof Error ? error.message : String(error)
+      const errorKey = message.includes('already exists')
+        ? 'folderNav.folderAlreadyExists'
+        : message.includes('Invalid folder name') || message.includes('empty') || message.includes('separators')
+          ? 'folderNav.invalidFolderName'
+          : 'folderNav.renameFolderError'
+      setErrorKey(errorKey)
+      return { path: null, errorKey }
+    }
+  }, [commit, listDirectory, loadChildren, path, refresh])
+
   const deleteDirectory = useCallback(async (targetPath: string): Promise<boolean> => {
     if (!isTauri() || !isBrowsableDirectory(targetPath)) return false
     try {
@@ -439,9 +511,10 @@ export function useFileExplorer(enabled = true): FileExplorer {
       goUp,
       refresh,
       createDirectory,
+      renameDirectory,
       deleteDirectory,
     }),
-    [path, entries, breadcrumbs, recent, loading, errorKey, navigation, roots, treeChildren, expanded, treeLoading, toggleNode, loadChildren, openPath, openLocation, goBack, goForward, goUp, refresh, createDirectory, deleteDirectory],
+    [path, entries, breadcrumbs, recent, loading, errorKey, navigation, roots, treeChildren, expanded, treeLoading, toggleNode, loadChildren, openPath, openLocation, goBack, goForward, goUp, refresh, createDirectory, renameDirectory, deleteDirectory],
   )
 }
 

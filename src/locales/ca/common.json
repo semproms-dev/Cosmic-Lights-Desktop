@@ -652,7 +652,11 @@
     "folderAlreadyExists": "Ja existeix un fitxer o carpeta amb aquest nom",
     "folderNotEmpty": "La carpeta no és buida",
     "createFolderError": "No s'ha pogut crear la carpeta",
-    "deleteFolderError": "No s'ha pogut suprimir la carpeta"
+    "deleteFolderError": "No s'ha pogut suprimir la carpeta",
+    "renameFolder": "Canvia el nom de la carpeta",
+    "renameFolderTitle": "Canvia el nom de la carpeta",
+    "renameFolderConfirm": "Canvia el nom",
+    "renameFolderError": "No s'ha pogut canviar el nom de la carpeta"
   },
   "welcome": {
     "title": "Què vols fer?",

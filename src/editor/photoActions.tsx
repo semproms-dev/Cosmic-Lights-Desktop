@@ -1,16 +1,28 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ContextMenuItemOptions } from 'mantine-contextmenu'
-import { IconFileExport, IconZoomReset } from '@tabler/icons-react'
-import { TrashIcon } from '@phosphor-icons/react'
+import { IconEdit, IconFileExport, IconZoomReset } from '@tabler/icons-react'
+import { FolderIcon, TrashIcon } from '@phosphor-icons/react'
+import { revealItemInDir } from '@tauri-apps/plugin-opener'
+import { Button, Group, Modal, Text, TextInput } from '@mantine/core'
 import { FaPaste, FaStar } from 'react-icons/fa'
 import { ConfirmDialog } from '../components/window/ConfirmDialog'
 import { useEditor } from './editorContext'
+import { remapNestedPath } from './explorerPaths'
+import { FOLDER_RENAMED_EVENT, type FolderRenamedDetail } from './pathEvents'
 import type { PhotoFile } from './photoLibrary'
 import type { PhotoLibrary } from './usePhotoLibrary'
 import { PHOTO_RESTORED_EVENT, PHOTOS_RESTORED_EVENT, type TrashEntry } from './trash'
 
 const RATINGS_STORAGE_KEY = 'cosmiclights.photoRatings'
+
+/** Splits `photo.CR2` into its base name and extension (dot included). */
+function splitPhotoName(name: string): { base: string; extension: string } {
+  const dot = name.lastIndexOf('.')
+  return dot > 0
+    ? { base: name.slice(0, dot), extension: name.slice(dot) }
+    : { base: name, extension: '' }
+}
 
 function readStoredRatings(): Record<string, number> {
   try {
@@ -44,6 +56,8 @@ interface PhotoActionsValue {
   ratings: Readonly<Record<string, number>>
   ratePhoto: (path: string, rating: number | null) => void
   requestTrash: (photos: PhotoFile[], onMoved?: (paths: string[]) => void) => void
+  /** Opens the rename dialog for one photo. */
+  requestRename: (photo: PhotoFile) => void
   /** Menu for a specific photo (filmstrip slides). */
   buildContextMenu: (options: PhotoMenuOptions) => ContextMenuItemOptions[]
   /** Menu for the photo currently open in the canvas. */
@@ -72,6 +86,10 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
   ratingsRef.current = ratings
   const [pendingTrash, setPendingTrash] = useState<TrashRequest | null>(null)
   const [sendingToTrash, setSendingToTrash] = useState(false)
+  const [pendingRename, setPendingRename] = useState<PhotoFile | null>(null)
+  const [renameDraft, setRenameDraft] = useState('')
+  const [renameError, setRenameError] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState(false)
 
   const ratePhoto = useCallback((path: string, rating: number | null) => {
     setRatings((current) => {
@@ -87,6 +105,53 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
     setPendingTrash({ photos, onMoved })
   }, [])
 
+  const requestRename = useCallback((photo: PhotoFile) => {
+    setRenameDraft(splitPhotoName(photo.name).base)
+    setRenameError(null)
+    setPendingRename(photo)
+  }, [])
+
+  const closeRename = useCallback(() => {
+    if (!renaming) setPendingRename(null)
+  }, [renaming])
+
+  const confirmRename = useCallback(async () => {
+    if (pendingRename === null || renaming) return
+    const { extension } = splitPhotoName(pendingRename.name)
+    let base = renameDraft.trim()
+    // Accept a pasted full name too, without turning it into "photo.CR2.CR2".
+    if (extension !== '' && base.toLocaleLowerCase().endsWith(extension.toLocaleLowerCase())) {
+      base = base.slice(0, -extension.length).trim()
+    }
+    if (base === '') {
+      setRenameError(t('folderNav.renameEmpty'))
+      return
+    }
+
+    setRenaming(true)
+    setRenameError(null)
+    try {
+      const renamed = await libraryRef.current.renamePhoto(pendingRename.path, `${base}${extension}`)
+      if (renamed.path !== pendingRename.path) {
+        setRatings((current) => {
+          if (!(pendingRename.path in current)) return current
+          const next = { ...current }
+          next[renamed.path] = next[pendingRename.path]
+          delete next[pendingRename.path]
+          return next
+        })
+      }
+      setPendingRename(null)
+    } catch (error) {
+      console.error('could not rename photo', error)
+      setRenameError(t('folderNav.renameError'))
+    } finally {
+      setRenaming(false)
+    }
+  }, [pendingRename, renameDraft, renaming, t])
+
+  const renameExtension = pendingRename === null ? '' : splitPhotoName(pendingRename.name).extension
+
   useEffect(() => {
     try {
       localStorage.setItem(RATINGS_STORAGE_KEY, JSON.stringify(ratings))
@@ -94,6 +159,27 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
       // Ratings still work for the current session if browser storage is unavailable.
     }
   }, [ratings])
+
+  // Ratings are keyed by absolute path, so a folder rename must move every
+  // value below the old prefix or the stars would silently disappear.
+  useEffect(() => {
+    const handleRenamed = (event: Event) => {
+      const { previousPath, nextPath } = (event as CustomEvent<FolderRenamedDetail>).detail
+      if (previousPath === nextPath) return
+      setRatings((current) => {
+        let changed = false
+        const next: Record<string, number> = {}
+        for (const [path, rating] of Object.entries(current)) {
+          const mapped = remapNestedPath(path, previousPath, nextPath)
+          if (mapped !== path) changed = true
+          next[mapped] = rating
+        }
+        return changed ? next : current
+      })
+    }
+    window.addEventListener(FOLDER_RENAMED_EVENT, handleRenamed)
+    return () => window.removeEventListener(FOLDER_RENAMED_EVENT, handleRenamed)
+  }, [])
 
   useEffect(() => {
     const handleRestored = (event: Event) => {
@@ -158,6 +244,14 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
       return stateRef.current.editor.activePhotoPath === path
     }
 
+    const openFolder = async (path: string): Promise<void> => {
+      try {
+        await revealItemInDir(path)
+      } catch (error) {
+        console.error('could not reveal', path, error)
+      }
+    }
+
     return [
       {
         key: 'copyadjustements',
@@ -209,6 +303,24 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
         },
       },
       {
+        key: 'rename',
+        icon: <IconEdit size="1.5rem" />,
+        title: translate('contextMenu.rename'),
+        disabled: photo === null || current.isDenoising,
+        onClick: () => {
+          if (photo !== null) requestRename(photo)
+        },
+      },
+      {
+        key: 'openfolder',
+        icon: <FolderIcon size="1.5rem" />,
+        title: translate('folderNav.openFolder'),
+        disabled: path === null || current.isDenoising,
+        onClick: () => {
+          if (path !== null) void openFolder(path)
+        },
+      },
+      {
         key: 'deletepicture',
         icon: <TrashIcon size="1.5rem" />,
         title: trash?.label ?? translate('contextMenu.moveToTrash'),
@@ -219,7 +331,7 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
         },
       },
     ]
-  }, [ratePhoto, requestTrash])
+  }, [ratePhoto, requestRename, requestTrash])
 
   const buildActivePhotoContextMenu = useCallback((): ContextMenuItemOptions[] => {
     const library = libraryRef.current
@@ -235,9 +347,10 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
     ratings,
     ratePhoto,
     requestTrash,
+    requestRename,
     buildContextMenu,
     buildActivePhotoContextMenu,
-  }), [ratings, ratePhoto, requestTrash, buildContextMenu, buildActivePhotoContextMenu])
+  }), [ratings, ratePhoto, requestTrash, requestRename, buildContextMenu, buildActivePhotoContextMenu])
 
   return (
     <PhotoActionsContext.Provider value={value}>
@@ -255,6 +368,51 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
         confirmColor="orange"
         loading={sendingToTrash}
       />
+      <Modal
+        opened={pendingRename !== null}
+        onClose={closeRename}
+        title={t('folderNav.renamePhoto')}
+        centered
+        size="sm"
+      >
+        <TextInput
+          autoFocus
+          label={t('folderNav.renameNameLabel')}
+          value={renameDraft}
+          disabled={renaming}
+          rightSection={renameExtension === ''
+            ? undefined
+            : <Text size="sm" c="dimmed">{renameExtension}</Text>}
+          rightSectionPointerEvents="none"
+          rightSectionWidth={renameExtension === '' ? undefined : renameExtension.length * 9 + 16}
+          onFocus={(event) => event.currentTarget.select()}
+          onChange={(event) => {
+            setRenameDraft(event.currentTarget.value)
+            setRenameError(null)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              void confirmRename()
+            }
+          }}
+        />
+        {renameError !== null && (
+          <Text size="xs" c="red" mt={4} role="alert">{renameError}</Text>
+        )}
+        <Group mt="xl" justify="flex-end">
+          <Button variant="default" onClick={closeRename} disabled={renaming}>
+            {t('confirm.cancel')}
+          </Button>
+          <Button
+            onClick={() => void confirmRename()}
+            loading={renaming}
+            disabled={renameDraft.trim() === ''}
+          >
+            {t('contextMenu.rename')}
+          </Button>
+        </Group>
+      </Modal>
     </PhotoActionsContext.Provider>
   )
 }

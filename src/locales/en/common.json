@@ -659,6 +659,10 @@
     "photoError": "Could not open the photo",
     "trashError": "Could not move the photo to the CosmicLights trash",
     "partialTrashError": "Some photos could not be moved to the trash. The photos that moved are already there.",
+    "renamePhoto": "Rename photo",
+    "renameNameLabel": "File name",
+    "renameEmpty": "Enter a name.",
+    "renameError": "Could not rename the photo. Check that no file with that name exists.",
     "rawPreview": "RAW",
     "loading": "Reading folder…",
     "loadingPreviews": "Loading thumbnails…",
@@ -710,7 +714,11 @@
     "folderAlreadyExists": "A file or folder with that name already exists",
     "folderNotEmpty": "The folder is not empty",
     "createFolderError": "Could not create the folder",
-    "deleteFolderError": "Could not delete the folder"
+    "deleteFolderError": "Could not delete the folder",
+    "renameFolder": "Rename folder",
+    "renameFolderTitle": "Rename folder",
+    "renameFolderConfirm": "Rename",
+    "renameFolderError": "Could not rename the folder"
   },
   "contextMenu": {
     "copyAdjustments": "Copy settings",
@@ -718,7 +726,8 @@
     "rating": "Rate the image",
     "clearRating": "Clear rating",
     "resetAdjustments": "Reset changes",
-    "moveToTrash": "Move to CosmicLights trash"
+    "moveToTrash": "Move to CosmicLights trash",
+    "rename": "Rename"
   },
   "welcome": {
     "title": "What would you like to do?",

@@ -129,6 +129,14 @@ export interface EditorState {
   editedPaths: ReadonlySet<string>
   /** Absolute path of the open photo, or `null` when none is open. */
   activePhotoPath: string | null
+  /**
+   * Moves every path-keyed value after a photo is renamed on disk, so later
+   * autosaves keep targeting the renamed sidecar and the strip keeps its
+   * edited marker.
+   */
+  rekeyPhotoPath: (previousPath: string, nextPath: string, nextName?: string) => void
+  /** Same as `rekeyPhotoPath`, but for every photo below a renamed folder. */
+  rekeyPhotoFolder: (previousPath: string, nextPath: string) => void
   /** Live edited state of the open photo, including changes not yet persisted. */
   activePhotoEdited: boolean
   /** Number of valid photos currently stored in the app's trash. */

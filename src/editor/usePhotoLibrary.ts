@@ -11,7 +11,8 @@ import {
 import { logger } from '../logger'
 import { markFolderPerf, startFolderPerf } from './folderPerf'
 import { useEditor } from './editorContext'
-import { isBrowsableDirectory } from './explorerPaths'
+import { isBrowsableDirectory, isNestedPath, remapNestedPath } from './explorerPaths'
+import { FOLDER_RENAMED_EVENT, type FolderRenamedDetail } from './pathEvents'
 import { photoPreviewBitmap, readPhotoFile, type PhotoFile } from './photoLibrary'
 import { PHOTO_RESTORED_EVENT, PHOTOS_RESTORED_EVENT, type TrashEntry } from './trash'
 
@@ -36,6 +37,8 @@ export interface PhotoLibrary {
   clearFolder: () => void
   openPath: (path: string, restorePhoto?: boolean) => Promise<void>
   selectPhoto: (index: number) => Promise<void>
+  /** Renames one photo (and its sidecar) without leaving the folder. */
+  renamePhoto: (photoPath: string, nextName: string) => Promise<PhotoFile>
   movePhotoToTrash: (photoPath: string, rating: number | null) => Promise<void>
   movePhotosToTrash: (photoPaths: string[], ratings: Record<string, number | null>) => Promise<string[]>
 }
@@ -50,7 +53,16 @@ export interface PhotoLibrary {
  */
 export function usePhotoLibrary(): PhotoLibrary {
   const { t } = useTranslation(['common'])
-  const { loadImage, syncEditedPaths, activePhotoPath, clearImage, flushActivePhoto, refreshTrashCount } = useEditor()
+  const {
+    loadImage,
+    syncEditedPaths,
+    activePhotoPath,
+    clearImage,
+    flushActivePhoto,
+    refreshTrashCount,
+    rekeyPhotoPath,
+    rekeyPhotoFolder,
+  } = useEditor()
   const [folderPath, setFolderPath] = useState<string | null>(null)
   const [folderName, setFolderName] = useState<string | null>(null)
   const [photos, setPhotos] = useState<PhotoFile[]>([])
@@ -261,6 +273,48 @@ export function usePhotoLibrary(): PhotoLibrary {
     [loadPhoto, photos, selectedIndex],
   )
 
+  const renamePhoto = useCallback(
+    async (photoPath: string, nextName: string): Promise<PhotoFile> => {
+      if (!isTauri()) {
+        setErrorKey('folderNav.desktopOnly')
+        throw new Error('Renaming photos is only available in the desktop app')
+      }
+      if (folderPath === null) throw new Error('There is no open photo folder')
+      const photo = photos.find((candidate) => candidate.path === photoPath)
+      if (photo === undefined) throw new Error('The photo is no longer in the open folder')
+      const name = nextName.trim()
+      if (name === '') throw new Error('The file name cannot be empty')
+      if (name === photo.name) return photo
+
+      setErrorKey(null)
+      try {
+        // The renamed sidecar must include the latest edits, and the autosave
+        // timer must not recreate the old file after the disk rename.
+        if (activePhotoPath === photoPath) await flushActivePhoto()
+        const renamed = await invoke<{ path: string; name: string }>('rename_photo', {
+          photoPath,
+          folderPath,
+          newName: name,
+        })
+        const nextPhoto: PhotoFile = { ...photo, path: renamed.path, name: renamed.name }
+        setPhotos((current) =>
+          current.map((candidate) => candidate.path === photoPath ? nextPhoto : candidate),
+        )
+        rekeyPhotoPath(photoPath, nextPhoto.path, nextPhoto.name)
+        if (localStorage.getItem(LAST_PHOTO_KEY) === photoPath) {
+          localStorage.setItem(LAST_PHOTO_KEY, nextPhoto.path)
+          setLastPhotoPath(nextPhoto.path)
+        }
+        return nextPhoto
+      } catch (error) {
+        logger.error(`could not rename ${photo.name}`, error)
+        setErrorKey('folderNav.renameError')
+        throw error
+      }
+    },
+    [activePhotoPath, flushActivePhoto, folderPath, photos, rekeyPhotoPath],
+  )
+
   const movePhotosToTrash = useCallback(
     async (photoPaths: string[], ratings: Record<string, number | null>): Promise<string[]> => {
       if (!isTauri()) {
@@ -369,6 +423,58 @@ export function usePhotoLibrary(): PhotoLibrary {
     }
   }, [folderPath, openPath])
 
+  // Renaming a folder from the explorer changes every path below it. Remap the
+  // open library, the persisted session and the editor paths in place instead of
+  // reloading the folder, so the current photo and its unsaved edits survive.
+  useEffect(() => {
+    const handleRenamed = async (event: Event): Promise<void> => {
+      const { previousPath, nextPath } = (event as CustomEvent<FolderRenamedDetail>).detail
+      if (previousPath === nextPath) return
+
+      const storedFolder = localStorage.getItem(LAST_FOLDER_KEY)
+      if (storedFolder !== null) {
+        const mapped = remapNestedPath(storedFolder, previousPath, nextPath)
+        if (mapped !== storedFolder) localStorage.setItem(LAST_FOLDER_KEY, mapped)
+      }
+      setLastFolderPath((current) => current === null ? null : remapNestedPath(current, previousPath, nextPath))
+
+      const storedPhoto = localStorage.getItem(LAST_PHOTO_KEY)
+      if (storedPhoto !== null) {
+        const mapped = remapNestedPath(storedPhoto, previousPath, nextPath)
+        if (mapped !== storedPhoto) localStorage.setItem(LAST_PHOTO_KEY, mapped)
+      }
+      setLastPhotoPath((current) => current === null ? null : remapNestedPath(current, previousPath, nextPath))
+
+      if (folderPath === null) return
+      const mappedFolder = remapNestedPath(folderPath, previousPath, nextPath)
+      if (mappedFolder === folderPath) return
+
+      setFolderPath(mappedFolder)
+      if (folderPath === previousPath) {
+        setFolderName(mappedFolder.split(/[\\/]/).filter(Boolean).pop() ?? mappedFolder)
+      }
+      setPhotos((current) => current.map((photo) => {
+        const mapped = remapNestedPath(photo.path, previousPath, nextPath)
+        return mapped === photo.path ? photo : { ...photo, path: mapped }
+      }))
+      rekeyPhotoFolder(previousPath, nextPath)
+      // The old grant points at a path that no longer exists; grant the new one
+      // before writing anything so autosaves and later folder reads keep working.
+      try {
+        await invoke<void>('grant_photo_directory', { path: mappedFolder })
+      } catch (error) {
+        logger.warn(`could not grant access to ${mappedFolder}: ${String(error)}`)
+      }
+      // A pending autosave may have raced the rename. Persist the in-memory
+      // state again, now against the renamed sidecar path.
+      if (activePhotoPath !== null && isNestedPath(activePhotoPath, previousPath)) {
+        await flushActivePhoto()
+      }
+    }
+    window.addEventListener(FOLDER_RENAMED_EVENT, handleRenamed)
+    return () => window.removeEventListener(FOLDER_RENAMED_EVENT, handleRenamed)
+  }, [activePhotoPath, flushActivePhoto, folderPath, rekeyPhotoFolder])
+
   return {
     folderPath,
     folderName,
@@ -383,6 +489,7 @@ export function usePhotoLibrary(): PhotoLibrary {
     clearFolder,
     openPath,
     selectPhoto,
+    renamePhoto,
     movePhotoToTrash,
     movePhotosToTrash,
   }

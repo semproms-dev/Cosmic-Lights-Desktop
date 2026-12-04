@@ -88,6 +88,7 @@ export type EditorAction =
   | { type: 'UPGRADE_IMAGE'; image: LoadedImage }
   | { type: 'REPLACE_IMAGE'; image: LoadedImage; nativeDenoised?: boolean }
   | { type: 'SET_IMAGE_STATUS'; status: ImageStatus }
+  | { type: 'RENAME_IMAGE'; fileName: string }
   | { type: 'CLEAR_IMAGE' }
   | { type: 'RESET_ADJUSTEMENTS'}
   | { type: 'SET_CROP', cropRegion: CropRegion | null}
@@ -331,6 +332,10 @@ export function editorReducer(
       }
     case 'SET_IMAGE_STATUS':
       return { ...state, imageStatus: action.status }
+    case 'RENAME_IMAGE':
+      return state.image === null
+        ? state
+        : { ...state, image: { ...state.image, fileName: action.fileName } }
     case 'CLEAR_IMAGE':
       return {
         ...state,

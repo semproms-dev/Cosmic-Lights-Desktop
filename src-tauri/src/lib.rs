@@ -45,6 +45,8 @@ pub fn run() {
             grant_photo_directory,
             filesystem::create_directory,
             filesystem::delete_directory,
+            filesystem::rename_directory,
+            filesystem::rename_photo,
             photo_preview::get_raw_photo_preview,
             photo_preview::get_raw_photo_metadata,
             photo_preview::prioritize_raw_photo_preview,

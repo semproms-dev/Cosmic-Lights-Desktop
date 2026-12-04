@@ -503,7 +503,11 @@
     "folderAlreadyExists": "Un fichier ou un dossier portant ce nom existe déjà",
     "folderNotEmpty": "Le dossier n'est pas vide",
     "createFolderError": "Impossible de créer le dossier",
-    "deleteFolderError": "Impossible de supprimer le dossier"
+    "deleteFolderError": "Impossible de supprimer le dossier",
+    "renameFolder": "Renommer le dossier",
+    "renameFolderTitle": "Renommer le dossier",
+    "renameFolderConfirm": "Renommer",
+    "renameFolderError": "Impossible de renommer le dossier"
   },
   "welcome": {
     "title": "Que souhaitez-vous faire ?",

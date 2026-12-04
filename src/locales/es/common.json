@@ -657,6 +657,10 @@
     "photoError": "No se pudo abrir la foto",
     "trashError": "No se pudo enviar la foto a la papelera de CosmicLights",
     "partialTrashError": "No se pudieron enviar todas las fotos a la papelera. Las que sí se movieron ya están allí.",
+    "renamePhoto": "Renombrar foto",
+    "renameNameLabel": "Nombre del archivo",
+    "renameEmpty": "Introduce un nombre.",
+    "renameError": "No se pudo cambiar el nombre de la foto. Comprueba que no exista otro archivo con ese nombre.",
     "rawPreview": "RAW",
     "loading": "Leyendo carpeta…",
     "loadingPreviews": "Cargando miniaturas…",
@@ -708,7 +712,11 @@
     "folderAlreadyExists": "Ya existe un archivo o carpeta con ese nombre",
     "folderNotEmpty": "La carpeta no está vacía",
     "createFolderError": "No se pudo crear la carpeta",
-    "deleteFolderError": "No se pudo eliminar la carpeta"
+    "deleteFolderError": "No se pudo eliminar la carpeta",
+    "renameFolder": "Cambiar nombre de carpeta",
+    "renameFolderTitle": "Cambiar nombre de carpeta",
+    "renameFolderConfirm": "Cambiar nombre",
+    "renameFolderError": "No se pudo cambiar el nombre de la carpeta"
   },
   "contextMenu": {
     "copyAdjustments": "Copiar ajustes",
@@ -717,7 +725,8 @@
     "rated": "Puntuación de la imagen",
     "clearRating": "Quitar valoración",
     "resetAdjustments": "Restablecer cambios",
-    "moveToTrash": "Enviar a la papelera"
+    "moveToTrash": "Enviar a la papelera",
+    "rename": "Renombrar"
   },
   "welcome": {
     "title": "¿Qué quieres hacer?",

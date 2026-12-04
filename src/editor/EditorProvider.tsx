@@ -17,6 +17,7 @@ import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
 import { IDENTITY_ORIENTATION } from './rotation'
 import { logger } from '../logger'
 import { markFolderPerfOnce } from './folderPerf'
+import { remapNestedPath } from './explorerPaths'
 import { activeHistoryEntry, canRedo, canUndo, editSnapshotOf, hasNonDefaultEdits, initHistory, snapshotHasNonDefaultEdits, undoable } from './editorHistory'
 import type { Preset } from './presets'
 import { deleteSidecar, readSidecar, writeSidecar, type EditSnapshot } from './sidecar'
@@ -155,6 +156,45 @@ export function EditorProvider({ children }: EditorProviderProps) {
     })
   }, [])
   const activePhotoEdited = activePhotoPath !== null && hasNonDefaultEdits(state)
+  const rekeyPhotoPath = useCallback((previousPath: string, nextPath: string, nextName?: string): void => {
+    if (previousPath === nextPath) return
+    if (activeSidecarPath.current === previousPath) {
+      activeSidecarPath.current = nextPath
+      setActivePhotoPath(nextPath)
+      if (nextName !== undefined) dispatch({ type: 'RENAME_IMAGE', fileName: nextName })
+    }
+    setEditedPaths((current) => {
+      if (!current.has(previousPath)) return current
+      const next = new Set(current)
+      next.delete(previousPath)
+      next.add(nextPath)
+      return next
+    })
+  }, [])
+  /**
+   * Moves the open sidecar and every edited marker after a whole folder is
+   * renamed, so autosaves never recreate files inside the old directory.
+   */
+  const rekeyPhotoFolder = useCallback((previousPath: string, nextPath: string): void => {
+    if (previousPath === nextPath) return
+    if (activeSidecarPath.current !== null) {
+      const mapped = remapNestedPath(activeSidecarPath.current, previousPath, nextPath)
+      if (mapped !== activeSidecarPath.current) {
+        activeSidecarPath.current = mapped
+        setActivePhotoPath(mapped)
+      }
+    }
+    setEditedPaths((current) => {
+      let changed = false
+      const next = new Set<string>()
+      for (const path of current) {
+        const mapped = remapNestedPath(path, previousPath, nextPath)
+        if (mapped !== path) changed = true
+        next.add(mapped)
+      }
+      return changed ? next : current
+    })
+  }, [])
 
   /** Reads the folder's sidecars once so the whole strip is marked from the start. */
   const syncEditedPaths = useCallback(async (photoPaths: string[]): Promise<void> => {
@@ -898,6 +938,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
         hasCopiedAdjustments,
         editedPaths,
         activePhotoPath,
+        rekeyPhotoPath,
+        rekeyPhotoFolder,
         activePhotoEdited,
         trashCount,
         refreshTrashCount,

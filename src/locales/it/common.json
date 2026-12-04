@@ -503,7 +503,11 @@
     "folderAlreadyExists": "Esiste già un file o una cartella con questo nome",
     "folderNotEmpty": "La cartella non è vuota",
     "createFolderError": "Impossibile creare la cartella",
-    "deleteFolderError": "Impossibile eliminare la cartella"
+    "deleteFolderError": "Impossibile eliminare la cartella",
+    "renameFolder": "Rinomina cartella",
+    "renameFolderTitle": "Rinomina cartella",
+    "renameFolderConfirm": "Rinomina",
+    "renameFolderError": "Impossibile rinominare la cartella"
   },
   "welcome": {
     "title": "Cosa vuoi fare?",

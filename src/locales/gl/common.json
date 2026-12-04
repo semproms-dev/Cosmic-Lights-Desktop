@@ -503,7 +503,11 @@
     "folderAlreadyExists": "Xa existe un ficheiro ou cartafol con ese nome",
     "folderNotEmpty": "O cartafol non está baleiro",
     "createFolderError": "Non se puido crear o cartafol",
-    "deleteFolderError": "Non se puido eliminar o cartafol"
+    "deleteFolderError": "Non se puido eliminar o cartafol",
+    "renameFolder": "Renomear o cartafol",
+    "renameFolderTitle": "Renomear o cartafol",
+    "renameFolderConfirm": "Renomear",
+    "renameFolderError": "Non se puido renomear o cartafol"
   },
   "welcome": {
     "title": "Que queres facer?",

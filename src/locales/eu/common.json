@@ -503,7 +503,11 @@
     "folderAlreadyExists": "Izen hori duen fitxategi edo karpeta bat badago dagoeneko",
     "folderNotEmpty": "Karpeta ez dago hutsik",
     "createFolderError": "Ezin izan da karpeta sortu",
-    "deleteFolderError": "Ezin izan da karpeta ezabatu"
+    "deleteFolderError": "Ezin izan da karpeta ezabatu",
+    "renameFolder": "Aldatu karpetaren izena",
+    "renameFolderTitle": "Aldatu karpetaren izena",
+    "renameFolderConfirm": "Aldatu izena",
+    "renameFolderError": "Ezin izan da karpetaren izena aldatu"
   },
   "welcome": {
     "title": "Zer egin nahi duzu?",

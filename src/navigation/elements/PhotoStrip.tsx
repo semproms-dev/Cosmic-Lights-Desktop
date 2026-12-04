@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEven
 import { ActionIcon, Badge, Group, Loader, Radio, RadioGroup, Scroller, Select, Text, TextInput, Tooltip } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
-import { FolderOpenIcon, ImagesIcon, MagnifyingGlassIcon, MinusIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react'
+import { FolderOpenIcon, ImagesIcon, MagnifyingGlassIcon, MinusIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react'
 import { photoMetadata, photoThumbnail, prioritizeRawPhotoPreviews, type PhotoFile, type PhotoMetadata } from '../../editor/photoLibrary'
 import { markFolderPerfOnce } from '../../editor/folderPerf'
 import type { PhotoLibrary } from '../../editor/usePhotoLibrary'
@@ -195,7 +195,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   })
   const [collapsed, setCollapsed] = useState(false)
   const { isDenoising, editedPaths, activePhotoPath, activePhotoEdited } = useEditor()
-  const { ratings, requestTrash } = usePhotoActions()
+  const { ratings, requestTrash, requestRename } = usePhotoActions()
   const selectedPhoto = selectedIndex >= 0 ? photos[selectedIndex] ?? null : null
   const [selectedExif, setSelectedExif] = useState<{
     path: string
@@ -743,10 +743,21 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
         <div id="photo-strip-content" className={classes.content}>
           {selectedPhoto !== null && (
             <div className={classes.selectedExif} aria-live="polite">
-              <Group>
+              <Group gap="xs" wrap="nowrap">
                 <Text size="xs" fw={600} className={classes.selectedExifName} truncate>
                   {selectedPhoto.name}
                 </Text>
+                <Tooltip label={t('folderNav.renamePhoto')} withArrow position="top">
+                  <ActionIcon
+                    variant="subtle"
+                    size="xs"
+                    aria-label={t('folderNav.renamePhoto')}
+                    disabled={isDenoising}
+                    onClick={() => requestRename(selectedPhoto)}
+                  >
+                    <PencilSimpleIcon size={13} />
+                  </ActionIcon>
+                </Tooltip>
                 {selectedExposureDetails.length > 0 && (
                   <div className={classes.selectedExifValues}>
                     {selectedExposureDetails.map((detail) => (

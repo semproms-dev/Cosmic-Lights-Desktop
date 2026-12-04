@@ -503,7 +503,11 @@
     "folderAlreadyExists": "Eine Datei oder ein Ordner mit diesem Namen existiert bereits",
     "folderNotEmpty": "Der Ordner ist nicht leer",
     "createFolderError": "Ordner konnte nicht erstellt werden",
-    "deleteFolderError": "Ordner konnte nicht gelöscht werden"
+    "deleteFolderError": "Ordner konnte nicht gelöscht werden",
+    "renameFolder": "Ordner umbenennen",
+    "renameFolderTitle": "Ordner umbenennen",
+    "renameFolderConfirm": "Umbenennen",
+    "renameFolderError": "Ordner konnte nicht umbenannt werden"
   },
   "welcome": {
     "title": "Was möchtest du tun?",
