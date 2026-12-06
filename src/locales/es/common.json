@@ -329,7 +329,11 @@
     "focusRingAlways": "Siempre",
     "focusRingNever": "Nunca",
     "explorerPosition": "Posición del panel de carpetas",
-    "position": "Posición"
+    "position": "Posición",
+    "uiSize": "Tamaño de interfaz",
+    "large": "Grande",
+    "normal": "Normal",
+    "larger": "Más grande"
   },
   "export": {
     "title": "Exportar",

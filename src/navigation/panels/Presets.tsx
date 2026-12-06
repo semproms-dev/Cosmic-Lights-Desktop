@@ -166,7 +166,7 @@ export function Presets() {
               gap: 8,
               padding: '8px 10px',
               borderRadius: 'var(--mantine-radius-md)',
-              background: 'var(--mantine-color-dark-6)',
+              background: 'light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-6))',
             }}
           >
             <IconFolder size="1rem" stroke={1.5} />
@@ -212,13 +212,13 @@ export function Presets() {
                       gap: 10,
                       padding: 6,
                       borderRadius: 'var(--mantine-radius-md)',
-                      background: 'var(--mantine-color-dark-7)',
+                      background: 'light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-7))',
                       cursor: disabled ? 'not-allowed' : 'pointer',
                     }}
                   >
                     {/* Caja fija con `cover`: retratos y apaisados dan filas de la
                         misma altura sin deformar la foto. */}
-                    <Box w={72} h={48} style={{ borderRadius: 6, overflow: 'hidden', flexShrink: 0, background: 'var(--mantine-color-dark-5)' }}>
+                    <Box w={72} h={48} style={{ borderRadius: 6, overflow: 'hidden', flexShrink: 0, background: 'light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-5))' }}>
                       {thumbnails.has(preset.id) && (
                         <Image src={thumbnails.get(preset.id)} w={72} h={48} fit="cover" alt="" />
                       )}

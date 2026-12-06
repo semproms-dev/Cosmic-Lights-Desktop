@@ -6,7 +6,6 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-
 html[data-appearance='gray'] {
   --app-gray-bg: #343840;
   --app-gray-panel: #3e434d;
@@ -148,6 +147,12 @@ html[data-focus-ring='never'] :focus-visible {
 
 html[data-high-contrast='on'] {
   --mantine-color-dimmed: var(--mantine-color-text);
+}
+
+@media (prefers-contrast: more) {
+  html[data-high-contrast='auto'] {
+    --mantine-color-dimmed: var(--mantine-color-text);
+  }
 }
 
 .adjustments-panel-shell {

@@ -6,6 +6,7 @@ import {
   MAX_FONT_SIZE,
   MIN_FONT_SIZE,
   PREFERENCES_STORAGE_KEY,
+  UI_SIZE_OPTIONS,
 } from './preferences'
 import i18n from '../i18n'
 import type {
@@ -18,6 +19,7 @@ import type {
   PanelPosition,
   Preferences,
   ThemePresetId,
+  UiSize,
 } from './preferences'
 
 interface PreferencesContextValue {
@@ -34,6 +36,7 @@ interface PreferencesContextValue {
   setFocusRing: (value: FocusRing) => void
   setAppearance: (value: Appearance) => void
   setTheme: (value: ThemePresetId) => void
+  setUiSize: (value: UiSize) => void
 }
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null)
@@ -52,6 +55,9 @@ function loadPreferences(): Preferences {
     // appearance id, which leaves Mantine without a valid color scheme.
     if (!APPEARANCE_OPTIONS.some(({ value: appearance }) => appearance === merged.appearance)) {
       merged.appearance = DEFAULT_PREFERENCES.appearance
+    }
+    if (!UI_SIZE_OPTIONS.some(({ value: uiSize }) => uiSize === merged.uiSize)) {
+      merged.uiSize = DEFAULT_PREFERENCES.uiSize
     }
     return merged
   } catch {
@@ -76,10 +82,12 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     const root = document.documentElement
-    root.style.fontSize = `${preferences.fontSize}px`
+    const uiScale = preferences.uiSize === 'large' ? 1.15 : preferences.uiSize === 'larger' ? 1.3 : 1
+    root.style.fontSize = `${preferences.fontSize * uiScale}px`
     root.lang = preferences.language
     root.setAttribute('data-high-contrast', preferences.highContrast)
     root.setAttribute('data-focus-ring', preferences.focusRing)
+    root.setAttribute('data-ui-scale', preferences.uiSize)
     root.setAttribute('data-theme', preferences.theme)
     root.toggleAttribute('data-reduce-motion', preferences.reduceMotion)
 
@@ -106,6 +114,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setFocusRing: focusRing => update({ focusRing }),
     setAppearance: appearance => update({ appearance }),
     setTheme: theme => update({ theme }),
+    setUiSize: uiSize => update({ uiSize }),
   }), [preferences, update])
 
   return <PreferencesContext value={value}>{children}</PreferencesContext>

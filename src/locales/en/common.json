@@ -329,7 +329,11 @@
     "focusRingAlways": "Always",
     "focusRingNever": "Never",
     "explorerPosition": "Folder panel position",
-    "position": "Position"
+    "position": "Position",
+    "uiSize": "Interface size",
+    "large": "Large",
+    "normal": "Normal",
+    "larger": "Larger"
   },
   "export": {
     "title": "Export",

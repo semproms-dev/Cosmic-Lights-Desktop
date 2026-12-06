@@ -1,10 +1,11 @@
 import { SegmentedControl, Stack, Switch, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { usePreferences } from '../../../preferences/PreferencesProvider'
-import type { FocusRing, HighContrast } from '../../../preferences/preferences'
+import { UI_SIZE_OPTIONS } from '../../../preferences/preferences'
+import type { FocusRing, HighContrast, UiSize } from '../../../preferences/preferences'
 
 export function Accessibility() {
-  const { preferences, setReduceMotion, setHighContrast, setFocusRing } = usePreferences()
+  const { preferences, setReduceMotion, setHighContrast, setFocusRing, setUiSize } = usePreferences()
   const { t } = useTranslation(['common'])
 
   return (
@@ -39,6 +40,14 @@ export function Accessibility() {
           { value: 'always', label: t('settings.focusRingAlways') },
           { value: 'never', label: t('settings.focusRingNever') },
         ]}
+      />
+      <Text size="sm" c="dimmed">{t('settings.uiSize')}</Text>
+      <SegmentedControl
+        fullWidth
+        aria-label={t('settings.uiSize')}
+        value={preferences.uiSize}
+        onChange={value => setUiSize(value as UiSize)}
+        data={UI_SIZE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
       />
     </Stack>
   )

@@ -5,6 +5,7 @@ export type LanguageCode = 'en' | 'es' | 'ca'
 export type Appearance = 'light' | 'gray' | 'dark' | 'auto'
 export type HighContrast = 'auto' | 'on' | 'off'
 export type FocusRing = 'auto' | 'always' | 'never'
+export type UiSize = 'normal' | 'large' | 'larger';
 export type ThemePresetId = 'violet' | 'pink' | 'yellow' | 'blue' | 'teal' | 'orange' | 'green' | 'grape'
 
 export const APPEARANCE_OPTIONS: ReadonlyArray<{ value: Appearance; labelKey: string }> = [
@@ -19,6 +20,12 @@ export const PANEL_POSITION_OPTIONS: ReadonlyArray<{value: PanelPosition; labelK
   { value: 'left', labelKey: 'settings.left'}
 ];
 
+export const UI_SIZE_OPTIONS: ReadonlyArray<{ value: UiSize; labelKey: string }> = [
+  { value: 'normal', labelKey: 'settings.normal' },
+  { value: 'large', labelKey: 'settings.large' },
+  { value: 'larger', labelKey: 'settings.larger' },
+]
+
 export interface Preferences {
   panelPosition: PanelPosition
   explorerPosition: PanelPosition
@@ -32,6 +39,7 @@ export interface Preferences {
   focusRing: FocusRing
   appearance: Appearance
   theme: ThemePresetId
+  uiSize: UiSize
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -47,6 +55,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   focusRing: 'auto',
   appearance: 'dark',
   theme: 'pink',
+  uiSize: 'normal'
 }
 
 export const MIN_FONT_SIZE = 15
