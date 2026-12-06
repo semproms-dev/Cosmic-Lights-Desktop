@@ -52,8 +52,8 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: 'undo', combo: 'mod+Z', labelKey: 'topNav.undo', category: 'Edit', icon: IconArrowBackUp, enabled: true },
   { id: 'redo', combo: 'mod+shift+Z', labelKey: 'topNav.redo', category: 'Edit', icon: IconArrowForwardUp, enabled: true },
   { id: 'showShortcuts', combo: '?', labelKey: 'shortcuts.showShortcuts', category: 'View', icon: IconKeyboard },
-  { id: 'brushSmaller', combo: '[', labelKey: 'shortcuts.brushSmaller', category: 'Masks', icon: IconBrush, enabled: true },
-  { id: 'brushLarger', combo: ']', labelKey: 'shortcuts.brushLarger', category: 'Masks', icon: IconBrush, enabled: true },
+  { id: 'brushLarger', combo: 'mod++', labelKey: 'shortcuts.brushLarger', category: 'Masks', icon: IconBrush, enabled: true },
+  { id: 'brushSmaller', combo: 'mod+-', labelKey: 'shortcuts.brushSmaller', category: 'Masks', icon: IconBrush, enabled: true },
 ]
 
 // `mod` is Cmd on macOS and Ctrl elsewhere; resolve which for display only.
@@ -71,5 +71,8 @@ const KEY_LABEL: Record<string, string> = IS_MAC
  * @param combo - The combo in `useHotkeys` syntax.
  * @returns The ordered list of key labels to render as `<Kbd>`.
  */
-export const formatCombo = (combo: string): string[] =>
-  combo.split('+').map((k) => KEY_LABEL[k] ?? k.toUpperCase())
+export const formatCombo = (combo: string): string[] => {
+  // `mod++` encodes the plus key; keep its final empty token as `+`.
+  const keys = combo === 'mod++' ? ['mod', '+'] : combo.split('+')
+  return keys.map((k) => KEY_LABEL[k] ?? k.toUpperCase())
+}

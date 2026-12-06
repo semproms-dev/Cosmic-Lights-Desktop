@@ -214,6 +214,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   // Brush cursor ring position/size in CSS px, or null when the pointer is off
   // the canvas or not in brush mode.
   const [brushCursor, setBrushCursor] = useState<{ x: number; y: number; d: number } | null>(null)
+  const brushCursorPositionRef = useRef<{ x: number; y: number } | null>(null)
   const brushCursorPendingRef = useRef<{ x: number; y: number; d: number } | null>(null)
   const brushCursorFrameRef = useRef(0)
   // Rubber band for the object box being dragged, in CSS px, or null. Kept local
@@ -666,10 +667,16 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   const updateBrushCursor = (e: React.PointerEvent<HTMLCanvasElement>): void => {
     if (image === null) return
     const rect = e.currentTarget.getBoundingClientRect()
+    updateBrushCursorAt(e.clientX - rect.left, e.clientY - rect.top, rect)
+  }
+
+  const updateBrushCursorAt = (x: number, y: number, rect: DOMRect): void => {
+    if (image === null) return
+    brushCursorPositionRef.current = { x, y }
     const scale = displayScale(image.width, image.height, rect.width, rect.height, shownCrop, view)
     brushCursorPendingRef.current = {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
+      x,
+      y,
       d: brushRadius() * 2 * scale,
     }
     if (brushCursorFrameRef.current === 0) {
@@ -686,8 +693,18 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       brushCursorFrameRef.current = 0
     }
     brushCursorPendingRef.current = null
+    brushCursorPositionRef.current = null
     setBrushCursor(null)
   }
+
+  // Keyboard brush-size changes update React state without a pointer event.
+  // Recompute the ring around its last known position so it responds at once.
+  useEffect(() => {
+    const position = brushCursorPositionRef.current
+    const canvas = canvasRef.current
+    if (brushMaskId === null || position === null || canvas === null) return
+    updateBrushCursorAt(position.x, position.y, canvas.getBoundingClientRect())
+  }, [brush.size, brushMaskId, image, shownCrop, view])
 
   // Applies all the pan accumulated since the last frame in one React update.
   // Cancels a scheduled frame first, so the pointerup path can flush the tail

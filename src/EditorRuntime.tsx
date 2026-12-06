@@ -24,7 +24,9 @@ import { SettingsModal } from './components/modals/Settings.modal'
 import { usePreferences } from './preferences/PreferencesProvider'
 import './App.css'
 import { EditorProvider } from './editor/EditorProvider'
-import { useEditorStatus } from './editor/editorContext'
+import { useEditor, useEditorStatus } from './editor/editorContext'
+import { SHORTCUTS } from './editor/shortcuts'
+import { stepBrushSize } from './editor/masks'
 import { Canvas } from './components/canvas/Canvas'
 import { OpenImageButton } from './components/canvas/OpenImageButton'
 import { CropOverlay } from './editor/CropOverlay'
@@ -63,6 +65,9 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   const {
     image,
     imageStatus,
+    isDenoising,
+    canUndo,
+    canRedo,
     masks,
     activeMaskId,
     maskOverlayHidden,
@@ -73,7 +78,11 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
     refreshTrashCount,
     userGuideOpened,
     closeUserGuide,
+    openResetDialog,
+    undo,
+    redo,
   } = useEditorStatus()
+  const { brush, setBrush } = useEditor()
   const photoLibrary = usePhotoLibrary()
   const [explorerReady, setExplorerReady] = useState(startupAction === 'empty')
   const explorer = useFileExplorer(explorerReady)
@@ -101,6 +110,54 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   // The nav bar stays on the explorer's configured side whether the panel is
   // open or closed; toggling the explorer must not move it.
   const navSide = preferences.explorerPosition
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target
+      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
+      if (event.altKey) return
+
+      const mod = event.metaKey || event.ctrlKey
+      const key = event.key.toLowerCase()
+      const isZKey = key === 'z' || event.code === 'KeyZ'
+      let action: string | undefined
+      if (mod && !event.shiftKey && key === 'o') action = 'openImage'
+      else if (mod && event.shiftKey && key === 'r') action = 'resetAll'
+      else if (mod && event.shiftKey && isZKey) action = 'redo'
+      else if (mod && !event.shiftKey && isZKey) action = 'undo'
+      else if (mod && !event.shiftKey && (key === '+' || key === '=')) action = 'brushLarger'
+      else if (mod && !event.shiftKey && (key === '-' || key === '_')) action = 'brushSmaller'
+      else if (!mod && event.shiftKey && key === '?') action = 'showShortcuts'
+      if (!action || !SHORTCUTS.some(shortcut => shortcut.id === action && shortcut.enabled !== false)) return
+
+      event.preventDefault()
+      switch (action) {
+        case 'openImage':
+          if (!previewsLoading && !isDenoising) fileInputRef.current?.click()
+          break
+        case 'resetAll':
+          if (canUndo && !isDenoising) openResetDialog()
+          break
+        case 'undo':
+          if (canUndo && !isDenoising) undo()
+          break
+        case 'redo':
+          if (canRedo && !isDenoising) redo()
+          break
+        case 'showShortcuts':
+          setActiveTool('shortcuts')
+          break
+        case 'brushSmaller':
+          if (activeTool === 'masks') setBrush({ size: stepBrushSize(brush.size, -1) })
+          break
+        case 'brushLarger':
+          if (activeTool === 'masks') setBrush({ size: stepBrushSize(brush.size, 1) })
+          break
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [activeTool, brush.size, canRedo, canUndo, isDenoising, openResetDialog, previewsLoading, redo, setBrush, undo])
 
   const activeMask = masks.find((mask) => mask.id === activeMaskId) ?? null
   const refiningActiveMask = activeMask !== null &&
