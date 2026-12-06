@@ -1,10 +1,10 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ContextMenuItemOptions } from 'mantine-contextmenu'
-import { IconEdit, IconFileExport, IconZoomReset } from '@tabler/icons-react'
-import { FolderIcon, TrashIcon } from '@phosphor-icons/react'
+import { IconEdit, IconFileExport, IconX, IconZoomReset } from '@tabler/icons-react'
+import { FolderIcon, TagIcon, TagSimpleIcon, TrashIcon } from '@phosphor-icons/react'
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
-import { Button, Group, Modal, Text, TextInput } from '@mantine/core'
+import { ActionIcon, Badge, Button, Group, Modal, Text, TextInput } from '@mantine/core'
 import { FaPaste, FaStar } from 'react-icons/fa'
 import { ConfirmDialog } from '../components/window/ConfirmDialog'
 import { useEditorStatus } from './editorContext'
@@ -15,6 +15,7 @@ import type { PhotoLibrary } from './usePhotoLibrary'
 import { PHOTO_RESTORED_EVENT, PHOTOS_RESTORED_EVENT, type TrashEntry } from './trash'
 
 const RATINGS_STORAGE_KEY = 'cosmiclights.photoRatings'
+const TAGS_STORAGE_KEY = 'cosmiclights.photoTags'
 
 /** Splits `photo.CR2` into its base name and extension (dot included). */
 function splitPhotoName(name: string): { base: string; extension: string } {
@@ -38,6 +39,24 @@ function readStoredRatings(): Record<string, number> {
   }
 }
 
+function readStoredTags(): Record<string, string[]> {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(TAGS_STORAGE_KEY) ?? '{}')
+    if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) return {}
+    const result: Record<string, string[]> = {}
+    for (const [path, value] of Object.entries(stored)) {
+      // Older versions saved a single string; migrate it transparently.
+      const values = typeof value === 'string' ? [value] : Array.isArray(value) ? value : []
+      const tags = values.filter((tag): tag is string => typeof tag === 'string')
+        .map((tag) => tag.trim()).filter(Boolean)
+      if (tags.length > 0) result[path] = [...new Set(tags)]
+    }
+    return result
+  } catch {
+    return {}
+  }
+}
+
 export interface PhotoMenuOptions {
   /** Photo the menu was opened on. Null when the canvas shows a photo outside the library. */
   photo: PhotoFile | null
@@ -54,6 +73,7 @@ type TrashRequest = {
 
 interface PhotoActionsValue {
   ratings: Readonly<Record<string, number>>
+  tags: Readonly<Record<string, string[]>>
   ratePhoto: (path: string, rating: number | null) => void
   requestTrash: (photos: PhotoFile[], onMoved?: (paths: string[]) => void) => void
   /** Opens the rename dialog for one photo. */
@@ -84,12 +104,19 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
   const [ratings, setRatings] = useState<Record<string, number>>(readStoredRatings)
   const ratingsRef = useRef(ratings)
   ratingsRef.current = ratings
+  const [tags, setTags] = useState<Record<string, string[]>>(readStoredTags)
+  const tagsRef = useRef(tags)
+  tagsRef.current = tags
   const [pendingTrash, setPendingTrash] = useState<TrashRequest | null>(null)
   const [sendingToTrash, setSendingToTrash] = useState(false)
   const [pendingRename, setPendingRename] = useState<PhotoFile | null>(null)
   const [renameDraft, setRenameDraft] = useState('')
   const [renameError, setRenameError] = useState<string | null>(null)
   const [renaming, setRenaming] = useState(false)
+  const [tagPhoto, setTagPhoto] = useState<PhotoFile | null>(null)
+  const [tagDraft, setTagDraft] = useState('')
+  const [tagListDraft, setTagListDraft] = useState<string[]>([])
+  const [tagSaveError, setTagSaveError] = useState(false)
 
   const ratePhoto = useCallback((path: string, rating: number | null) => {
     setRatings((current) => {
@@ -110,6 +137,36 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
     setRenameError(null)
     setPendingRename(photo)
   }, [])
+
+  const requestTag = useCallback((photo: PhotoFile) => {
+    setTagSaveError(false)
+    setTagDraft('')
+    setTagListDraft([...(tagsRef.current[photo.path] ?? [])])
+    setTagPhoto(photo)
+  }, [])
+
+  const saveTag = useCallback(() => {
+    if (tagPhoto === null) return
+    const newTag = tagDraft.trim()
+    const nextTags = [...tagListDraft]
+    if (newTag !== '' && !nextTags.some((tag) => tag.toLocaleLowerCase() === newTag.toLocaleLowerCase())) {
+      nextTags.push(newTag)
+    }
+    const next = { ...tagsRef.current }
+    if (nextTags.length === 0) delete next[tagPhoto.path]
+    else next[tagPhoto.path] = nextTags
+    // Keep the menu builder current immediately; it reads this ref when the
+    // next context menu is opened, including on memoized filmstrip items.
+    try {
+      localStorage.setItem(TAGS_STORAGE_KEY, JSON.stringify(next))
+    } catch {
+      setTagSaveError(true)
+      return
+    }
+    tagsRef.current = next
+    setTags(next)
+    setTagPhoto(null)
+  }, [tagDraft, tagListDraft, tagPhoto])
 
   const closeRename = useCallback(() => {
     if (!renaming) setPendingRename(null)
@@ -140,6 +197,13 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
           delete next[pendingRename.path]
           return next
         })
+        setTags((current) => {
+          if (!(pendingRename.path in current)) return current
+          const next = { ...current }
+          next[renamed.path] = next[pendingRename.path]
+          delete next[pendingRename.path]
+          return next
+        })
       }
       setPendingRename(null)
     } catch (error) {
@@ -160,6 +224,14 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
     }
   }, [ratings])
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(TAGS_STORAGE_KEY, JSON.stringify(tags))
+    } catch {
+      // Tags remain available for the current session if browser storage is unavailable.
+    }
+  }, [tags])
+
   // Ratings are keyed by absolute path, so a folder rename must move every
   // value below the old prefix or the stars would silently disappear.
   useEffect(() => {
@@ -176,6 +248,16 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
         }
         return changed ? next : current
       })
+      setTags((current) => {
+        let changed = false
+        const next: Record<string, string[]> = {}
+        for (const [path, tag] of Object.entries(current)) {
+          const mapped = remapNestedPath(path, previousPath, nextPath)
+          if (mapped !== path) changed = true
+          next[mapped] = tag
+        }
+        return changed ? next : current
+      })
     }
     window.addEventListener(FOLDER_RENAMED_EVENT, handleRenamed)
     return () => window.removeEventListener(FOLDER_RENAMED_EVENT, handleRenamed)
@@ -185,6 +267,12 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
     const handleRestored = (event: Event) => {
       const entry = (event as CustomEvent<TrashEntry>).detail
       if (entry.rating !== null) ratePhoto(entry.originalPath, entry.rating)
+      setTags((current) => {
+        const next = { ...current }
+        if (entry.tags?.length) next[entry.originalPath] = entry.tags
+        else delete next[entry.originalPath]
+        return next
+      })
     }
     window.addEventListener(PHOTO_RESTORED_EVENT, handleRestored)
     return () => window.removeEventListener(PHOTO_RESTORED_EVENT, handleRestored)
@@ -195,6 +283,12 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
       const entries = (event as CustomEvent<TrashEntry[]>).detail
       for (const entry of entries) {
         if (entry.rating !== null) ratePhoto(entry.originalPath, entry.rating)
+        setTags((current) => {
+          const next = { ...current }
+          if (entry.tags?.length) next[entry.originalPath] = entry.tags
+          else delete next[entry.originalPath]
+          return next
+        })
       }
     }
     window.addEventListener(PHOTOS_RESTORED_EVENT, handleRestored)
@@ -208,8 +302,12 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
       const movedPaths = await libraryRef.current.movePhotosToTrash(
         pendingTrash.photos.map((photo) => photo.path),
         Object.fromEntries(pendingTrash.photos.map((photo) => [photo.path, ratingsRef.current[photo.path] ?? null])),
+          Object.fromEntries(pendingTrash.photos.map((photo) => [photo.path, tagsRef.current[photo.path] ?? []])),
       )
-      for (const path of movedPaths) ratePhoto(path, null)
+      for (const path of movedPaths) {
+        ratePhoto(path, null)
+        setTags((current) => { const updated = { ...current }; delete updated[path]; return updated })
+      }
       pendingTrash.onMoved?.(movedPaths)
       setPendingTrash(null)
     } catch {
@@ -330,8 +428,36 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
           else if (photo !== null) requestTrash([photo])
         },
       },
+      {
+        key: 'labelpicture',
+        icon: <TagIcon size="1.5rem" />,
+        title: translate('contextMenu.tagPicture'),
+        disabled: photo === null || current.isDenoising,
+        onClick: () => {
+          if (photo !== null) requestTag(photo)
+        },
+      },
+      {
+        key: 'showtags',
+        icon: <TagSimpleIcon size="1.5rem" />,
+        title: translate('contextMenu.showTags'),
+        disabled: photo === null,
+        items: path === null || (tagsRef.current[path] ?? []).length === 0
+          ? [{
+              key: 'no-tags',
+              title: translate('contextMenu.noTags'),
+              disabled: true,
+              onClick: () => undefined,
+            }]
+          : tagsRef.current[path].map((tag, index) => ({
+              key: `photo-tag-${index}`,
+              title: tag,
+              disabled: true,
+              onClick: () => undefined,
+            })),
+      }
     ]
-  }, [ratePhoto, requestRename, requestTrash])
+  }, [ratePhoto, requestRename, requestTag, requestTrash])
 
   const buildActivePhotoContextMenu = useCallback((): ContextMenuItemOptions[] => {
     const library = libraryRef.current
@@ -345,12 +471,13 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
 
   const value = useMemo<PhotoActionsValue>(() => ({
     ratings,
+    tags,
     ratePhoto,
     requestTrash,
     requestRename,
     buildContextMenu,
     buildActivePhotoContextMenu,
-  }), [ratings, ratePhoto, requestTrash, requestRename, buildContextMenu, buildActivePhotoContextMenu])
+  }), [ratings, tags, ratePhoto, requestTrash, requestRename, buildContextMenu, buildActivePhotoContextMenu])
 
   return (
     <PhotoActionsContext.Provider value={value}>
@@ -410,6 +537,57 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
             disabled={renameDraft.trim() === ''}
           >
             {t('contextMenu.rename')}
+          </Button>
+        </Group>
+      </Modal>
+      <Modal
+        opened={tagPhoto !== null}
+        onClose={() => setTagPhoto(null)}
+        title={t('contextMenu.tagPictureTitle')}
+        centered
+        size="sm"
+      >
+        <TextInput
+          autoFocus
+          label={t('contextMenu.tagLabel')}
+          placeholder={t('contextMenu.tagPlaceholder')}
+          value={tagDraft}
+          onChange={(event) => setTagDraft(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              saveTag()
+            }
+          }}
+        />
+        <Text size="xs" c="dimmed" mt={4}>{t('contextMenu.tagHint')}</Text>
+        {tagSaveError && <Text size="xs" c="red" mt={4} role="alert">{t('contextMenu.tagSaveError')}</Text>}
+        <Text size="sm" fw={600} mt="md">{t('contextMenu.assignedTags')}</Text>
+        {tagListDraft.length === 0 ? (
+          <Text size="sm" c="dimmed" mt={4}>{t('contextMenu.noTags')}</Text>
+        ) : (
+          <Group gap="xs" mt="xs">
+            {tagListDraft.map((tag) => (
+              <Group key={tag} gap={4} wrap="nowrap">
+                <Badge variant="light">{tag}</Badge>
+                <ActionIcon
+                  size="xs"
+                  variant="subtle"
+                  aria-label={t('contextMenu.removeTag', { tag })}
+                  onClick={() => setTagListDraft((current) => current.filter((value) => value !== tag))}
+                >
+                  <IconX size={12} />
+                </ActionIcon>
+              </Group>
+            ))}
+          </Group>
+        )}
+        <Group mt="xl" justify="flex-end">
+          <Button variant="default" onClick={() => setTagPhoto(null)}>
+            {t('confirm.cancel')}
+          </Button>
+          <Button onClick={saveTag}>
+            {t('contextMenu.saveTag')}
           </Button>
         </Group>
       </Modal>

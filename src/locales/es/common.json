@@ -695,7 +695,6 @@
     "openPhoto": "Abrir esta foto",
     "stripScrollbar": "Desplazar fotos",
     "refining": "Mejorando calidad…",
-    "searchPhotos": "Buscar fotos por nombre",
     "noSearchResults": "No hay fotos que coincidan",
     "clearSearch": "Borrar búsqueda",
     "edited": "Modificada",
@@ -743,7 +742,11 @@
     "renameFolder": "Cambiar nombre de carpeta",
     "renameFolderTitle": "Cambiar nombre de carpeta",
     "renameFolderConfirm": "Cambiar nombre",
-    "renameFolderError": "No se pudo cambiar el nombre de la carpeta"
+    "renameFolderError": "No se pudo cambiar el nombre de la carpeta",
+    "searchInputPlaceholder": "Buscar",
+    "searchBy": "Buscar por",
+    "searchByName": "Nombre",
+    "searchByTag": "Etiqueta"
   },
   "contextMenu": {
     "copyAdjustments": "Copiar ajustes",
@@ -753,7 +756,18 @@
     "clearRating": "Quitar valoración",
     "resetAdjustments": "Restablecer cambios",
     "moveToTrash": "Enviar a la papelera",
-    "rename": "Renombrar"
+    "rename": "Renombrar",
+    "tagPicture": "Añadir etiqueta",
+    "tagPictureTitle": "Etiquetar esta foto",
+    "tagLabel": "Etiqueta",
+    "tagPlaceholder": "Escribe una etiqueta",
+    "saveTag": "Guardar etiqueta",
+    "showTags": "Mostrar etiquetas",
+    "noTags": "Esta imagen no tiene etiquetas",
+    "tagHint": "Escribe aquí una etiqueta nueva. Las etiquetas actuales aparecen abajo.",
+    "tagSaveError": "No se pudieron guardar las etiquetas. Comprueba que hay espacio disponible e inténtalo de nuevo.",
+    "assignedTags": "Etiquetas asignadas a esta imagen",
+    "removeTag": "Quitar la etiqueta {{tag}}"
   },
   "welcome": {
     "title": "¿Qué quieres hacer?",

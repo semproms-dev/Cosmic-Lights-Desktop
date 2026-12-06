@@ -18,6 +18,7 @@ const normalize = (value: string): string =>
 
 type SortKey = 'fileName' | 'edited' | 'shutter' | 'aperture' | 'iso' | 'rating' | 'dateModified'
 type SortDirection = 'asc' | 'desc'
+type SearchBy = 'name' | 'tag'
 
 interface PhotoThumbnailProps {
   index: number
@@ -179,6 +180,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   const clickedPhotoIndexRef = useRef<number | null>(null)
   const [query, setQuery] = useState('')
   const [sortBy, setSortBy] = useState<SortKey | null>(null)
+  const [searchBy, setSearchBy] = useState<SearchBy>('name')
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedTrashPaths, setSelectedTrashPaths] = useState<Set<string>>(() => new Set())
@@ -195,7 +197,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   })
   const [collapsed, setCollapsed] = useState(false)
   const { isDenoising, editedPaths, activePhotoPath, activePhotoEdited } = useEditorStatus()
-  const { ratings, requestTrash, requestRename } = usePhotoActions()
+  const { ratings, tags, requestTrash, requestRename } = usePhotoActions()
   const selectedFile = selectedIndex >= 0 ? photos[selectedIndex] ?? null : null
   const selectedPhoto = selectedFile === null
     ? null
@@ -283,10 +285,15 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   // Keep the index from `photos`: `selectPhoto` indexes that original array,
   // so sorting/filtering only changes the display order, never the open target.
   const matches = useMemo(() => {
-    const needle = normalize(debouncedQuery.trim())
+    const normalizedQuery = normalize(debouncedQuery.trim())
+    const needles = normalizedQuery.split(/\s+/).filter(Boolean)
     const result = photos
       .map((photo, index) => ({ photo, index }))
-      .filter(({ photo }) => needle === '' || normalize(photo.name).includes(needle))
+      .filter(({ photo }) => {
+        if (needles.length === 0) return true
+        if (searchBy === 'tag') return (tags[photo.path] ?? []).some((tag) => needles.some((needle) => normalize(tag).includes(needle)))
+        return normalize(photo.name).includes(normalizedQuery)
+      })
     const byName = (a: PhotoFile, b: PhotoFile): number =>
       a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })
     const direction = sortDirection === 'asc' ? 1 : -1
@@ -313,7 +320,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
       result.sort((a, b) => byName(a.photo, b.photo) * direction)
     }
     return result
-  }, [photos, debouncedQuery, sortBy, sortDirection, metadataSort, sortMetadata, editedPaths, activePhotoPath, activePhotoEdited, ratings])
+  }, [photos, debouncedQuery, searchBy, tags, sortBy, sortDirection, metadataSort, sortMetadata, editedPaths, activePhotoPath, activePhotoEdited, ratings])
 
   // Selection changes can rebuild `matches` without changing the displayed
   // photo order. Use the ordered paths for effects that reset or observe the
@@ -646,7 +653,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
 
   const label = t('folderNav.openPhoto')
   const rawLabel = t('folderNav.rawPreview')
-  const searchPlaceholder = t('folderNav.searchPhotos')
+  const searchPlaceholder = t('folderNav.searchInputPlaceholder')
   const sortData = [
     { value: 'fileName', label: t('folderNav.sortFileName') },
     { value: 'edited', label: t('folderNav.sortEdited') },
@@ -778,6 +785,19 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
           )}
           {photos.length > 0 && (
             <Group className={classes.controls}>
+              <Select
+                className={classes.sortControl}
+                size="xs"
+                aria-label={t('folderNav.searchBy')}
+                data={[
+                  { value: 'name', label: t('folderNav.searchByName') },
+                  { value: 'tag', label: t('folderNav.searchByTag') },
+                ]}
+                value={searchBy}
+                disabled={isDenoising}
+                allowDeselect={false}
+                onChange={(value) => { if (value === 'name' || value === 'tag') setSearchBy(value) }}
+              />
               <TextInput
                 className={classes.searchControl}
                 size="xs"

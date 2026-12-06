@@ -39,8 +39,8 @@ export interface PhotoLibrary {
   selectPhoto: (index: number) => Promise<void>
   /** Renames one photo (and its sidecar) without leaving the folder. */
   renamePhoto: (photoPath: string, nextName: string) => Promise<PhotoFile>
-  movePhotoToTrash: (photoPath: string, rating: number | null) => Promise<void>
-  movePhotosToTrash: (photoPaths: string[], ratings: Record<string, number | null>) => Promise<string[]>
+  movePhotoToTrash: (photoPath: string, rating: number | null, tags?: string[]) => Promise<void>
+  movePhotosToTrash: (photoPaths: string[], ratings: Record<string, number | null>, tags: Record<string, string[]>) => Promise<string[]>
 }
 
 /**
@@ -317,7 +317,7 @@ export function usePhotoLibrary(): PhotoLibrary {
   )
 
   const movePhotosToTrash = useCallback(
-    async (photoPaths: string[], ratings: Record<string, number | null>): Promise<string[]> => {
+    async (photoPaths: string[], ratings: Record<string, number | null>, tags: Record<string, string[]>): Promise<string[]> => {
       if (!isTauri()) {
         setErrorKey('folderNav.desktopOnly')
         throw new Error('Moving photos to the trash is only available in the desktop app')
@@ -342,6 +342,7 @@ export function usePhotoLibrary(): PhotoLibrary {
             photoPath: photo.path,
             folderPath,
             rating: ratings[photo.path] ?? null,
+            tags: tags[photo.path] ?? [],
           })
           movedPaths.push(photo.path)
         } catch (error) {
@@ -390,8 +391,8 @@ export function usePhotoLibrary(): PhotoLibrary {
   )
 
   const movePhotoToTrash = useCallback(
-    async (photoPath: string, rating: number | null): Promise<void> => {
-      const moved = await movePhotosToTrash([photoPath], { [photoPath]: rating })
+    async (photoPath: string, rating: number | null, tags: string[] = []): Promise<void> => {
+      const moved = await movePhotosToTrash([photoPath], { [photoPath]: rating }, { [photoPath]: tags })
       if (!moved.includes(photoPath)) throw new Error('Could not move the selected photo to trash')
     },
     [movePhotosToTrash],

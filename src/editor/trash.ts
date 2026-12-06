@@ -6,6 +6,7 @@ export interface TrashEntry {
   originalName: string
   deletedAtUnixMs: number
   rating: number | null
+  tags: string[]
   storedPath: string
 }
 

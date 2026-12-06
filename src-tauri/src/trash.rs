@@ -17,6 +17,8 @@ struct TrashEntryManifest {
     deleted_at_unix_ms: u128,
     has_sidecar: bool,
     rating: Option<u8>,
+    #[serde(default)]
+    tags: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -27,6 +29,7 @@ pub struct TrashEntrySummary {
     original_name: String,
     deleted_at_unix_ms: u128,
     rating: Option<u8>,
+    tags: Vec<String>,
     stored_path: String,
 }
 
@@ -39,6 +42,7 @@ impl TrashEntrySummary {
             original_name: entry.original_name,
             deleted_at_unix_ms: entry.deleted_at_unix_ms,
             rating: entry.rating,
+            tags: entry.tags,
         }
     }
 }
@@ -95,9 +99,15 @@ pub fn move_photo_to_trash(
     photo_path: String,
     folder_path: String,
     rating: Option<u8>,
+    tags: Vec<String>,
 ) -> Result<(), String> {
     if rating.is_some_and(|value| !(1..=5).contains(&value)) {
         return Err("Photo rating must be between 1 and 5".to_string());
+    }
+
+    // We should check that the item we send to the trash is not empty or lower than 256B on disk
+    if tags.iter().any(|tag| tag.trim().is_empty() || tag.len() > 256) {
+        return Err("Photo tags must be non-empty and at most 256 bytes".to_string());
     }
 
     let canonical_folder = PathBuf::from(&folder_path)
@@ -176,6 +186,7 @@ pub fn move_photo_to_trash(
         deleted_at_unix_ms,
         has_sidecar,
         rating,
+        tags,
     };
     let manifest_path = entry_dir.join("entry.json");
     let manifest_bytes = match serde_json::to_vec_pretty(&manifest) {

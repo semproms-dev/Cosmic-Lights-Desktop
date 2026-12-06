@@ -638,7 +638,6 @@
     "openPhoto": "Obrir aquesta foto",
     "stripScrollbar": "Desplaçar fotos",
     "refining": "Millorant la qualitat…",
-    "searchPhotos": "Cercar fotos per nom",
     "noSearchResults": "No hi ha fotos que coincideixin",
     "clearSearch": "Esborrar la cerca",
     "explorer": "Explorador de fitxers",
@@ -674,7 +673,11 @@
     "renameFolder": "Canvia el nom de la carpeta",
     "renameFolderTitle": "Canvia el nom de la carpeta",
     "renameFolderConfirm": "Canvia el nom",
-    "renameFolderError": "No s'ha pogut canviar el nom de la carpeta"
+    "renameFolderError": "No s'ha pogut canviar el nom de la carpeta",
+    "searchInputPlaceholder": "Cerca",
+    "searchBy": "Cerca per",
+    "searchByName": "Nom",
+    "searchByTag": "Etiqueta"
   },
   "welcome": {
     "title": "Què vols fer?",
@@ -685,5 +688,18 @@
     "newDirectory": "Obrir un directori nou",
     "newDirectoryDesc": "Triar una carpeta de fotos des de l’equip",
     "footer": "Si cancel·les el diàleg, CosmicLights s’obrirà sense carpeta."
+  },
+  "contextMenu": {
+    "tagPicture": "Afegeix una etiqueta",
+    "tagPictureTitle": "Etiqueta aquesta foto",
+    "tagLabel": "Etiqueta",
+    "tagPlaceholder": "Escriu una etiqueta",
+    "saveTag": "Desa l’etiqueta",
+    "showTags": "Mostra les etiquetes",
+    "noTags": "Aquesta imatge no té etiquetes",
+    "tagHint": "Escriu aquí una etiqueta nova. Les etiquetes actuals apareixen a sota.",
+    "tagSaveError": "No s’han pogut desar les etiquetes. Comprova que hi ha espai disponible i torna-ho a provar.",
+    "assignedTags": "Etiquetes assignades a aquesta imatge",
+    "removeTag": "Elimina l’etiqueta {{tag}}"
   }
 }

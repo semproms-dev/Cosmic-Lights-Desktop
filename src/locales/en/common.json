@@ -695,7 +695,6 @@
     "openPhoto": "Open this photo",
     "stripScrollbar": "Scroll photos",
     "refining": "Improving quality…",
-    "searchPhotos": "Search photos by name",
     "noSearchResults": "No photos match your search",
     "clearSearch": "Clear search",
     "edited": "Edited",
@@ -743,7 +742,11 @@
     "renameFolder": "Rename folder",
     "renameFolderTitle": "Rename folder",
     "renameFolderConfirm": "Rename",
-    "renameFolderError": "Could not rename the folder"
+    "renameFolderError": "Could not rename the folder",
+    "searchInputPlaceholder": "Search",
+    "searchBy": "Search by",
+    "searchByName": "Name",
+    "searchByTag": "Tag"
   },
   "contextMenu": {
     "copyAdjustments": "Copy settings",
@@ -752,7 +755,18 @@
     "clearRating": "Clear rating",
     "resetAdjustments": "Reset changes",
     "moveToTrash": "Move to CosmicLights trash",
-    "rename": "Rename"
+    "rename": "Rename",
+    "tagPicture": "Tag this picture",
+    "tagPictureTitle": "Tag this picture",
+    "tagLabel": "Tag",
+    "tagPlaceholder": "Enter a tag",
+    "saveTag": "Save tag",
+    "showTags": "Show tags",
+    "noTags": "No tags assigned",
+    "tagHint": "Enter a new tag here. Existing tags are listed below.",
+    "tagSaveError": "Could not save tags. Check that storage is available and try again.",
+    "assignedTags": "Tags assigned to this image",
+    "removeTag": "Remove tag {{tag}}"
   },
   "welcome": {
     "title": "What would you like to do?",
