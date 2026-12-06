@@ -54,7 +54,7 @@ export function UserGuideModal({
       <Tabs defaultValue="welcome" orientation="vertical" variant="pills" className={classes.tabs}>
         <Tabs.List className={classes.list} aria-label={t('userGuide.title')}>
           {SECTIONS.map(({ id }) => (
-            <Tabs.Tab key={id} value={id}>
+            <Tabs.Tab key={id} value={id} className={classes.tab}>
               {t(`userGuide.sections.${id}`)}
             </Tabs.Tab>
           ))}

@@ -175,7 +175,8 @@
     "focusRingAuto": "Automático",
     "focusRingAlways": "Sempre",
     "focusRingNever": "Nunca",
-    "explorerPosition": "Posición do panel de cartafoles"
+    "explorerPosition": "Posición do panel de cartafoles",
+    "position": "Posición"
   },
   "export": {
     "title": "Exportar",

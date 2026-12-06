@@ -1,4 +1,4 @@
-import { ComponentType, useCallback, useEffect, useRef, useState } from 'react'
+import { ComponentType, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Loader, LoadingOverlay, Modal, Notification, useMantineColorScheme } from '@mantine/core'
@@ -13,22 +13,16 @@ import { useFullscreen } from './navigation/elements/useFullscreen'
 import { PhotoStrip } from './navigation/elements/PhotoStrip'
 import { FileExplorer } from './navigation/elements/FileExplorer'
 import { PathBar } from './navigation/elements/PathBar'
+import { InfoPanel } from './navigation/panels/InfoPanel'
 import { useFileExplorer } from './editor/useFileExplorer'
 import { usePhotoLibrary } from './editor/usePhotoLibrary'
 import { PhotoActionsProvider } from './editor/photoActions'
-import { AdjustmentsPanel } from './navigation/panels/AdjustmentsPanel'
-import { MasksPanel } from './navigation/panels/MaskPanel'
-import { ShortcutsPanel } from './navigation/panels/ShortcutsPanel'
-import { Presets } from './navigation/panels/Presets'
 import { AboutModal } from './components/modals/About.modal'
 import { UserGuideModal } from './components/modals/UserGuide.modal'
 import { WelcomeScreen } from './components/welcome/WelcomeScreen'
 import { SettingsModal } from './components/modals/Settings.modal'
 import { usePreferences } from './preferences/PreferencesProvider'
 import './App.css'
-import { InfoPanel } from './navigation/panels/InfoPanel'
-import { ExportPanel } from './navigation/panels/ExportPanel'
-import { CropPanel } from './navigation/panels/CropPanel'
 import { EditorProvider } from './editor/EditorProvider'
 import { useEditorStatus } from './editor/editorContext'
 import { Canvas } from './components/canvas/Canvas'
@@ -40,7 +34,6 @@ import { ObjectPromptOverlay } from './editor/ObjectPromptOverlay'
 import { TrashPanel } from './navigation/panels/TrashPanel'
 import type { TrashBulkRequest } from './navigation/panels/TrashPanel'
 import { listTrashEntries, notifyPhotosRestored, restoreTrashEntry, type TrashEntry } from './editor/trash'
-import { HistoryPanel } from './navigation/panels/HistoryPanel'
 
 function ColorSchemeSync({ appearance }: { appearance: 'light' | 'dark' | 'auto' }) {
   const { setColorScheme } = useMantineColorScheme()
@@ -53,13 +46,13 @@ function ColorSchemeSync({ appearance }: { appearance: 'light' | 'dark' | 'auto'
 }
 
 const PANELS: Record<string, ComponentType> = {
-  adjustments: AdjustmentsPanel,
-  masks: MasksPanel,
-  crop: CropPanel,
-  shortcuts: ShortcutsPanel,
-  presets: Presets,
-  history: HistoryPanel,
-  export: ExportPanel,
+  adjustments: lazy(() => import('./navigation/panels/AdjustmentsPanel').then(module => ({ default: module.AdjustmentsPanel }))),
+  masks: lazy(() => import('./navigation/panels/MaskPanel').then(module => ({ default: module.MasksPanel }))),
+  crop: lazy(() => import('./navigation/panels/CropPanel').then(module => ({ default: module.CropPanel }))),
+  shortcuts: lazy(() => import('./navigation/panels/ShortcutsPanel').then(module => ({ default: module.ShortcutsPanel }))),
+  presets: lazy(() => import('./navigation/panels/Presets').then(module => ({ default: module.Presets }))),
+  history: lazy(() => import('./navigation/panels/HistoryPanel').then(module => ({ default: module.HistoryPanel }))),
+  export: lazy(() => import('./navigation/panels/ExportPanel').then(module => ({ default: module.ExportPanel }))),
 }
 
 export type StartupAction = 'continue' | 'directory' | 'empty'
@@ -334,7 +327,9 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                     aria-label={t('app.toolPanel', { tool: t(`nav.${activeTool}`) })}
                     style={{ order: toolsOrder }}
                   >
-                    <ActivePanel />
+                    <Suspense fallback={<Loader size="sm" />}>
+                      <ActivePanel />
+                    </Suspense>
                   </aside>
                 )}
                 <LateralNavBar

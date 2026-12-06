@@ -304,6 +304,7 @@
     "darkTheme": "Tema oscuro",
     "appearance": "Apariencia",
     "appearanceLight": "Claro",
+    "appearanceGray": "Gris",
     "appearanceDark": "Oscuro",
     "appearanceAuto": "Automático",
     "theme": "Tema",
@@ -327,7 +328,8 @@
     "focusRingAuto": "Automático",
     "focusRingAlways": "Siempre",
     "focusRingNever": "Nunca",
-    "explorerPosition": "Posición del panel de carpetas"
+    "explorerPosition": "Posición del panel de carpetas",
+    "position": "Posición"
   },
   "export": {
     "title": "Exportar",

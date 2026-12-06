@@ -175,7 +175,8 @@
     "focusRingAuto": "Automatikoa",
     "focusRingAlways": "Beti",
     "focusRingNever": "Inoiz",
-    "explorerPosition": "Karpeta-panelaren posizioa"
+    "explorerPosition": "Karpeta-panelaren posizioa",
+    "position": "Kokapena"
   },
   "export": {
     "title": "Esportatu",

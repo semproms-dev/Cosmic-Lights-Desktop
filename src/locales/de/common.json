@@ -175,7 +175,8 @@
     "focusRingAuto": "Automatisch",
     "focusRingAlways": "Immer",
     "focusRingNever": "Nie",
-    "explorerPosition": "Position des Ordnerbereichs"
+    "explorerPosition": "Position des Ordnerbereichs",
+    "position": "Position"
   },
   "export": {
     "title": "Exportieren",

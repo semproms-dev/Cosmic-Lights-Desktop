@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
+  APPEARANCE_OPTIONS,
   DEFAULT_PREFERENCES,
   MAX_FONT_SIZE,
   MIN_FONT_SIZE,
@@ -46,6 +47,11 @@ function loadPreferences(): Preferences {
     const merged = { ...DEFAULT_PREFERENCES, ...value } as Preferences
     if (!ENABLED_LANGUAGES.includes(merged.language)) {
       merged.language = DEFAULT_PREFERENCES.language
+    }
+    // Older builds stored the translated label (e.g. "Claro") instead of the
+    // appearance id, which leaves Mantine without a valid color scheme.
+    if (!APPEARANCE_OPTIONS.some(({ value: appearance }) => appearance === merged.appearance)) {
+      merged.appearance = DEFAULT_PREFERENCES.appearance
     }
     return merged
   } catch {

@@ -322,7 +322,8 @@
     "focusRingAuto": "Automàtic",
     "focusRingAlways": "Sempre",
     "focusRingNever": "Mai",
-    "explorerPosition": "Posició del panell de carpetes"
+    "explorerPosition": "Posició del panell de carpetes",
+    "position": "Posició"
   },
   "export": {
     "title": "Exporta",

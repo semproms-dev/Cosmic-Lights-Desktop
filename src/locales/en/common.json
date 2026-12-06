@@ -50,9 +50,8 @@
     "presets": "Presets",
     "export": "Export",
     "trash": "Trash",
-    "history": "History",
-    "editingTools": "Editing tools",
     "history": "Change log",
+    "editingTools": "Editing tools",
     "mainToolbar": "Main toolbar",
     "explorer": "File explorer"
   },
@@ -329,7 +328,8 @@
     "focusRingAuto": "Auto",
     "focusRingAlways": "Always",
     "focusRingNever": "Never",
-    "explorerPosition": "Folder panel position"
+    "explorerPosition": "Folder panel position",
+    "position": "Position"
   },
   "export": {
     "title": "Export",

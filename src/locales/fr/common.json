@@ -175,7 +175,8 @@
     "focusRingAuto": "Automatique",
     "focusRingAlways": "Toujours",
     "focusRingNever": "Jamais",
-    "explorerPosition": "Position du panneau des dossiers"
+    "explorerPosition": "Position du panneau des dossiers",
+    "position": "Position"
   },
   "export": {
     "title": "Exporter",

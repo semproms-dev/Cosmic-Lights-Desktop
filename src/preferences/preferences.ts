@@ -7,6 +7,18 @@ export type HighContrast = 'auto' | 'on' | 'off'
 export type FocusRing = 'auto' | 'always' | 'never'
 export type ThemePresetId = 'violet' | 'pink' | 'yellow' | 'blue' | 'teal' | 'orange' | 'green' | 'grape'
 
+export const APPEARANCE_OPTIONS: ReadonlyArray<{ value: Appearance; labelKey: string }> = [
+  { value: 'light', labelKey: 'settings.appearanceLight' },
+  { value: 'gray', labelKey: 'settings.appearanceGray' },
+  { value: 'dark', labelKey: 'settings.appearanceDark' },
+  { value: 'auto', labelKey: 'settings.appearanceAuto' },
+];
+
+export const PANEL_POSITION_OPTIONS: ReadonlyArray<{value: PanelPosition; labelKey: string }> = [
+  { value: 'right', labelKey: 'settings.right'},
+  { value: 'left', labelKey: 'settings.left'}
+];
+
 export interface Preferences {
   panelPosition: PanelPosition
   explorerPosition: PanelPosition

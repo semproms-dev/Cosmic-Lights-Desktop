@@ -175,7 +175,8 @@
     "focusRingAuto": "Automatico",
     "focusRingAlways": "Sempre",
     "focusRingNever": "Mai",
-    "explorerPosition": "Posizione del pannello cartelle"
+    "explorerPosition": "Posizione del pannello cartelle",
+    "position": "Posizione"
   },
   "export": {
     "title": "Esporta",

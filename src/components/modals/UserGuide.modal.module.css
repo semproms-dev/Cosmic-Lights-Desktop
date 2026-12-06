@@ -6,6 +6,8 @@
 
 .list {
   width: 180px;
+  text-align: left;
+  align-items: stretch;
   flex: 0 0 180px;
   gap: var(--mantine-spacing-xs);
   /* Keep the sections in one column and let them scroll when the font grows. */
@@ -25,4 +27,15 @@
   padding-right: var(--mantine-spacing-lg);
   scrollbar-gutter: stable;
   border-left: 1px solid var(--mantine-color-default-border);
+}
+
+.tab {
+  justify-content: flex-start;
+  text-align: left;
+  padding-inline: var(--mantine-spacing-sm);
+}
+
+.tab :global(.mantine-Tabs-tabLabel) {
+  width: 100%;
+  text-align: left;
 }

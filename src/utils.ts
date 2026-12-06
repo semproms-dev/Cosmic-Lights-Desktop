@@ -10,6 +10,16 @@ type Colaborator = {
   url: string;
 }[]
 
+
+
+
+export const LANGUAGES = [
+  { value: 'en', label: 'English' },
+  { value: 'es', label: 'Castellano' },
+  { value: 'ca', label: 'Català' },
+]
+
+
 export const SPECIAL_THANKS: Colaborator = [
     {
       name: 'Luis Adelantado Romero',

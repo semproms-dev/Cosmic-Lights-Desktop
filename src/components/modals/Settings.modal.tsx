@@ -9,20 +9,23 @@ export function SettingsModal({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation(['common'])
 
   return (
-    <Tabs defaultValue="general" orientation="vertical" variant="pills" className={classes.tabs}>
+    <Tabs defaultValue="general" orientation="vertical" variant="pills" className={compact ? classes.compactTabs : classes.tabs}>
       <Tabs.List className={classes.list}>
-        <Tabs.Tab value="general">
+        <Tabs.Tab value="general" className={classes.tab}>
           {compact ? t('settings.appearance') : t('settings.general')}
         </Tabs.Tab>
-        <Tabs.Tab value="language">{t('settings.language')}</Tabs.Tab>
-        {!compact && <Tabs.Tab value="accessibility">{t('settings.accessibility')}</Tabs.Tab>}
+        {compact && <Tabs.Tab value="language" className={classes.tab}>{t('settings.language')}</Tabs.Tab>}
+        {!compact && <Tabs.Tab value="accessibility" className={classes.tab}>{t('settings.accessibility')}</Tabs.Tab>}
       </Tabs.List>
       <Tabs.Panel value="general" className={classes.panel}>
         <General compact={compact} />
       </Tabs.Panel>
-      <Tabs.Panel value="language" className={classes.panel}>
-        <Language />
-      </Tabs.Panel>
+
+      {compact && (
+        <Tabs.Panel value="language" className={classes.panel}>
+          <Language />
+        </Tabs.Panel>
+      )}
       {!compact && (
         <Tabs.Panel value="accessibility" className={classes.panel}>
           <Accessibility />

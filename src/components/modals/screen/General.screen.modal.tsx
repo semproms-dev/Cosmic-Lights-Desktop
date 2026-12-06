@@ -1,9 +1,13 @@
-import { Box, Group, NumberInput, Radio, Select, Stack, Switch, Text } from '@mantine/core'
+import { Box, Fieldset, Group, NumberInput, Select, Stack, Switch, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { usePreferences } from '../../../preferences/PreferencesProvider'
-import { MAX_FONT_SIZE, MIN_FONT_SIZE } from '../../../preferences/preferences'
+import { APPEARANCE_OPTIONS, MAX_FONT_SIZE, MIN_FONT_SIZE, PANEL_POSITION_OPTIONS } from '../../../preferences/preferences'
 import type { Appearance, NavBarPosition, PanelPosition, ThemePresetId } from '../../../preferences/preferences'
 import { THEME_PRESETS } from '../../../preferences/themePresets'
+import classes from './General.screen.modal.module.css';
+import type { LanguageCode } from '../../../preferences/preferences'
+import { LANGUAGES } from '../../../utils'
+
 
 export function General({ compact = false }: { compact?: boolean }) {
   const {
@@ -16,93 +20,80 @@ export function General({ compact = false }: { compact?: boolean }) {
     setHelpers,
     setMenuPosition,
     setNavBarPosition,
+    setLanguage,
   } = usePreferences()
   const { t } = useTranslation(['common'])
 
-  const applyAppearence = (appearance: Appearance) => {
-    setAppearance(appearance);
-
-    if(appearance === 'gray') {
-      document.documentElement.setAttribute('data-appearance', 'gray');
-    } else {
-      document.documentElement.removeAttribute('data-appearance');
-    }
+  const applyAppearance = (appearance: Appearance) => {
+    // PreferencesProvider synchronizes the appearance across the whole app.
+    setAppearance(appearance)
   }
 
   return (
-    <Stack gap="md" w={260}>
+    <Stack gap="sm" w="100%" maw={380}>
       {!compact && (
         <>
-          <Radio.Group
-            value={preferences.panelPosition}
-            onChange={value => value && setPanelPosition(value as PanelPosition)}
-            name="panelPosition"
-            label={t('settings.panelPosition')}
-            mt="xs"
-          >
-            <Group mt="xs">
-              <Radio value="left" label={t('settings.left')} />
-              <Radio value="right" label={t('settings.right')} />
+          <Fieldset legend={t('settings.position')} className={classes.settingsFieldset} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
+            <Group className={classes.group}>
+              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.panelPosition')}</Text>
+              <Select
+                value={preferences.panelPosition}
+                onChange={value => value && setPanelPosition(value as PanelPosition)}
+                name="panelPosition"
+                data={PANEL_POSITION_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+                w={140}
+                allowDeselect={false}
+              />
             </Group>
-          </Radio.Group>
+            <Group className={classes.group}>
+              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.explorerPosition')}</Text>
+              <Select
+                value={preferences.explorerPosition}
+                onChange={value => value && setExplorerPosition(value as PanelPosition)}
+                data={PANEL_POSITION_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+                w={140}
+                allowDeselect={false}
+              />
+            </Group>
+            <Group className={classes.group}>
+              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.menuPosition')}</Text>
+              <Select
+                value={preferences.menuPosition}
+                onChange={value => value && setMenuPosition(value as PanelPosition)}
+                data={PANEL_POSITION_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+                w={140}
+                allowDeselect={false}
+              />
+            </Group>
+            <Group className={classes.group}>
+              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.navBarPosition')}</Text>
+              <Select
+                value={preferences.navBarPosition}
+                onChange={value => value && setNavBarPosition(value as NavBarPosition)}
+                data={[{ value: 'top', label: t('settings.top') }, { value: 'bottom', label: t('settings.bottom') }]}
+                w={140}
+                allowDeselect={false}
+              />
+            </Group>
+          </Fieldset>
 
-          <Radio.Group
-            value={preferences.explorerPosition}
-            onChange={value => value && setExplorerPosition(value as PanelPosition)}
-            name="explorerPosition"
-            label={t('settings.explorerPosition')}
-            mt="xs"
-          >
-            <Group mt="xs">
-              <Radio value="left" label={t('settings.left')} />
-              <Radio value="right" label={t('settings.right')} />
-            </Group>
-          </Radio.Group>
-
-          <Radio.Group
-            value={preferences.menuPosition}
-            onChange={value => value && setMenuPosition(value as PanelPosition)}
-            name="menuPosition"
-            label={t('settings.menuPosition')}
-            mt="xs"
-          >
-            <Group mt="xs">
-              <Radio value="left" label={t('settings.left')} />
-              <Radio value="right" label={t('settings.right')} />
-            </Group>
-          </Radio.Group>
-
-          <Radio.Group
-            value={preferences.navBarPosition}
-            onChange={value => value && setNavBarPosition(value as NavBarPosition)}
-            name="navBarPosition"
-            label={t('settings.navBarPosition')}
-            mt="xs"
-          >
-            <Group mt="xs">
-              <Radio value="top" label={t('settings.top')} />
-              <Radio value="bottom" label={t('settings.bottom')} />
-            </Group>
-          </Radio.Group>
         </>
       )}
 
-      <Radio.Group
-        value={preferences.appearance}
-        onChange={value => value && applyAppearence(value as Appearance)}
-        name="appearance"
-        label={t('settings.appearance')}
-        mt="xs"
-      >
-        <Group mt="xs" wrap="wrap">
-          <Radio value="light" label={t('settings.appearanceLight')} />
-          <Radio value="gray" label={t('settings.appearanceGray')} />
-          <Radio value="dark" label={t('settings.appearanceDark')} />
-          <Radio value="auto" label={t('settings.appearanceAuto')} />
-        </Group>
-      </Radio.Group>
-
-      <Select
+      <Fieldset legend={t('settings.appearance')} className={classes.settingsFieldset} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
+        <Group className={classes.group}>
+        <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.appearance')}</Text>
+        <Select
+          data={APPEARANCE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+          value={preferences.appearance}
+          onChange={value => value && applyAppearance(value as Appearance)}
+          w={140}
+          allowDeselect={false}
+        />
+      </Group>
+      <Group className={classes.group}>
+        <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.theme')}</Text>
+        <Select
         data={THEME_PRESETS.map(({ id, labelKey }) => ({ value: id, label: t(labelKey) }))}
         renderOption={({ option }) => {
           const preset = THEME_PRESETS.find(theme => theme.id === option.value)
@@ -123,10 +114,37 @@ export function General({ compact = false }: { compact?: boolean }) {
         }}
         value={preferences.theme}
         onChange={value => value && setTheme(value as ThemePresetId)}
-        label={t('settings.theme')}
-        mt="xs"
-      />
+        w={140}
+        />
+      </Group>
 
+      <Group className={classes.group}>
+        <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.font')}</Text>
+        <NumberInput
+          value={preferences.fontSize}
+          onChange={value => typeof value === 'number' && setFontSize(value)}
+          min={MIN_FONT_SIZE}
+          max={MAX_FONT_SIZE}
+          clampBehavior="strict"
+          w={140}
+        />
+      </Group>
+        
+      </Fieldset>
+      {!compact && (
+        <Fieldset legend={t('settings.language')} className={`${classes.settingsFieldset} ${classes.languageFieldset}`} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
+          <Group className={classes.group}>
+            <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.language')}</Text>
+            <Select
+              data={LANGUAGES}
+              value={preferences.language}
+              onChange={value => value && setLanguage(value as LanguageCode)}
+              w={140}
+              allowDeselect={false}
+            />
+          </Group>
+        </Fieldset>
+      )}
       {!compact && (
         <Switch
           label={t('settings.helpers')}
@@ -134,15 +152,6 @@ export function General({ compact = false }: { compact?: boolean }) {
           onChange={event => setHelpers(event.currentTarget.checked)}
         />
       )}
-
-      <NumberInput
-        label={t('settings.font')}
-        value={preferences.fontSize}
-        onChange={value => typeof value === 'number' && setFontSize(value)}
-        min={MIN_FONT_SIZE}
-        max={MAX_FONT_SIZE}
-        clampBehavior="strict"
-      />
     </Stack>
   )
 }
