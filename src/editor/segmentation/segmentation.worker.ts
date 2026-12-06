@@ -418,7 +418,43 @@ async function handleDecode(
     const data = maskTensor.data as unknown as Uint8Array
     const pixels = maskPixelCounts(data, candidates, maskWidth * maskHeight)
     const ambiguous = prompt.points.length <= 1 && prompt.box === null
-    const index = chooseMaskIndex(scores, pixels, ambiguous, prompt.granularity)
+    // SAM can return similarly scored candidates that do not actually honour
+    // the user's point prompts. Exclude those candidates before applying the
+    // size/granularity heuristic, otherwise an ambiguous click can paint a
+    // nearby but unrelated object red. Keep the ordinary choice as a fallback
+    // in case quantisation or a boundary click leaves no candidate satisfying
+    // every constraint.
+    const constrainedScores = Float32Array.from(scores)
+    const constrainedPixels = [...pixels]
+    let hasConstrainedCandidate = false
+    for (let candidate = 0; candidate < candidates; candidate++) {
+      const start = candidate * maskWidth * maskHeight
+      let matches = true
+      for (const point of prompt.points) {
+        const x = Math.min(maskWidth - 1, Math.max(0, Math.floor(point.x * maskWidth)))
+        const y = Math.min(maskHeight - 1, Math.max(0, Math.floor(point.y * maskHeight)))
+        const selected = data[start + y * maskWidth + x] !== 0
+        if (point.label === 1) {
+          if (!selected) matches = false
+        } else if (selected) {
+          matches = false
+        }
+      }
+      // Box-only prompts get a synthetic centre point for the processor, but
+      // the original prompt has no point labels to validate here.
+      if (matches) {
+        hasConstrainedCandidate = true
+      } else {
+        constrainedScores[candidate] = Number.NEGATIVE_INFINITY
+        constrainedPixels[candidate] = 0
+      }
+    }
+    const index = chooseMaskIndex(
+      hasConstrainedCandidate ? constrainedScores : scores,
+      hasConstrainedCandidate ? constrainedPixels : pixels,
+      ambiguous,
+      prompt.granularity,
+    )
     const alpha = maskToAlpha(data, index, maskWidth, maskHeight)
     return { kind: 'result', id, ok: true, ...alpha }
   } catch (error) {

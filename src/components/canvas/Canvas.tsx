@@ -214,6 +214,8 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   // Brush cursor ring position/size in CSS px, or null when the pointer is off
   // the canvas or not in brush mode.
   const [brushCursor, setBrushCursor] = useState<{ x: number; y: number; d: number } | null>(null)
+  const brushCursorPendingRef = useRef<{ x: number; y: number; d: number } | null>(null)
+  const brushCursorFrameRef = useRef(0)
   // Rubber band for the object box being dragged, in CSS px, or null. Kept local
   // (and in screen space) on purpose: the store only hears about the box once, on
   // release, so a drag costs no bitmap clones and needs no debouncing. Quarter
@@ -244,7 +246,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     radialAnchorRef.current = null
     objectDragRef.current = null
     setObjectBand(null)
-    setBrushCursor(null)
+    clearBrushCursor()
   }, [isContextMenuVisible])
 
   // Create the renderer once, bound to the canvas's WebGL2 context.
@@ -383,6 +385,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
         width,
         height,
         viewOnly,
+        strokeRef.current !== null,
       )
       if (image !== null && !showOriginal && !viewOnly) {
         // Use the full-image developed texture, not the visible canvas: viewport
@@ -438,6 +441,10 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     if (histogramTimerRef.current !== 0) {
       window.clearTimeout(histogramTimerRef.current)
       histogramTimerRef.current = 0
+    }
+    if (brushCursorFrameRef.current !== 0) {
+      cancelAnimationFrame(brushCursorFrameRef.current)
+      brushCursorFrameRef.current = 0
     }
   }, [])
 
@@ -660,11 +667,26 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     if (image === null) return
     const rect = e.currentTarget.getBoundingClientRect()
     const scale = displayScale(image.width, image.height, rect.width, rect.height, shownCrop, view)
-    setBrushCursor({
+    brushCursorPendingRef.current = {
       x: e.clientX - rect.left,
       y: e.clientY - rect.top,
       d: brushRadius() * 2 * scale,
-    })
+    }
+    if (brushCursorFrameRef.current === 0) {
+      brushCursorFrameRef.current = requestAnimationFrame(() => {
+        brushCursorFrameRef.current = 0
+        if (brushCursorPendingRef.current !== null) setBrushCursor(brushCursorPendingRef.current)
+      })
+    }
+  }
+
+  const clearBrushCursor = (): void => {
+    if (brushCursorFrameRef.current !== 0) {
+      cancelAnimationFrame(brushCursorFrameRef.current)
+      brushCursorFrameRef.current = 0
+    }
+    brushCursorPendingRef.current = null
+    setBrushCursor(null)
   }
 
   // Applies all the pan accumulated since the last frame in one React update.
@@ -698,7 +720,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       updateBrushCursor(e)
       // Stamp a dot on press so a plain click still marks the mask.
       rendererRef.current?.paintSegment(brushMaskId, p, p, started.radius, started.hardness, started.mode)
-      drawRef.current()
+      scheduleRef.current()
       e.currentTarget.setPointerCapture(e.pointerId)
       return
     }
@@ -747,7 +769,10 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       rendererRef.current?.paintSegment(brushMaskId, stroke.last, p, stroke.radius, stroke.hardness, stroke.mode)
       stroke.points.push(p)
       stroke.last = p
-      drawRef.current()
+      // Pointer events can arrive faster than the display refreshes. The mask
+      // target is updated for every segment, while the expensive full render is
+      // coalesced to at most one frame per refresh.
+      scheduleRef.current()
       return
     }
     const anchor = gradientAnchorRef.current
@@ -824,7 +849,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       radialAnchorRef.current = null
       objectDragRef.current = null
       setObjectBand(null)
-      setBrushCursor(null)
+      clearBrushCursor()
       return
     }
     const stroke = strokeRef.current
@@ -915,7 +940,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      onPointerLeave={() => setBrushCursor(null)}
+      onPointerLeave={clearBrushCursor}
       onDoubleClick={() => { if (!isContextMenuVisible) setView(IDENTITY_VIEW) }}
       ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block', cursor: brushMaskId !== null ? 'none' : gradientMaskId !== null || radialMaskId !== null || objectMaskId !== null ? 'crosshair' : 'default' }} />
 

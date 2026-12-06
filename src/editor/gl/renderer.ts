@@ -1923,7 +1923,7 @@ export class WebGLRenderer {
     this.stampDiscsAlong([from, to], radius, hardness, mode)
   }
 
-  render(adjustments: RenderAdjustments, masks: Mask[], maskAlphas: MaskAlphaCache, overlayMaskId: string | null, canvasWidth: number, canvasHeight: number, viewOnly = false): void {
+  render(adjustments: RenderAdjustments, masks: Mask[], maskAlphas: MaskAlphaCache, overlayMaskId: string | null, canvasWidth: number, canvasHeight: number, viewOnly = false, maskOnly = false): void {
     const gl = this.gl
     if (!this.hasImage || this.developed === null || this.developed2 === null || this.blurA === null || this.blurB === null || this.blurC === null || this.denoised === null || this.amountMap === null || canvasWidth === 0 || canvasHeight === 0) {
       // Nothing to draw: just clear the canvas.
@@ -1954,7 +1954,7 @@ export class WebGLRenderer {
       : ''
     const newKey = `${adjustments.exposure}|${adjustments.contrast}|${adjustments.highlights}|${adjustments.shadows}|${adjustments.whites}|${adjustments.blacks}|${adjustments.temperature}|${adjustments.tint}|${adjustments.vibrance}|${adjustments.saturation}|${adjustments.template}|${adjustments.gradeShadowHue}|${adjustments.gradeShadowSat}|${adjustments.gradeShadowLum}|${adjustments.gradeMidHue}|${adjustments.gradeMidSat}|${adjustments.gradeMidLum}|${adjustments.gradeHighHue}|${adjustments.gradeHighSat}|${adjustments.gradeHighLum}|${adjustments.gradeBlending}|${adjustments.gradeBalance}|${adjustments.sharpness}|${adjustments.threshold}|${adjustments.colorNoise}|${adjustments.luminanceNoise}|${adjustments.luminanceDetail}|${adjustments.clarity}|${adjustments.dehaze}|${adjustments.texture}|mx(${Array.from(this.mixerUniforms(adjustments)).join(',')})|${needsBlur ? 'b' : 'n'}|${maskTextureKey}|${masks.length}|${masks.map((m) => `${m.id}:${m.version}:${m.refinementKey ?? ''}`).join(',')}`
 
-    const cacheValid = viewOnly && this.developedKey === newKey
+    const cacheValid = (viewOnly || maskOnly) && this.developedKey === newKey
 
     // Only re-run passes 0-3 when something in the pipeline has changed.
     if (!cacheValid) {
@@ -2062,6 +2062,12 @@ export class WebGLRenderer {
       gl.uniform1i(this.uCurveLut, 1)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
 
+    }
+
+    // A live brush stroke changes only its mask texture. When the base developed
+    // image is cached, skip noise reduction and the full-image develop pass, but
+    // rebuild the mask stack and its dependent blur/composite inputs.
+    if (!cacheValid || maskOnly) {
       // ── Mask stacking: re-develop the image once per mask with that mask's own
       // adjustments and blend by its alpha, ping-ponging between the two developed
       // targets. `finalDeveloped` ends up holding the fully-masked result; with no
