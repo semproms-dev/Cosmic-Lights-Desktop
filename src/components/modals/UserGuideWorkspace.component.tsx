@@ -18,6 +18,9 @@ export function UserGuideWorkspaceComponent() {
         <Text size="md" className={classes.description}>
           {t('userGuide.workspace.intro')}
         </Text>
+        <Text size="md" className={classes.description}>
+          {t('userGuide.workspace.photoActions')}
+        </Text>
         <Text size="sm" fw={600} className={classes.subtitle}>
           {t('userGuide.workspace.photoStripLabel')}
         </Text>
@@ -37,6 +40,12 @@ export function UserGuideWorkspaceComponent() {
         </Text>
         <Text className={classes.textcontent}>
           {t('userGuide.workspace.fileModification')}
+        </Text>
+        <Text size="sm" fw={600} className={classes.subtitle}>
+          {t('userGuide.workspace.canvasTitle')}
+        </Text>
+        <Text className={classes.textcontent}>
+          {t('userGuide.workspace.canvasActions')}
         </Text>
         <UserGuideImage
           src={editedTooltipExample}

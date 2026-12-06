@@ -16,6 +16,18 @@ export function UserGuideSettingsComponent() {
         <Text size="md" className={classes.description}>
           {t('userGuide.settings.description')}
         </Text>
+        <Text size="sm" fw={600} className={classes.subtitle}>
+          {t('userGuide.settings.accessibilityTitle')}
+        </Text>
+        <Text size="md" className={classes.description}>
+          {t('userGuide.settings.accessibility')}
+        </Text>
+        <Text size="sm" fw={600} className={classes.subtitle}>
+          {t('userGuide.settings.languageTitle')}
+        </Text>
+        <Text size="md" className={classes.description}>
+          {t('userGuide.settings.language')}
+        </Text>
         <UserGuideImage
           src={settingsExample}
           alt={t('userGuide.settings.panelAlt')}

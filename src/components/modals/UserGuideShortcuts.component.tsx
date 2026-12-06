@@ -16,6 +16,9 @@ export function UserGuideShortcutsComponent() {
         <Text size="md" className={classes.description}>
           {t('userGuide.shortcuts.intro')}
         </Text>
+        <Text size="md" className={classes.description}>
+          {t('userGuide.shortcuts.usageDetails')}
+        </Text>
         <UserGuideImage
           src={shortcutsExample}
           alt={t('userGuide.shortcuts.panelAlt')}

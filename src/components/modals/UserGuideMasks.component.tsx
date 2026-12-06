@@ -18,6 +18,9 @@ export function UserGuideMasksComponent() {
         <Text size="md" className={classes.description}>
           {t('userGuide.masks.intro')}
         </Text>
+        <Text size="md" className={classes.description}>
+          {t('userGuide.masks.toolDetails')}
+        </Text>
         <UserGuideImage
           src={masksExample}
           alt={t('userGuide.masks.panelAlt')}

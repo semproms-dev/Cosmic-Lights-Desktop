@@ -111,7 +111,8 @@
       "description": "Cosmic Lights allow the users to create, delete and modify folders of their own file system using contextual menus.",
       "panelAlt": "File explorer panel",
       "contextMenuLabel": "File explorer context menu",
-      "contextMenuAlt": "File explorer context menu"
+      "contextMenuAlt": "File explorer context menu",
+      "navigationDetails": "Use the locations and path to browse folders. Select a folder to view its supported images, then open a photo to start editing. The context menu lets you create, rename or delete folders."
     },
     "workspace": {
       "title": "Workspace",
@@ -122,12 +123,19 @@
       "contextMenuAlt": "Context menu",
       "fileModificationTitle": "How file modification works",
       "fileModification": "When you do a change on a picture, Cosmic Lights will generate a .cosmiclights file on the same folder you are currently working on. You do not need to press a key combination to store your process, it is saved automatically. When you start Cosmic Lights again you will be still able to see your changes. Cosmic Lights will let you know that a picture has been changed with a little dot on the top of the thumbnail in the Photo Strip.",
-      "editedTooltipAlt": "Edited photo tooltip"
+      "editedTooltipAlt": "Edited photo tooltip",
+      "photoActions": "Search photos by name, sort by name, edit status, exposure data or rating, and use multi-select to move several photos to the trash. The context menu also lets you rate, rename and manage photos.",
+      "canvasTitle": "Canvas and main toolbar",
+      "canvasActions": "Use Ctrl + wheel to zoom, then drag to pan around the enlarged image. The main toolbar lets you switch between the original and edited image, undo, redo, reset the edits and view the image full screen."
     },
     "settings": {
       "title": "Settings",
       "description": "The General tab of the Settings panel lets you adapt Cosmic Lights to the way you work. Choose where the editing panels, the file explorer, the menu and the navigation bar sit, pick the light, dark or automatic appearance and a colour theme, adjust the interface font size and toggle the helper labels.",
-      "panelAlt": "Settings panel"
+      "panelAlt": "Settings panel",
+      "accessibilityTitle": "Accessibility",
+      "accessibility": "In the Accessibility tab, reduce motion, turn high contrast on or off, choose when the focus ring appears and change the interface size.",
+      "languageTitle": "Language",
+      "language": "Choose the app language in the Language tab of Settings on the welcome screen."
     },
     "info": {
       "title": "Info",
@@ -181,7 +189,8 @@
       "usageLabel": "Masks in use",
       "usageAlt": "Example of masks in use",
       "contextMenuLabel": "Mask context menu",
-      "contextMenuAlt": "Mask context menu"
+      "contextMenuAlt": "Mask context menu",
+      "toolDetails": "When painting or refining a selection, choose Add or Erase and adjust brush size and hardness. Subject, background, sky and object selections can be refined with the brush; some masks also provide geometry, orientation and transform controls. Mask changes can also be undone and redone."
     },
     "crop": {
       "title": "Crop",
@@ -193,7 +202,8 @@
     "shortcuts": {
       "title": "Shortcuts",
       "intro": "The Shortcuts panel lists the keyboard shortcuts available in Cosmic Lights, grouped by category (File, Edit, View and Masks), so you can work faster without leaving the image.",
-      "panelAlt": "Shortcuts panel"
+      "panelAlt": "Shortcuts panel",
+      "usageDetails": "The panel lists the active shortcuts for your system. These include opening an image, resetting, undo and redo, showing the shortcut list and, while the Masks panel is active, increasing brush size with Ctrl (⌘ on macOS) + + or decreasing it with Ctrl (⌘ on macOS) + -. Editing shortcuts are ignored while you type in a text field."
     },
     "presets": {
       "title": "Presets",
@@ -204,22 +214,25 @@
     },
     "history": {
       "title": "History",
-      "intro": "The History panel keeps a chronological record of every edit made to the photo. You can jump back to any previous step or delete a step to return the image to that state and discard the later changes.",
+      "intro": "The History panel shows the recorded steps for the photo. Click any step to activate that state; later steps remain available to redo.",
       "panelAlt": "History panel",
       "usageLabel": "History in use",
-      "usageAlt": "Example of history in use"
+      "usageAlt": "Example of history in use",
+      "entryDetails": "Click an entry to activate that state. Later entries remain available to redo. The trash icon removes an entry from the record; only deleting the active entry changes the image, and the app asks you to confirm."
     },
     "trash": {
       "title": "Trash",
       "intro": "The Cosmic Lights trash keeps the photos you remove from the explorer together with their edit settings. From here you can restore them to their original folder or delete them permanently; deleting from the trash cannot be undone and will remove the pictures from your file system. So be careful!",
       "panelAlt": "Trash panel",
       "usageLabel": "Trash in use",
-      "usageAlt": "Example of the trash in use"
+      "usageAlt": "Example of the trash in use",
+      "bulkDetails": "You can restore or delete every photo in the trash from the context menu on its sidebar icon. Permanent deletion cannot be undone."
     },
     "export": {
       "title": "Export",
-      "intro": "The Export panel lets you save the finished image as a JPEG file. Choose the quality, decide whether to keep the metadata (including GPS and camera information) and select where to save the file.",
-      "panelAlt": "Export panel"
+      "intro": "The Export panel lets you save the edited image in one of the formats available for that image. Choose quality and metadata when the format supports them, and select where to save the file.",
+      "panelAlt": "Export panel",
+      "formatDetails": "Available formats depend on the image. Quality and metadata options appear only when the format supports them; the export destination can also vary by platform."
     }
   },
   "directoryPreview": {

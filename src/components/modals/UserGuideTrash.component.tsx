@@ -17,6 +17,9 @@ export function UserGuideTrashComponent() {
         <Text size="md" className={classes.description}>
           {t('userGuide.trash.intro')}
         </Text>
+        <Text size="md" className={classes.description}>
+          {t('userGuide.trash.bulkDetails')}
+        </Text>
         <UserGuideImage
           src={trashExample}
           alt={t('userGuide.trash.panelAlt')}

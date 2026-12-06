@@ -16,6 +16,9 @@ export function UserGuideExportComponent() {
         <Text size="md" className={classes.description}>
           {t('userGuide.export.intro')}
         </Text>
+        <Text size="md" className={classes.description}>
+          {t('userGuide.export.formatDetails')}
+        </Text>
         <UserGuideImage
           src={exportExample}
           alt={t('userGuide.export.panelAlt')}

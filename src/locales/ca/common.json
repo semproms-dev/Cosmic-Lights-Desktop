@@ -110,7 +110,8 @@
       "description": "Cosmic Lights permet crear, eliminar i modificar carpetes del teu sistema de fitxers mitjançant menús contextuals.",
       "panelAlt": "Tauler de l’explorador de fitxers",
       "contextMenuLabel": "Menú contextual de l’explorador de fitxers",
-      "contextMenuAlt": "Menú contextual de l’explorador de fitxers"
+      "contextMenuAlt": "Menú contextual de l’explorador de fitxers",
+      "navigationDetails": "Fes servir les ubicacions i la ruta per navegar per les carpetes; selecciona una carpeta per veure’n les imatges compatibles i obre una foto per començar. Des del menú contextual pots crear, canviar el nom o eliminar carpetes."
     },
     "workspace": {
       "title": "Espai de treball",
@@ -121,12 +122,19 @@
       "contextMenuAlt": "Menú contextual",
       "fileModificationTitle": "Com funciona la modificació de fitxers",
       "fileModification": "Quan fas un canvi en una foto, Cosmic Lights genera un fitxer .cosmiclights a la mateixa carpeta on estàs treballant. No cal que premis cap combinació de tecles per desar la feina: es desa automàticament. Quan tornis a obrir Cosmic Lights, continuaràs veient els teus canvis. Cosmic Lights t’avisarà que una foto s’ha modificat amb un petit punt a la part superior de la miniatura de la tira de fotos.",
-      "editedTooltipAlt": "Informació emergent de foto editada"
+      "editedTooltipAlt": "Informació emergent de foto editada",
+      "photoActions": "Cerca fotos pel nom, canvia l’ordre per nom, estat d’edició, dades d’exposició o valoració, i fes servir la selecció múltiple per enviar diverses fotos a la paperera. El menú contextual també permet valorar, canviar el nom i gestionar fotos.",
+      "canvasTitle": "Llenç i barra principal",
+      "canvasActions": "Fes servir Ctrl + roda per apropar o allunyar i arrossega per desplaçar-te per la imatge ampliada. La barra principal permet alternar entre l’original i l’edició, desfer, refer, restablir els ajustos i obrir la imatge a pantalla completa."
     },
     "settings": {
       "title": "Configuració",
       "description": "La pestanya General del tauler de configuració et permet adaptar Cosmic Lights a la teva manera de treballar. Tria on se situen els taulers d’edició, l’explorador de fitxers, el menú i la barra de navegació; selecciona l’aparença clara, fosca o automàtica i un tema de color; ajusta la mida de la font de la interfície i activa o desactiva les etiquetes d’ajuda.",
-      "panelAlt": "Tauler de configuració"
+      "panelAlt": "Tauler de configuració",
+      "accessibilityTitle": "Accessibilitat",
+      "accessibility": "A la pestanya Accessibilitat pots reduir el moviment, activar o desactivar el contrast alt, triar quan apareix l’anell de focus i canviar la mida de la interfície.",
+      "languageTitle": "Idioma",
+      "language": "L’idioma es tria a la pestanya Idioma de Configuració, disponible a la pantalla de benvinguda."
     },
     "info": {
       "title": "Informació",
@@ -175,7 +183,8 @@
       "usageLabel": "Màscares en ús",
       "usageAlt": "Exemple de màscares en ús",
       "contextMenuLabel": "Menú contextual de la màscara",
-      "contextMenuAlt": "Menú contextual de la màscara"
+      "contextMenuAlt": "Menú contextual de la màscara",
+      "toolDetails": "En pintar o refinar una selecció, tria entre afegir i esborrar, i ajusta la mida i la duresa del pinzell. Les seleccions de subjecte, fons, cel i objecte es poden refinar amb el pinzell; algunes màscares ofereixen controls addicionals de geometria, orientació i transformació. Els canvis de màscara també admeten desfer i refer."
     },
     "crop": {
       "title": "Retall",
@@ -187,7 +196,8 @@
     "shortcuts": {
       "title": "Dreceres",
       "intro": "El tauler de dreceres llista les dreceres de teclat disponibles a Cosmic Lights, agrupades per categoria (Fitxer, Edita, Mostra i Màscares), perquè puguis treballar més de pressa sense sortir de la imatge.",
-      "panelAlt": "Tauler de dreceres"
+      "panelAlt": "Tauler de dreceres",
+      "usageDetails": "La llista del tauler mostra les combinacions actives al teu sistema. Inclou obrir una imatge, restablir, desfer i refer, mostrar les dreceres i, quan el tauler Màscares és actiu, augmentar el pinzell amb Ctrl (⌘ a macOS) + + o reduir-lo amb Ctrl (⌘ a macOS) + -. Les dreceres d’edició no s’activen mentre escrius en un camp de text."
     },
     "presets": {
       "title": "Predefinits",
@@ -198,22 +208,25 @@
     },
     "history": {
       "title": "Historial",
-      "intro": "El tauler d’historial desa un registre cronològic de cada edició feta a la foto. Pots tornar a qualsevol pas anterior o eliminar un pas per retornar la imatge a aquell estat i descartar els canvis posteriors.",
+      "intro": "El tauler d’historial mostra els passos registrats per a la foto. Fes clic en qualsevol pas per activar-ne l’estat; els passos posteriors queden disponibles per refer.",
       "panelAlt": "Tauler d’historial",
       "usageLabel": "Historial en ús",
-      "usageAlt": "Exemple d’historial en ús"
+      "usageAlt": "Exemple d’historial en ús",
+      "entryDetails": "Fes clic en una entrada per activar-ne l’estat. Les entrades posteriors queden disponibles per refer. La icona de paperera elimina una entrada del registre; només en eliminar l’entrada activa es modifica la imatge, i l’aplicació demana confirmació."
     },
     "trash": {
       "title": "Paperera",
       "intro": "La paperera de Cosmic Lights conserva les fotos que treus de l’explorador juntament amb els seus ajustos d’edició. Des d’aquí les pots restaurar a la carpeta original o eliminar-les definitivament; eliminar des de la paperera no es pot desfer i esborrarà les imatges del teu sistema de fitxers. Així que ves amb compte!",
       "panelAlt": "Tauler de la paperera",
       "usageLabel": "Paperera en ús",
-      "usageAlt": "Exemple de la paperera en ús"
+      "usageAlt": "Exemple de la paperera en ús",
+      "bulkDetails": "Pots restaurar o eliminar totes les fotos de la paperera des del menú contextual de la seva icona a la barra lateral. L’eliminació permanent no es pot desfer."
     },
     "export": {
       "title": "Exportació",
-      "intro": "El tauler d’exportació et permet desar la imatge final com a fitxer JPEG. Tria la qualitat, decideix si vols conservar les metadades (inclosa la informació GPS i de la càmera) i selecciona on vols desar el fitxer.",
-      "panelAlt": "Tauler d’exportació"
+      "intro": "El tauler d’exportació permet desar la imatge editada en un dels formats disponibles per a aquella imatge. Tria la qualitat i les metadades quan el format ho permeti, i selecciona on desar el fitxer.",
+      "panelAlt": "Tauler d’exportació",
+      "formatDetails": "Els formats disponibles depenen de la imatge. La qualitat i les opcions de metadades només apareixen quan el format les admet; la destinació d’exportació també pot variar segons la plataforma."
     }
   },
   "directoryPreview": {

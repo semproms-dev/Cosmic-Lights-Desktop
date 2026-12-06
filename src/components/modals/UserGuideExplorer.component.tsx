@@ -24,6 +24,9 @@ export function UserGuideExplorerComponent() {
         <Text size="md" className={classes.description}>
           {t('userGuide.fileExplorer.description')}
         </Text>
+        <Text size="md" className={classes.description}>
+          {t('userGuide.fileExplorer.navigationDetails')}
+        </Text>
         <Text size="sm" fw={600} className={classes.subtitle}>
           {t('userGuide.fileExplorer.contextMenuLabel')}
         </Text>

@@ -17,6 +17,9 @@ export function UserGuideHistoryComponent() {
         <Text size="md" className={classes.description}>
           {t('userGuide.history.intro')}
         </Text>
+        <Text size="md" className={classes.description}>
+          {t('userGuide.history.entryDetails')}
+        </Text>
         <UserGuideImage
           src={historyExample}
           alt={t('userGuide.history.panelAlt')}

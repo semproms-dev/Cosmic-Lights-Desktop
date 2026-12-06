@@ -111,7 +111,8 @@
       "description": "Cosmic Lights permite crear, eliminar y modificar carpetas de tu propio sistema de archivos mediante menús contextuales.",
       "panelAlt": "Panel del explorador de archivos",
       "contextMenuLabel": "Menú contextual del explorador de archivos",
-      "contextMenuAlt": "Menú contextual del explorador de archivos"
+      "contextMenuAlt": "Menú contextual del explorador de archivos",
+      "navigationDetails": "Usa las ubicaciones y la ruta para navegar por las carpetas; selecciona una carpeta para ver sus imágenes compatibles y abre una foto para empezar. Desde el menú contextual puedes crear, renombrar o eliminar carpetas."
     },
     "workspace": {
       "title": "Espacio de trabajo",
@@ -122,12 +123,19 @@
       "contextMenuAlt": "Menú contextual",
       "fileModificationTitle": "Cómo funciona la modificación de archivos",
       "fileModification": "Cuando haces un cambio en una foto, Cosmic Lights genera un archivo .cosmiclights en la misma carpeta en la que estás trabajando. No necesitas pulsar ninguna combinación de teclas para guardar tu trabajo: se guarda automáticamente. Cuando vuelvas a abrir Cosmic Lights, seguirás viendo tus cambios. Cosmic Lights te avisará de que una foto ha sido modificada con un pequeño punto en la parte superior de la miniatura de la tira de fotos.",
-      "editedTooltipAlt": "Información emergente de foto editada"
+      "editedTooltipAlt": "Información emergente de foto editada",
+      "photoActions": "Busca fotos por nombre, cambia el orden por nombre, estado de edición, datos de exposición o valoración, y usa la selección múltiple para enviar varias fotos a la papelera. El menú contextual también permite valorar, renombrar y gestionar fotos.",
+      "canvasTitle": "Lienzo y barra principal",
+      "canvasActions": "Usa Ctrl + rueda para acercar o alejar y arrastra para desplazarte por la imagen ampliada. La barra principal permite alternar entre el original y la edición, deshacer, rehacer, reiniciar los ajustes y abrir la imagen a pantalla completa."
     },
     "settings": {
       "title": "Configuración",
       "description": "La pestaña General del panel de configuración te permite adaptar Cosmic Lights a tu forma de trabajar. Elige dónde se sitúan los paneles de edición, el explorador de archivos, el menú y la barra de navegación; selecciona la apariencia clara, oscura o automática y un tema de color; ajusta el tamaño de fuente de la interfaz y activa o desactiva las etiquetas de ayuda.",
-      "panelAlt": "Panel de configuración"
+      "panelAlt": "Panel de configuración",
+      "accessibilityTitle": "Accesibilidad",
+      "accessibility": "En la pestaña Accesibilidad puedes reducir el movimiento, activar o desactivar el alto contraste, elegir cuándo aparece el anillo de foco y cambiar el tamaño de la interfaz.",
+      "languageTitle": "Idioma",
+      "language": "El idioma se elige en la pestaña Idioma de Configuración, disponible en la pantalla de bienvenida."
     },
     "info": {
       "title": "Información",
@@ -181,7 +189,8 @@
       "usageLabel": "Máscaras en uso",
       "usageAlt": "Ejemplo de máscaras en uso",
       "contextMenuLabel": "Menú contextual de la máscara",
-      "contextMenuAlt": "Menú contextual de la máscara"
+      "contextMenuAlt": "Menú contextual de la máscara",
+      "toolDetails": "Al pintar o refinar una selección, elige entre añadir y borrar, y ajusta el tamaño y la dureza del pincel. Las selecciones de sujeto, fondo, cielo y objeto pueden refinarse con el pincel; algunas máscaras ofrecen controles adicionales de geometría, orientación y transformación. Los cambios de máscara también admiten deshacer y rehacer."
     },
     "crop": {
       "title": "Recortar",
@@ -193,7 +202,8 @@
     "shortcuts": {
       "title": "Atajos",
       "intro": "El panel de atajos enumera los atajos de teclado disponibles en Cosmic Lights, agrupados por categoría (Archivo, Editar, Ver y Máscaras), para que puedas trabajar más rápido sin salir de la imagen.",
-      "panelAlt": "Panel de atajos"
+      "panelAlt": "Panel de atajos",
+      "usageDetails": "La lista del panel muestra las combinaciones activas para tu sistema. Incluye abrir una imagen, reiniciar, deshacer y rehacer, mostrar los atajos y, cuando el panel Máscaras está activo, aumentar el pincel con Ctrl (⌘ en macOS) + + o reducirlo con Ctrl (⌘ en macOS) + -. Los atajos de edición no se activan mientras escribes en un campo de texto."
     },
     "presets": {
       "title": "Presets",
@@ -204,22 +214,25 @@
     },
     "history": {
       "title": "Historial",
-      "intro": "El panel de historial guarda un registro cronológico de cada edición realizada en la foto. Puedes volver a cualquier paso anterior o eliminar un paso para devolver la imagen a ese estado y descartar los cambios posteriores.",
+      "intro": "El panel de historial muestra los pasos registrados para la foto. Haz clic en cualquier paso para activar ese estado; los pasos posteriores quedan disponibles para rehacer.",
       "panelAlt": "Panel de historial",
       "usageLabel": "Historial en uso",
-      "usageAlt": "Ejemplo de historial en uso"
+      "usageAlt": "Ejemplo de historial en uso",
+      "entryDetails": "Haz clic en una entrada para activar ese estado. Las entradas posteriores quedan disponibles para rehacer. El icono de papelera elimina una entrada del registro; solo al eliminar la entrada activa se modifica la imagen, y la aplicación pide confirmación."
     },
     "trash": {
       "title": "Papelera",
       "intro": "La papelera de Cosmic Lights conserva las fotos que quitas del explorador junto con sus ajustes de edición. Desde aquí puedes restaurarlas a su carpeta original o eliminarlas de forma permanente; eliminar desde la papelera no se puede deshacer y borrará las imágenes de tu sistema de archivos. ¡Así que ten cuidado!",
       "panelAlt": "Panel de la papelera",
       "usageLabel": "Papelera en uso",
-      "usageAlt": "Ejemplo de la papelera en uso"
+      "usageAlt": "Ejemplo de la papelera en uso",
+      "bulkDetails": "Puedes restaurar o eliminar todas las fotos de la papelera desde el menú contextual de su icono en la barra lateral. La eliminación permanente no se puede deshacer."
     },
     "export": {
       "title": "Exportar",
-      "intro": "El panel de exportación te permite guardar la imagen final como archivo JPEG. Elige la calidad, decide si conservar los metadatos (incluida la información GPS y de la cámara) y selecciona dónde guardar el archivo.",
-      "panelAlt": "Panel de exportación"
+      "intro": "El panel de exportación permite guardar la imagen editada en uno de los formatos disponibles para esa imagen. Elige la calidad y los metadatos cuando el formato lo permita, y selecciona dónde guardar el archivo.",
+      "panelAlt": "Panel de exportación",
+      "formatDetails": "Los formatos disponibles dependen de la imagen. La calidad y las opciones de metadatos aparecen solo cuando el formato las admite; el destino de exportación también puede variar según la plataforma."
     }
   },
   "directoryPreview": {
