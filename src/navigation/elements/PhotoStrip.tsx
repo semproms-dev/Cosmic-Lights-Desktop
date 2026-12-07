@@ -322,6 +322,35 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
     return result
   }, [photos, debouncedQuery, searchBy, tags, sortBy, sortDirection, metadataSort, sortMetadata, editedPaths, activePhotoPath, activePhotoEdited, ratings])
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') || isDenoising || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+
+      const target = event.target
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.closest('input, textarea, select, [role="slider"], [role="dialog"]'))
+      ) {
+        return
+      }
+
+      const position = matches.findIndex(({ index }) => index === selectedIndex)
+      if (position === -1) return
+
+      const nextPosition = event.key === 'ArrowRight' ? position + 1 : position - 1
+      const next = matches[nextPosition]
+
+      if (!next) return
+
+      event.preventDefault()
+      void selectRef.current(next.index)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [matches, selectedIndex, isDenoising])
+
   // Selection changes can rebuild `matches` without changing the displayed
   // photo order. Use the ordered paths for effects that reset or observe the
   // strip, so selecting a photo does not reset its scroll position.
