@@ -23,7 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 /docs*
-*.png
 *.jpg
 *.dng
 
