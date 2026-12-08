@@ -1,4 +1,4 @@
-import { Accordion, Box, Center, Group, Radio, SegmentedControl, Stack, Text, Tooltip } from '@mantine/core'
+import { Accordion, Box, Center, Group, SegmentedControl, Stack, Text, Tooltip } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -40,7 +40,7 @@ const TINT_GRADIENT = 'linear-gradient(to right, #00c853, #ffffff, #8e24aa)'
  */
 export function ColorAdjustments() {
   const { t } = useTranslation(['common'])
-  const { adjustments, setAdjustment, commit, image } = useEditor()
+  const { adjustments, setAdjustment, commit } = useEditor()
 
   /** Click-the-label reset: back to the default, one undo entry. */
   const resetOption = (key: string, defaultValue: number) => () => {

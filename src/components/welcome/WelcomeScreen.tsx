@@ -179,7 +179,7 @@ export function WelcomeScreen({
 
         <Title order={3} className={classes.question}>{t('welcome.title')}</Title>
 
-        <div className={classes.options} style={{marginTop: '30px'}}>
+        <div className={classes.options} style={{marginTop: '50px'}}>
           <button
             type="button"
             className={classes.option}

@@ -88,12 +88,12 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   width: 100%;
   overflow: hidden;
   padding: clamp(var(--mantine-spacing-lg), 4vw, var(--mantine-spacing-xl));
-  text-align: center;
+  text-align: left;
   background: light-dark(var(--mantine-color-gray-3), #000);
 }
 
