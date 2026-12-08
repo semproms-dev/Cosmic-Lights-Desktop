@@ -41,6 +41,7 @@ export function BasicAdjustments() {
         <Button
           data-disabled={!canAutoAdjust || undefined}
           aria-disabled={!canAutoAdjust}
+          color='gray'
           onClick={applyAutoAdjust}
         >
           {t('lateralNavBar.autoButton')}

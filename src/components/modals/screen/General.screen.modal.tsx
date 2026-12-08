@@ -33,7 +33,7 @@ export function General({ compact = false }: { compact?: boolean }) {
     <Stack gap="sm" w="100%" maw={380}>
       {!compact && (
         <>
-          <Fieldset legend={t('settings.position')} className={classes.settingsFieldset} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
+          <Fieldset variant='unstyled' legend={t('settings.position')} className={classes.settingsFieldset} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
             <Group className={classes.group}>
               <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.panelPosition')}</Text>
               <Select
@@ -80,7 +80,7 @@ export function General({ compact = false }: { compact?: boolean }) {
         </>
       )}
 
-      <Fieldset legend={t('settings.appearance')} className={classes.settingsFieldset} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
+      <Fieldset variant='unstyled' legend={t('settings.appearance')} className={classes.settingsFieldset} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
         <Group className={classes.group}>
         <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.appearance')}</Text>
         <Select
@@ -132,7 +132,7 @@ export function General({ compact = false }: { compact?: boolean }) {
         
       </Fieldset>
       {!compact && (
-        <Fieldset legend={t('settings.language')} className={`${classes.settingsFieldset} ${classes.languageFieldset}`} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
+        <Fieldset variant='unstyled' legend={t('settings.language')} className={`${classes.settingsFieldset} ${classes.languageFieldset}`} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
           <Group className={classes.group}>
             <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.language')}</Text>
             <Select

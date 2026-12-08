@@ -486,6 +486,9 @@
     "delete": "Elimina"
   },
   "templates": {
+    "colorTooltip": "A color",
+    "bwTooltip": "Blanc i negre",
+    "sepiaTooltip": "Color sèpia",
     "color": "Color",
     "title": "Plantilles clàssiques",
     "bw": "Blanc i negre",

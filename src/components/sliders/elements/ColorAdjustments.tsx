@@ -1,4 +1,4 @@
-import { Accordion, Group, Radio, Stack, Text } from '@mantine/core'
+import { Accordion, Box, Center, Group, Radio, SegmentedControl, Stack, Text, Tooltip } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -16,9 +16,7 @@ import { ControlSlider } from './ControlSlider'
 import { GradingWheel } from './GradingWheel'
 
 /** Radio value per store value of `template`. */
-const TEMPLATE_KEYS = ['color', 'bw', 'sepia'] as const
-const TEMPLATE_VALUES: Record<(typeof TEMPLATE_KEYS)[number], number> = { color: 0, bw: 1, sepia: 2 }
-
+const TEMPLATE_VALUES = { color: 0, bw: 1, sepia: 2 } as const
 /** The three sliders every mixer channel gets. `label` is a translation key. */
 const MIXER_ROWS = [
   { key: 'hueKey', label: 'mixHue' },
@@ -76,23 +74,39 @@ export function ColorAdjustments() {
     />
   )
 
+  const values = [
+    { value: 'color', label: t('templates.color'), tooltip: t('templates.colorTooltip') },
+    { value: 'bw', label: 'B&W', tooltip: t('templates.bwTooltip') },
+    { value: 'sepia', label: t('templates.sepia'), tooltip: t('templates.sepiaTooltip') },
+  ]
+
   return (
     <Stack gap="lg">
-      <Radio.Group
-        label={t('templates.title')}
-        disabled={image === null}
-        value={TEMPLATE_KEYS[adjustments.template] ?? 'color'}
+      <SegmentedControl
+        data={
+          values.map((element) => ({
+            value: element.value,
+            label: (
+              <Tooltip label={element.tooltip} openDelay={100}>
+                <Center>
+                  <Box component='span'>{element.label}</Box>
+                </Center>
+              </Tooltip>
+            )
+          }))
+        }
+        value={
+          (Object.entries(TEMPLATE_VALUES).find(([, value]) => value === adjustments.template)?.[0]
+            ?? 'color') as keyof typeof TEMPLATE_VALUES
+        }
+        orientation='horizontal'
         onChange={(next) => {
-          setAdjustment('template', TEMPLATE_VALUES[next as (typeof TEMPLATE_KEYS)[number]])
+          setAdjustment('template', TEMPLATE_VALUES[next as keyof typeof TEMPLATE_VALUES])
           commit()
         }}
-      >
-        <Group mt="xs">
-          {TEMPLATE_KEYS.map((key) => (
-            <Radio key={key} value={key} label={t(`templates.${key}`)} />
-          ))}
-        </Group>
-      </Radio.Group>
+        >
+
+        </SegmentedControl>
 
       <Stack gap="xs">
         <Text size="sm" fw={500}>{t('groups.whiteBalance')}</Text>

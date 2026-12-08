@@ -256,6 +256,7 @@ export function ControlSlider({
         disabled={controlsDisabled}
         onChangeEnd={onChangeEnd}
         min={min}
+        color='gray'
         max={max}
         step={step}
         label={null}

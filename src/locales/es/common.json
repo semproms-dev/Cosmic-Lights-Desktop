@@ -472,7 +472,7 @@
     "kind": {
       "style": "Estilo",
       "color": "Color",
-      "bw": "Blanco y negro",
+      "bw": "B y N",
       "lights": "Luz",
       "movies": "Cine",
       "user": "Mis presets"
@@ -492,6 +492,9 @@
     "delete": "Eliminar"
   },
   "templates": {
+    "colorTooltip": "A color",
+    "bwTooltip": "Blanco y negro",
+    "sepiaTooltip": "Color sepia",
     "title": "Plantillas clásicas",
     "color": "Color",
     "bw": "Blanco y negro",
