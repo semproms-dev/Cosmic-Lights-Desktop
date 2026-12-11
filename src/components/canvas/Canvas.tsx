@@ -728,7 +728,19 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     // A right-click opens the menu; it must never arm a drag or capture the
     // pointer, or the menu overlay would keep feeding moves to this handler.
-    if (e.button !== 0 || isContextMenuVisible) return
+    if (isContextMenuVisible) return
+    // Middle-button drag pans the view regardless of the active mask tool. It
+    // has to be checked before the left-button guard below: otherwise
+    // TypeScript narrows `e.button` to `0` and this comparison becomes
+    // impossible. Panning is navigation, so it takes precedence over painting.
+    if (e.button === 1) {
+      e.preventDefault();
+      panRef.current = { x: e.clientX, y: e.clientY };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    if (e.button !== 0) return
     if (brushMaskId !== null && image !== null) {
       const p = toImagePoint(e)
       if (p === null) return
@@ -777,7 +789,25 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (isContextMenuVisible) return
-    // Keep the brush cursor ring under the pointer whenever painting is armed.
+
+    const start = panRef.current;
+    if (start !== null) {
+      const rect = e.currentTarget.getBoundingClientRect()
+      const dx = ((e.clientX - start.x) / rect.width) * 2
+      const dy = -((e.clientY - start.y) / rect.height) * 2
+      panRef.current = { x: e.clientX, y: e.clientY }
+
+      const pending = panPendingRef.current ?? { dx: 0, dy: 0 }
+      pending.dx += dx
+      pending.dy += dy
+      panPendingRef.current = pending
+
+      if (panFrameRef.current === 0) {
+        panFrameRef.current = requestAnimationFrame(flushPan)
+      }
+      return
+    }
+
     if (brushMaskId !== null) updateBrushCursor(e)
     const stroke = strokeRef.current
     if (stroke !== null && brushMaskId !== null) {
@@ -835,14 +865,12 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       })
       return
     }
-    const start = panRef.current
     if (start === null) {
       return
     }
     const rect = e.currentTarget.getBoundingClientRect()
     const dx = ((e.clientX - start.x) / rect.width) * 2
     const dy = -((e.clientY - start.y) / rect.height) * 2
-    panRef.current = { x: e.clientX, y: e.clientY }
     const pending = panPendingRef.current ?? { dx: 0, dy: 0 }
     pending.dx += dx
     pending.dy += dy
