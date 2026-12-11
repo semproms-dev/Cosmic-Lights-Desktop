@@ -229,6 +229,7 @@
       "bulkDetails": "You can restore or delete every photo in the trash from the context menu on its sidebar icon. Permanent deletion cannot be undone."
     },
     "export": {
+    "error": "Could not export the image.",
       "title": "Export",
       "intro": "The Export panel lets you save the edited image in one of the formats available for that image. Choose quality and metadata when the format supports them, and select where to save the file.",
       "panelAlt": "Export panel",

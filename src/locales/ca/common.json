@@ -223,6 +223,7 @@
       "bulkDetails": "Pots restaurar o eliminar totes les fotos de la paperera des del menú contextual de la seva icona a la barra lateral. L’eliminació permanent no es pot desfer."
     },
     "export": {
+    "error": "No s’ha pogut exportar la imatge.",
       "title": "Exportació",
       "intro": "El tauler d’exportació permet desar la imatge editada en un dels formats disponibles per a aquella imatge. Tria la qualitat i les metadades quan el format ho permeti, i selecciona on desar el fitxer.",
       "panelAlt": "Tauler d’exportació",

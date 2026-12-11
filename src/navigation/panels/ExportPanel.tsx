@@ -17,6 +17,9 @@ import {
 import { buildExifDict, insertExif } from '../../editor/exif';
 import { randomId, useListState } from '@mantine/hooks';
 import { useTranslation } from 'react-i18next';
+import { isTauri } from '@tauri-apps/api/core';
+import { save } from '@tauri-apps/plugin-dialog';
+import { writeFile } from '@tauri-apps/plugin-fs';
 
 const availableFormats = Object.values(FORMAT_CAPS).filter(
   (f) => f.encoder === 'native' && f.isAvailable === true
@@ -60,9 +63,11 @@ export function ExportPanel() {
   const [format, setFormat] = useState('JPEG');
   const [quality, setQuality] = useState(90);
   const [loading, setLoading] = useState(false);
+  const [exportError, setExportError] = useState(false);
 
-  const supported = typeof window !== 'undefined' && 
-                    window.isSecureContext && 
+  const desktop = isTauri();
+  const supported = !desktop && typeof window !== 'undefined' &&
+                    window.isSecureContext &&
                     typeof window.showSaveFilePicker === 'function';
 
   const currentFormat = availableFormats.find((f) => f.format === format);
@@ -151,9 +156,27 @@ export function ExportPanel() {
     const fileName = exportFileName('export', formatKey);
 
     setLoading(true);
+    setExportError(false);
     try {
+      let destination: string | null = null;
+      let handle: FileSystemFileHandle | null = null;
+      if (desktop) {
+        destination = await save({
+          defaultPath: fileName,
+          filters: [{ name: t('export.imageType', { format: caps.format }), extensions: [extension] }],
+        });
+        if (!destination) return;
+      } else if (supported) {
+        handle = await window.showSaveFilePicker({
+          suggestedName: fileName,
+          types: [{
+            description: t('export.imageType', { format: caps.format }),
+            accept: caps.mime ? { [caps.mime]: [`.${extension}`] } : {},
+          }],
+        });
+      }
       const blob = await renderImage();
-      if (!blob) return;
+      if (!blob) throw new Error('Image rendering failed');
       let out = blob;
       // JPEG is the only native format with an EXIF container; when the user
       // opted into metadata, rebuild it from the source RAW and embed it (the
@@ -165,14 +188,9 @@ export function ExportPanel() {
         const dict = buildExifDict(image.metadata, { includeMetadata, includeGPS });
         out = await embedExif(out, dict);
       }
-      if (window.showSaveFilePicker) {
-        const handle = await window.showSaveFilePicker({
-          suggestedName: fileName,
-          types: [{
-            description: t('export.imageType', { format: caps.format }),
-            accept: caps.mime ? { [caps.mime]: [`.${extension}`] } : {},
-          }],
-        });
+      if (destination) {
+        await writeFile(destination, new Uint8Array(await out.arrayBuffer()));
+      } else if (handle) {
         const writable = await handle.createWritable();
         await writable.write(out);
         await writable.close();
@@ -182,11 +200,12 @@ export function ExportPanel() {
         a.href = url;
         a.download = fileName;
         a.click();
-        URL.revokeObjectURL(url);
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
       logger.error('Export failed', err);
+      setExportError(true);
     } finally {
       setLoading(false);
     }
@@ -247,7 +266,8 @@ export function ExportPanel() {
       />
       }
       <Button onClick={handleExport} disabled={!image} loading={loading}>{t('export.exportImage')}</Button>
-      {supported && (
+      {exportError && <Alert color="red">{t('export.error')}</Alert>}
+      {!desktop && !supported && (
         <Alert icon={<IconInfoCircle />} title={t('export.downloadsFolder')} color="info">
           {t('export.downloadsMessage')}
         </Alert>

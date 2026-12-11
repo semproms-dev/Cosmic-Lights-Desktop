@@ -229,6 +229,7 @@
       "bulkDetails": "Puedes restaurar o eliminar todas las fotos de la papelera desde el menú contextual de su icono en la barra lateral. La eliminación permanente no se puede deshacer."
     },
     "export": {
+    "error": "No se ha podido exportar la imagen.",
       "title": "Exportar",
       "intro": "El panel de exportación permite guardar la imagen editada en uno de los formatos disponibles para esa imagen. Elige la calidad y los metadatos cuando el formato lo permita, y selecciona dónde guardar el archivo.",
       "panelAlt": "Panel de exportación",
