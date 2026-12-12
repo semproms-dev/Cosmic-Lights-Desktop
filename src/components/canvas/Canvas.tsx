@@ -176,6 +176,13 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
   // and flush them once per frame instead.
   const panPendingRef = useRef<{ dx: number; dy: number } | null>(null)
   const panFrameRef = useRef(0)
+  // Which path started the current pan: the canvas' own pointer handlers, or
+  // the viewport capture listener that keeps overlay handles from swallowing a
+  // middle-button drag. Guards against both paths applying the same movement.
+  const panOwnerRef = useRef<'canvas' | 'viewport' | null>(null)
+  // Stable bridge to the latest `flushPan`, so the native viewport listeners can
+  // be registered once instead of on every render.
+  const flushPanRef = useRef<() => void>(() => {})
   // Set to true by the pan/zoom handlers to signal that the next draw only
   // changes the view transform (pan/zoom) and can skip the full GPU pipeline
   // (denoise, develop, mask stacking, blurs) — only the composite pass needs
@@ -723,6 +730,69 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     viewOnlyRef.current = true
     setView(v => ({ ...v, offsetX: v.offsetX + pending.dx, offsetY: v.offsetY + pending.dy }))
   }
+  flushPanRef.current = flushPan
+
+  // Middle-button drag pans on the capture phase of the whole viewport, so it
+  // works even when the press lands on a mask overlay handle. Those handles call
+  // `stopPropagation` and capture the pointer for their own left-button drag,
+  // and they are siblings of the canvas, so the canvas would never see the
+  // press. Intercepting here both keeps the gesture available in every tool and
+  // stops a handle from starting a mask edit on the middle button. `stopPropagation`
+  // in the capture phase also means the canvas' own handlers do not run twice.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (canvas === null) return
+    const viewport = canvas.closest<HTMLElement>('.stage-viewport')
+    if (viewport === null || viewport === canvas) return
+
+    const onDownCapture = (e: PointerEvent) => {
+      if (e.button !== 1 || menuVisibleRef.current) return
+      e.preventDefault()
+      e.stopPropagation()
+      panOwnerRef.current = 'viewport'
+      panRef.current = { x: e.clientX, y: e.clientY }
+      viewport.setPointerCapture(e.pointerId)
+    }
+
+    const onMove = (e: PointerEvent) => {
+      if (panOwnerRef.current !== 'viewport') return
+      const start = panRef.current
+      if (start === null) return
+      e.preventDefault()
+      const rect = canvas.getBoundingClientRect()
+      const dx = ((e.clientX - start.x) / rect.width) * 2
+      const dy = -((e.clientY - start.y) / rect.height) * 2
+      panRef.current = { x: e.clientX, y: e.clientY }
+      const pending = panPendingRef.current ?? { dx: 0, dy: 0 }
+      pending.dx += dx
+      pending.dy += dy
+      panPendingRef.current = pending
+      if (panFrameRef.current === 0) {
+        panFrameRef.current = requestAnimationFrame(flushPanRef.current)
+      }
+    }
+
+    const onUp = (e: PointerEvent) => {
+      if (panOwnerRef.current !== 'viewport') return
+      flushPanRef.current()
+      panOwnerRef.current = null
+      panRef.current = null
+      if (viewport.hasPointerCapture(e.pointerId)) {
+        viewport.releasePointerCapture(e.pointerId)
+      }
+    }
+
+    viewport.addEventListener('pointerdown', onDownCapture, true)
+    viewport.addEventListener('pointermove', onMove)
+    viewport.addEventListener('pointerup', onUp)
+    viewport.addEventListener('pointercancel', onUp)
+    return () => {
+      viewport.removeEventListener('pointerdown', onDownCapture, true)
+      viewport.removeEventListener('pointermove', onMove)
+      viewport.removeEventListener('pointerup', onUp)
+      viewport.removeEventListener('pointercancel', onUp)
+    }
+  }, [])
 
   // Drag paints the active brush mask, defines the active gradient, or pans.
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -733,11 +803,14 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     // has to be checked before the left-button guard below: otherwise
     // TypeScript narrows `e.button` to `0` and this comparison becomes
     // impossible. Panning is navigation, so it takes precedence over painting.
+    // In practice the viewport capture listener above handles this; this branch
+    // remains the fallback when that listener is not installed.
     if (e.button === 1) {
-      e.preventDefault();
-      panRef.current = { x: e.clientX, y: e.clientY };
-      e.currentTarget.setPointerCapture(e.pointerId);
-      return;
+      e.preventDefault()
+      panOwnerRef.current = 'canvas'
+      panRef.current = { x: e.clientX, y: e.clientY }
+      e.currentTarget.setPointerCapture(e.pointerId)
+      return
     }
 
     if (e.button !== 0) return
@@ -783,6 +856,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       e.currentTarget.setPointerCapture(e.pointerId)
       return
     }
+    panOwnerRef.current = 'canvas'
     panRef.current = { x: e.clientX, y: e.clientY }
     e.currentTarget.setPointerCapture(e.pointerId)
   }
@@ -865,19 +939,6 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       })
       return
     }
-    if (start === null) {
-      return
-    }
-    const rect = e.currentTarget.getBoundingClientRect()
-    const dx = ((e.clientX - start.x) / rect.width) * 2
-    const dy = -((e.clientY - start.y) / rect.height) * 2
-    const pending = panPendingRef.current ?? { dx: 0, dy: 0 }
-    pending.dx += dx
-    pending.dy += dy
-    panPendingRef.current = pending
-    if (panFrameRef.current === 0) {
-      panFrameRef.current = requestAnimationFrame(flushPan)
-    }
   }
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -889,6 +950,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       }
       panRef.current = null
       panPendingRef.current = null
+      panOwnerRef.current = null
       strokeRef.current = null
       gradientAnchorRef.current = null
       radialAnchorRef.current = null
@@ -951,6 +1013,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       return
     }
     flushPan()
+    panOwnerRef.current = null
     panRef.current = null
     e.currentTarget.releasePointerCapture(e.pointerId)
   }

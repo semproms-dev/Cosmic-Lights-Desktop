@@ -29,6 +29,16 @@ export interface CosmicLightsSidecar {
   snapshot: EditSnapshot
 }
 
+/** Ignore a damaged crop instead of passing out-of-frame coordinates to WebGL. */
+export function usableSnapshot(snapshot: EditSnapshot, width: number, height: number): EditSnapshot {
+  const crop = snapshot.cropRegion
+  if (crop === null) return snapshot
+  const valid = [crop.x, crop.y, crop.width, crop.height].every(Number.isFinite)
+    && crop.x >= 0 && crop.y >= 0 && crop.width > 0 && crop.height > 0
+    && crop.x + crop.width <= width + 1 && crop.y + crop.height <= height + 1
+  return valid ? snapshot : { ...snapshot, cropRegion: null }
+}
+
 export function sidecarPathFor(photoPath: string): string {
   return `${photoPath}.cosmiclights`
 }

@@ -118,7 +118,7 @@ export interface EditorState {
    * the open photo; otherwise it reads that photo's saved settings from disk.
    */
   copyAdjustments: (photoPath?: string) => Promise<void>
-  /** Applies the copied settings to the open photo. No-op if nothing was copied. */
+  /** Applies copied global adjustments and curves, preserving the destination's framing and masks. */
   pasteAdjustments: () => void
   /** Whether there are copied settings ready to paste. */
   hasCopiedAdjustments: boolean

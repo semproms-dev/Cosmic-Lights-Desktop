@@ -88,6 +88,7 @@ export function usePhotoLibrary(): PhotoLibrary {
     async (photo: PhotoFile, index: number): Promise<void> => {
       const request = ++photoRequest.current
       setSelectedIndex(index)
+      setErrorKey(null)
       try {
         await loadImage(
           () => readPhotoFile(photo),
@@ -110,6 +111,7 @@ export function usePhotoLibrary(): PhotoLibrary {
       } catch (error) {
         if (request !== photoRequest.current) return
         logger.error(`could not open ${photo.name}`, error)
+        setSelectedIndex(-1)
         setErrorKey('folderNav.photoError')
       }
     },

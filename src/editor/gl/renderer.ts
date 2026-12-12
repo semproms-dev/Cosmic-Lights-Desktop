@@ -751,6 +751,11 @@ export class WebGLRenderer {
    */
   uploadImage(bitmap: ImageBitmap, noise?: NoiseEstimate | null): void {
     const gl = this.gl
+    // Drop all image-sized scratch buffers before allocating the next frame.
+    // In particular, a completed quality denoise can retain several full-size
+    // NLM targets; keeping those alive while building the next pyramid can
+    // exhaust GPU memory and leave the new image blank.
+    this.clearImage()
     gl.bindTexture(gl.TEXTURE_2D, this.texture)
     // This is an ImageBitmap source: WebGL uses the bitmap's own origin and
     // ignores UNPACK_FLIP_Y_WEBGL for this upload. Mask byte arrays set that
@@ -760,33 +765,11 @@ export class WebGLRenderer {
     this.imageHeight = bitmap.height
     this.hasImage = true
 
-    // The off-screen targets live at image resolution; rebuild on size change.
-    if (this.developed !== null) {
-      deleteRenderTarget(gl, this.developed)
-    }
-    if (this.blurA !== null) {
-      deleteRenderTarget(gl, this.blurA)
-    }
-    if (this.blurB !== null) {
-      deleteRenderTarget(gl, this.blurB)
-    }
-    if (this.blurC !== null) {
-      deleteRenderTarget(gl, this.blurC)
-    }
-    if (this.developed2 !== null) {
-      deleteRenderTarget(gl, this.developed2)
-    }
-    if (this.denoised !== null) {
-      deleteRenderTarget(gl, this.denoised)
-    }
-    if (this.amountMap !== null) {
-      deleteRenderTarget(gl, this.amountMap)
-    }
+    // The off-screen targets live at image resolution.
     this.amountMap = createRenderTarget(gl, bitmap.width, bitmap.height)
     this.denoised = createRenderTarget(gl, bitmap.width, bitmap.height)
     this.lumaShape = lumaShapeCurve(noise)
     this.buildPyramid(bitmap.width, bitmap.height)
-    this.disposeNlm()
     // The cached denoise belongs to the previous image; the sliders may not have
     // moved, but the pixels underneath them have.
     this.denoiseKey = null

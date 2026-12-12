@@ -121,6 +121,8 @@ export type EditorAction =
   | { type: 'SET_GEOMETRY'; key: keyof Geometry; value: number }
   | { type: 'RESET_GEOMETRY' }
   | { type: 'RESTORE_EDIT_SNAPSHOT'; snapshot: EditSnapshotState }
+  | { type: 'PASTE_ADJUSTMENTS'; adjustments: Record<string, number>; curves: Curves }
+  | { type: 'RESTORE_SNAPSHOT_SPATIAL'; snapshot: EditSnapshotState }
 
 /**
  * Construye el mapa inicial de sliders a partir de los cuatro grupos (Basic,
@@ -212,6 +214,22 @@ export function editorReducer(
       }
     case 'RESET_GEOMETRY':
       return { ...state, geometry: IDENTITY_GEOMETRY, imageDirty: false }
+    case 'PASTE_ADJUSTMENTS':
+      return {
+        ...state,
+        adjustments: { ...buildInitialAdjustments(), ...action.adjustments },
+        curves: action.curves,
+        imageDirty: true,
+      }
+    case 'RESTORE_SNAPSHOT_SPATIAL':
+      return {
+        ...state,
+        cropRegion: action.snapshot.cropRegion,
+        cropRatio: action.snapshot.cropRatio,
+        cropOrientation: action.snapshot.cropOrientation,
+        masks: action.snapshot.masks,
+        activeMaskId: null,
+      }
     case 'RESTORE_EDIT_SNAPSHOT':
       return {
         ...state,

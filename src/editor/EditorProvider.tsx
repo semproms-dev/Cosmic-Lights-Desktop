@@ -14,13 +14,12 @@ import { quickFilePreview } from './photoLibrary'
 import { EditorContext, EditorStatusContext, ViewContext, type CropOverlayType, type DenoiseComparison, type DenoiseResult, type RotationSpin } from './editorContext'
 import { editorReducer, buildInitialAdjustments, type CropOrientation, type EditorStoreState } from './editorReducer'
 import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
-import { IDENTITY_ORIENTATION } from './rotation'
 import { logger } from '../logger'
 import { markFolderPerfOnce } from './folderPerf'
 import { remapNestedPath } from './explorerPaths'
 import { activeHistoryEntry, canRedo, canUndo, editSnapshotOf, hasNonDefaultEdits, initHistory, snapshotHasNonDefaultEdits, undoable } from './editorHistory'
 import type { Preset } from './presets'
-import { deleteSidecar, readSidecar, writeSidecar, type EditSnapshot } from './sidecar'
+import { deleteSidecar, readSidecar, usableSnapshot, writeSidecar, type EditSnapshot } from './sidecar'
 import { createMask, duplicateMask as cloneMask, DEFAULT_BRUSH, isPromptEmpty, MASK_TYPE_LABEL, MAX_MASKS, type BrushSettings, type BrushStroke, type DuplicateMaskOptions, type GradientLine, type MaskType, type ObjectPrompt, type RadialShape } from './masks'
 import { fitWithin } from './segmentation/alpha'
 import { createObjectCrop, placeObjectCropAlpha } from './segmentation/objectCrop'
@@ -130,7 +129,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
 
   // Edit settings copied from a photo. Lives outside the store: it is a UI
   // clipboard, not an edit of the open image, and must survive photo switches.
-  const adjustmentsClipboard = useRef<EditSnapshot | null>(null)
+  const adjustmentsClipboard = useRef<Pick<EditSnapshot, 'adjustments' | 'curves'> | null>(null)
   const [hasCopiedAdjustments, setHasCopiedAdjustments] = useState(false)
 
   // Reactive mirror of the sidecars on disk. The filmstrip needs to know which
@@ -146,6 +145,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
   }, [])
   useEffect(() => { void refreshTrashCount() }, [refreshTrashCount])
   const [activePhotoPath, setActivePhotoPath] = useState<string | null>(null)
+  // The native denoise replaces pixels; sidecars only store adjustment values.
+  // Keep a separate bitmap for each processed folder photo for this session.
+  const denoisedImages = useRef(new Map<string, LoadedImage>())
   const setPathEdited = useCallback((path: string, edited: boolean) => {
     setEditedPaths((current) => {
       if (current.has(path) === edited) return current
@@ -158,6 +160,11 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const activePhotoEdited = activePhotoPath !== null && hasNonDefaultEdits(state)
   const rekeyPhotoPath = useCallback((previousPath: string, nextPath: string, nextName?: string): void => {
     if (previousPath === nextPath) return
+    const cached = denoisedImages.current.get(previousPath)
+    if (cached) {
+      denoisedImages.current.delete(previousPath)
+      denoisedImages.current.set(nextPath, { ...cached, fileName: nextName ?? cached.fileName })
+    }
     if (activeSidecarPath.current === previousPath) {
       activeSidecarPath.current = nextPath
       setActivePhotoPath(nextPath)
@@ -177,6 +184,13 @@ export function EditorProvider({ children }: EditorProviderProps) {
    */
   const rekeyPhotoFolder = useCallback((previousPath: string, nextPath: string): void => {
     if (previousPath === nextPath) return
+    for (const [path, image] of Array.from(denoisedImages.current)) {
+      const mapped = remapNestedPath(path, previousPath, nextPath)
+      if (mapped !== path) {
+        denoisedImages.current.delete(path)
+        denoisedImages.current.set(mapped, image)
+      }
+    }
     if (activeSidecarPath.current !== null) {
       const mapped = remapNestedPath(activeSidecarPath.current, previousPath, nextPath)
       if (mapped !== activeSidecarPath.current) {
@@ -273,6 +287,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
       providerRef.current = null
       bitmapRef.current?.close()
       bitmapRef.current = null
+      for (const image of denoisedImages.current.values()) image.bitmap.close()
+      denoisedImages.current.clear()
       const pair = comparisonUrls.current
       comparisonUrls.current = null
       if (pair !== null) {
@@ -584,19 +600,13 @@ export function EditorProvider({ children }: EditorProviderProps) {
 
   const copyAdjustments = async (photoPath?: string): Promise<void> => {
     if (photoPath === undefined || photoPath === activeSidecarPath.current) {
-      adjustmentsClipboard.current = snapshotOfState(state)
+      adjustmentsClipboard.current = { adjustments: state.adjustments, curves: state.curves }
     } else {
       const saved = await readSidecar(photoPath)
-      adjustmentsClipboard.current = saved ?? {
+      adjustmentsClipboard.current = saved === null ? {
         adjustments: buildInitialAdjustments(),
         curves: buildDefaultCurves(),
-        cropRegion: null,
-        cropRatio: 'Original',
-        cropOrientation: DEFAULT_CROP_ORIENTATION,
-        masks: [],
-        orientation: IDENTITY_ORIENTATION,
-        geometry: IDENTITY_GEOMETRY,
-      }
+      } : { adjustments: saved.adjustments, curves: saved.curves }
     }
     setHasCopiedAdjustments(true)
   }
@@ -604,12 +614,12 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const pasteAdjustments = () => {
     const snapshot = adjustmentsClipboard.current
     if (snapshot === null) return
-    dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot })
+    dispatch({ type: 'PASTE_ADJUSTMENTS', ...snapshot })
     dispatch({ type: 'COMMIT' })
   }
 
   const persistSnapshot = async (path: string | null, editorState: EditorStoreState): Promise<void> => {
-    if (path === null) return
+    if (path === null || editorState.image?.preview) return
     if (!hasNonDefaultEdits(editorState)) {
       // A reset is a real edit: remove the file so the strip stops marking the
       // photo, and so the edited sort immediately moves it back down.
@@ -713,6 +723,26 @@ export function EditorProvider({ children }: EditorProviderProps) {
     try {
       dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
 
+      const cached = sidecarPath === null ? undefined : denoisedImages.current.get(sidecarPath)
+      if (cached !== undefined) {
+        const bitmap = await createImageBitmap(cached.bitmap)
+        if (stale()) {
+          bitmap.close()
+          return
+        }
+        releaseImage()
+        bitmapRef.current = bitmap
+        const image = { ...cached, bitmap }
+        dispatch({ type: 'SET_IMAGE', image })
+        if (savedSnapshot !== null) {
+          const usable = usableSnapshot(savedSnapshot, image.width, image.height)
+          lastSavedSnapshot.current = JSON.stringify(usable)
+          dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot: usable })
+        }
+        dispatch({ type: 'REPLACE_IMAGE', image, nativeDenoised: true })
+        return
+      }
+
       // Cheap first frame. For a folder photo the library hands us the cached
       // JPEG — no disk read, no demosaic. For a picked/dropped file the browser
       // scales during decode. RAW drops have no browser preview and skip it.
@@ -754,7 +784,11 @@ export function EditorProvider({ children }: EditorProviderProps) {
           },
         })
         if (savedSnapshot !== null) {
-          dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot: savedSnapshot })
+          // Sidecar coordinates refer to the full image, not its thumbnail.
+          // Restore pixel-based edits only once the full frame is available.
+          dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot: {
+            ...savedSnapshot, cropRegion: null, masks: [],
+          } })
         }
         previewShown = true
       } else if (sidecarPath !== null) {
@@ -814,13 +848,19 @@ export function EditorProvider({ children }: EditorProviderProps) {
         releaseImage()
         bitmapRef.current = decoded.bitmap
         dispatch({ type: 'SET_IMAGE', image })
-        if (savedSnapshot !== null) {
-          dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot: savedSnapshot })
-        }
+      }
+      if (savedSnapshot !== null) {
+        const usable = usableSnapshot(savedSnapshot, image.width, image.height)
+        lastSavedSnapshot.current = JSON.stringify(usable)
+        dispatch(previewShown
+          ? { type: 'RESTORE_SNAPSHOT_SPATIAL', snapshot: usable }
+          : { type: 'RESTORE_EDIT_SNAPSHOT', snapshot: usable })
       }
     } catch (error) {
+      if (stale()) return
       logger.error('loadImage failed', error)
       dispatch({ type: 'SET_IMAGE_STATUS', status: 'error' })
+      throw error
     }
   }
 
@@ -874,6 +914,12 @@ export function EditorProvider({ children }: EditorProviderProps) {
         sigma: chromaSigma,
         lumaShape: lumaShapeCurve(current.noise),
       })
+      const path = activeSidecarPath.current
+      if (path !== null) {
+        const cachedBitmap = await createImageBitmap(filtered)
+        denoisedImages.current.get(path)?.bitmap.close()
+        denoisedImages.current.set(path, { ...current, bitmap: cachedBitmap, denoised: true })
+      }
       // El bitmap original sigue intacto: solo se sustituye si no se detuvo.
       // Codificarlo aquí, antes de cerrarlo, es lo que permite compararlo después.
       const previous = current.bitmap
