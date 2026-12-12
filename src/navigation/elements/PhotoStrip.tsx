@@ -11,6 +11,7 @@ import { useEditorStatus } from '../../editor/editorContext'
 import { useContextMenu } from 'mantine-contextmenu'
 import { usePhotoActions } from '../../editor/photoActions'
 import { formatAperture, formatShutterSpeed } from '../../utils'
+import { IconRefresh } from '@tabler/icons-react';
 
 /** Accent-insensitive, case-insensitive key for matching file names. */
 const normalize = (value: string): string =>
@@ -166,6 +167,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
     selectedIndex,
     loading,
     folderPath,
+    openPath,
     errorKey,
     runAction,
     clearFolder,
@@ -679,6 +681,18 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   }, [loadingPreviews, onLoadingChange])
 
   useEffect(() => () => onLoadingChange(false), [onLoadingChange])
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async() => {
+    if(!folderPath) return;
+
+    try {
+      setRefreshing(true);
+      folderPath && await openPath(folderPath, true);
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const label = t('folderNav.openPhoto')
   const rawLabel = t('folderNav.rawPreview')
@@ -710,6 +724,18 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
                 : `${matches.length} / ${photos.length}`}
             </Badge>
           )}
+          <Tooltip label={t('folderNav.refreshFolder')}>
+            <ActionIcon
+              variant='subtle'
+              aria-label={t('folderNav.refreshFolder')}
+              disabled={!folderPath || isDenoising}
+              onClick={async() => {
+                void handleRefresh()
+              }}
+            >
+              <IconRefresh className={refreshing ? classes.loading : undefined} size={16}/>
+            </ActionIcon>
+          </Tooltip>
         </Group>
         <Group gap="xs" wrap="nowrap">
           <button

@@ -28,6 +28,7 @@ import type {
 import { explorerLabel } from '../../editor/useFileExplorer'
 import { usePreferences } from '../../preferences/PreferencesProvider'
 import classes from '../styles/FileExplorer.module.css'
+import photoStripClasses from '../styles/PhotoStrip.module.css'
 import { ContextMenuItemOptions, useContextMenu } from 'mantine-contextmenu'
 import { IconFolder } from '@tabler/icons-react'
 
@@ -174,6 +175,7 @@ export function FileExplorer({ explorer, onSelectFolder, onOpenFolder, onClose, 
   const [renameError, setRenameError] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
   const [mutating, setMutating] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
   const blocked = disabled || explorer.loading
   const needle = normalize(query.trim())
 
@@ -202,6 +204,16 @@ export function FileExplorer({ explorer, onSelectFolder, onOpenFolder, onClose, 
     if (mutating) return
     setRenameTarget(null)
     setRenameError(null)
+  }
+
+  const refreshExplorer = async () => {
+    if (explorer.path === null || refreshing) return
+    setRefreshing(true)
+    try {
+      await explorer.refresh()
+    } finally {
+      setRefreshing(false)
+    }
   }
 
   const confirmRename = async () => {
@@ -327,10 +339,10 @@ export function FileExplorer({ explorer, onSelectFolder, onOpenFolder, onClose, 
             variant="subtle"
             size="sm"
             aria-label={t('folderNav.refresh')}
-            disabled={blocked || explorer.path === null}
-            onClick={() => void explorer.refresh()}
+            disabled={blocked || explorer.path === null || refreshing}
+            onClick={() => void refreshExplorer()}
           >
-            <ArrowsClockwiseIcon size={16} />
+            <ArrowsClockwiseIcon className={refreshing ? photoStripClasses.loading : undefined} size={16} />
           </ActionIcon>
         </Tooltip>
         <Tooltip label={t('folderNav.closeExplorer')} withArrow>

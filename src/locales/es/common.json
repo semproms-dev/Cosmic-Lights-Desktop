@@ -723,6 +723,7 @@
     "forward": "Adelante",
     "up": "Subir un nivel",
     "refresh": "Actualizar",
+    "refreshFolder": "Actualizar la carpeta",
     "unsupportedFile": "Archivo no compatible",
     "computer": "Este equipo",
     "pathNotAllowed": "Esta ubicación no se puede explorar.",

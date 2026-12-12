@@ -654,6 +654,7 @@
     "forward": "Endavant",
     "up": "Puja un nivell",
     "refresh": "Actualitza",
+    "refreshFolder": "Actualitza la carpeta",
     "unsupportedFile": "Fitxer no compatible",
     "computer": "Aquest equip",
     "pathNotAllowed": "Aquesta ubicació no es pot explorar.",

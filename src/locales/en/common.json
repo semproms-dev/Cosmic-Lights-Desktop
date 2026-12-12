@@ -723,6 +723,7 @@
     "forward": "Forward",
     "up": "Up one level",
     "refresh": "Refresh",
+    "refreshFolder": "Refresh the folder",
     "unsupportedFile": "Unsupported file",
     "computer": "This computer",
     "pathNotAllowed": "This location cannot be browsed.",

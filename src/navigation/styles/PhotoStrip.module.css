@@ -342,3 +342,18 @@
 .error {
   margin: 0;
 }
+
+.loading {
+  display: inline-block;
+  animation: rotation 2s infinite linear;
+  cursor: pointer;
+}
+
+@keyframes rotation {
+  50% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
