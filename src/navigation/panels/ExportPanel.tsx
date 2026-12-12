@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, SegmentedControl, Stack, Text, Title, Checkbox, Alert } from '@mantine/core';
-import { IconInfoCircle } from '@tabler/icons-react';
+import { IconCheck, IconInfoCircle } from '@tabler/icons-react';
 import { ControlSlider } from '../../components/sliders/elements/ControlSlider';
 import { useEditor } from '../../editor/editorContext';
 import { WebGLRenderer } from '../../editor/gl/renderer';
@@ -8,6 +8,7 @@ import { compileCurveTexture } from '../../editor/curvesMath';
 import { toRenderAdjustments } from '../../editor/renderAdjustments';
 import { logger } from '../../logger';
 import { FORMAT_CAPS, type ExportFormat } from '../../editor/exportFormats';
+import { notifications } from '@mantine/notifications';
 import {
   exportDimensions,
   exportExtension,
@@ -20,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { isTauri } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile } from '@tauri-apps/plugin-fs';
+import { usePreferences } from '../../preferences/PreferencesProvider';
 
 const availableFormats = Object.values(FORMAT_CAPS).filter(
   (f) => f.encoder === 'native' && f.isAvailable === true
@@ -60,6 +62,7 @@ const embedExif = async (
 export function ExportPanel() {
   const { t } = useTranslation(['common']);
   const { image, adjustments, curves, cropRegion, masks, maskAlphas, orientation, geometry } = useEditor();
+  const {preferences} = usePreferences();
   const [format, setFormat] = useState('JPEG');
   const [quality, setQuality] = useState(90);
   const [loading, setLoading] = useState(false);
@@ -202,6 +205,21 @@ export function ExportPanel() {
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
+      notifications.show({
+        color: 'green',
+        icon: <IconCheck size={22} stroke={3} />,
+        title: (
+          <Text fw={600} style={{ fontSize: preferences.fontSize + 1 }}>
+            {t('export.successTitle')}
+          </Text>
+        ),
+        message: (
+          <Text fw={600} style={{ fontSize: preferences.fontSize }}>
+            {t('export.successMessage', { fileName })}
+          </Text>
+        ),
+        position: 'top-center',
+      });
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
       logger.error('Export failed', err);
@@ -209,6 +227,7 @@ export function ExportPanel() {
     } finally {
       setLoading(false);
     }
+
   };
 
   return (
@@ -265,7 +284,7 @@ export function ExportPanel() {
         onChange={setQuality}
       />
       }
-      <Button onClick={handleExport} disabled={!image} loading={loading}>{t('export.exportImage')}</Button>
+      <Button color='gray' onClick={handleExport} disabled={!image} loading={loading}>{t('export.exportImage')}</Button>
       {exportError && <Alert color="red">{t('export.error')}</Alert>}
       {!desktop && !supported && (
         <Alert icon={<IconInfoCircle />} title={t('export.downloadsFolder')} color="info">

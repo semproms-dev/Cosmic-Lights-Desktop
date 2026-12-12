@@ -6,6 +6,8 @@ import { PreferencesProvider, usePreferences } from './preferences/PreferencesPr
 import { WelcomeScreen } from './components/welcome/WelcomeScreen'
 import { UserGuidePromptModal } from './components/modals/UserGuidePrompt.modal'
 import type { StartupAction } from './EditorRuntime'
+import { Notifications } from '@mantine/notifications';
+import '@mantine/notifications/styles.css';
 import '@mantine/core/styles.css'
 import './App.css'
 
@@ -66,6 +68,13 @@ function AppShell() {
 
   return (
     <MantineProvider theme={theme} defaultColorScheme={colorScheme}>
+      <Notifications
+        autoClose={8000}
+        containerWidth="min(560px, calc(100vw - 2rem))"
+        styles={{
+          notification: { minHeight: 82, padding: '1rem 1.25rem' },
+        }}
+      />
       <ColorSchemeSync appearance={colorScheme} />
       {startupAction === null ? (
         <WelcomeScreen

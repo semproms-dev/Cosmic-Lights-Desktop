@@ -352,6 +352,8 @@
     "includeCamera": "Inclou metadades de la càmera",
     "quality": "Qualitat",
     "exportImage": "Exporta la imatge",
+    "successTitle": "Exportació completada",
+    "successMessage": "La imatge {{fileName}} s’ha exportat correctament.",
     "jpegImage": "Imatge JPEG",
     "imageType": "Imatge {{format}}",
     "downloadsFolder": "Carpeta de baixades",

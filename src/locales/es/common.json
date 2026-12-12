@@ -358,6 +358,8 @@
     "includeCamera": "Incluir metadatos de cámara",
     "quality": "Calidad",
     "exportImage": "Exportar imagen",
+    "successTitle": "Exportación completada",
+    "successMessage": "La imagen {{fileName}} se ha exportado correctamente.",
     "jpegImage": "Imagen JPEG",
     "imageType": "Imagen {{format}}",
     "downloadsFolder": "Carpeta de descargas",

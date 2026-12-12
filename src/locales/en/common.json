@@ -358,6 +358,8 @@
     "includeCamera": "Include camera metadata",
     "quality": "Quality",
     "exportImage": "Export image",
+    "successTitle": "Export complete",
+    "successMessage": "The image {{fileName}} was exported successfully.",
     "jpegImage": "JPEG image",
     "imageType": "{{format}} image",
     "downloadsFolder": "Downloads folder",
