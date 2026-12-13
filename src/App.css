@@ -167,7 +167,8 @@ html[data-high-contrast='on'] {
      `overflow: auto` se encarga del scroll. Reservar 5rem extra dejaba un hueco
      de 80px bajo el panel, porque la barra inferior mide 3.25rem, no 5rem. */
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: var(--mantine-spacing-md);
   background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
   border-inline: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
@@ -177,22 +178,18 @@ html[data-high-contrast='on'] {
 }
 
 .adjustments-panel-shell-right {
-  overflow: hidden;
   animation-name: slideFromRight;
 }
 
 .adjustments-panel-shell-left {
-  overflow: hidden;
   animation-name: slideFromLeft;
 }
 
 .adjustments-panel-shell-right.adjustments-panel-shell-closing {
-  overflow: hidden;
   animation-name: slideToRight;
 }
 
 .adjustments-panel-shell-left.adjustments-panel-shell-closing {
-  overflow: hidden;
   animation-name: slideToLeft;
 }
 
