@@ -308,7 +308,11 @@
   "settings": {
     "general": "General",
     "language": "Language",
-    "panelPosition": "Panel position",
+    "panelPosition": "Adjustment panel position",
+    "adjustmentPanelPosition": "Adjustment panel position",
+    "optionsMenuPosition": "Options menu position",
+    "carouselPosition": "Photo carousel position",
+    "lateralMenuPosition": "Side menu position",
     "menuPosition": "Menu position",
     "navBarPosition": "Toolbar position",
     "top": "Top",

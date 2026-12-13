@@ -302,7 +302,11 @@
   "settings": {
     "general": "General",
     "language": "Idioma",
-    "panelPosition": "Posició del panell",
+    "panelPosition": "Posició del panell d'ajustos",
+    "adjustmentPanelPosition": "Posició del panell d'ajustos",
+    "optionsMenuPosition": "Posició del menú d'opcions",
+    "carouselPosition": "Posició del carrusel de fotos",
+    "lateralMenuPosition": "Posició del menú lateral",
     "menuPosition": "Posició del menú",
     "navBarPosition": "Posició de la barra superior",
     "top": "Dalt",

@@ -26,11 +26,13 @@ interface PreferencesContextValue {
   preferences: Preferences
   setPanelPosition: (value: PanelPosition) => void
   setExplorerPosition: (value: PanelPosition) => void
+  setLateralMenuPosition: (value: PanelPosition) => void
   setFontSize: (value: number) => void
   setLanguage: (value: LanguageCode) => void
   setHelpers: (value: boolean) => void
   setMenuPosition: (value: MenuPosition) => void
   setNavBarPosition: (value: NavBarPosition) => void
+  setCarouselPosition: (value: NavBarPosition) => void
   setReduceMotion: (value: boolean) => void
   setHighContrast: (value: HighContrast) => void
   setFocusRing: (value: FocusRing) => void
@@ -104,11 +106,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     preferences,
     setPanelPosition: panelPosition => update({ panelPosition }),
     setExplorerPosition: explorerPosition => update({ explorerPosition }),
+    setLateralMenuPosition: lateralMenuPosition => update({ lateralMenuPosition }),
     setFontSize: fontSize => update({ fontSize: Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, Math.round(fontSize))) }),
     setLanguage: language => update({ language }),
     setHelpers: helper => update({ helper }),
     setMenuPosition: menuPosition => update({ menuPosition }),
     setNavBarPosition: navBarPosition => update({ navBarPosition }),
+    setCarouselPosition: carouselPosition => update({ carouselPosition }),
     setReduceMotion: reduceMotion => update({ reduceMotion }),
     setHighContrast: highContrast => update({ highContrast }),
     setFocusRing: focusRing => update({ focusRing }),

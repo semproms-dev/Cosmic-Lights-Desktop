@@ -92,6 +92,8 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   // The folder tree is a dockable panel, independent of the editing tools: on
   // desktop it starts open on the left, like Lightroom Classic.
   const [explorerOpen, setExplorerOpen] = useState(() => isTauri())
+  const [explorerClosing, setExplorerClosing] = useState(false)
+  const [panelClosing, setPanelClosing] = useState(false)
   const [previewsLoading, setPreviewsLoading] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false);
   const [trashOpened, { open: openTrash, close: closeTrash }] = useDisclosure(false)
@@ -105,11 +107,13 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   const startupActionHandled = useRef<StartupAction | null>(null)
   const ActivePanel = PANELS[activeTool];
   const explorerOnLeft = preferences.explorerPosition === 'left'
-  const stageOrder = explorerOpen && explorerOnLeft ? 1 : (preferences.panelPosition === 'left' ? 1 : 0)
-  const toolsOrder = preferences.panelPosition === 'left' ? 0 : (explorerOpen ? 2 : 1)
+  const panelOnLeft = preferences.panelPosition === 'left';
+  const explorerVisible = explorerOpen || explorerClosing
+  const stageOrder = explorerVisible && explorerOnLeft ? 1 : (preferences.panelPosition === 'left' ? 1 : 0)
+  const toolsOrder = preferences.panelPosition === 'left' ? 0 : (explorerVisible ? 2 : 1)
   // The nav bar stays on the explorer's configured side whether the panel is
   // open or closed; toggling the explorer must not move it.
-  const navSide = preferences.explorerPosition
+  const navSide = preferences.lateralMenuPosition
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -211,10 +215,21 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
     }
     if (key === 'explorer') {
       if (!explorerOpen && explorer.path === null) void explorer.openLocation('home')
-      setExplorerOpen((open) => !open)
+      if (explorerOpen) {
+        setExplorerClosing(true)
+        setExplorerOpen(false)
+      } else {
+        setExplorerClosing(false)
+        setExplorerOpen(true)
+      }
       return
     }
-    setActiveTool((current) => (current === key ? '' : key))
+    if (activeTool === key) {
+      setPanelClosing((closing) => !closing)
+      return
+    }
+    setPanelClosing(false)
+    setActiveTool(key)
   }
 
   const handleTrashBulkAction = (action: 'restore' | 'delete') => {
@@ -325,10 +340,16 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                 onToggleFullScreen={toggleFullscreen}
                 menuPosition={preferences.menuPosition}
                 navBarPosition={preferences.navBarPosition}
+                styleOrder={preferences.navBarPosition === 'bottom' ? 2 : 0}
                 disabled={previewsLoading}
               />
               <OpenImageButton fileInputRef={fileInputRef} />
-              <div className="editor-layout" inert={previewsLoading} aria-busy={previewsLoading}>
+              <div
+                className="editor-layout"
+                inert={previewsLoading}
+                aria-busy={previewsLoading}
+                style={{ order: preferences.carouselPosition === 'top' ? 2 : 1 }}
+              >
                 <div
                   className="editor-stage"
                   aria-label={t('app.editorArea')}
@@ -357,32 +378,41 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                       overlayMaskId={overlayMaskId}
                       objectMaskId={objectMaskId}
                     />
-                    {activeTool === 'crop' && <CropOverlay onDone={() => setActiveTool('')} />}
+                    {activeTool === 'crop' && <CropOverlay onDone={() => setPanelClosing(true)} />}
                     {gradientMaskId !== null && <GradientOverlay maskId={gradientMaskId} />}
                     {radialMaskId !== null && <RadialOverlay maskId={radialMaskId} />}
                     {objectMaskId !== null && <ObjectPromptOverlay maskId={objectMaskId} />}
                   </div>
                 </div>
-                {explorerOpen && (
+                {(explorerOpen || explorerClosing) && (
                   <aside
-                    className="adjustments-panel-shell"
+                    className={`${explorerOnLeft ? 'adjustments-panel-shell-left' : 'adjustments-panel-shell-right'}${explorerClosing ? ' adjustments-panel-shell-closing' : ''}`}
                     aria-label={t('folderNav.explorer')}
                     style={{ order: explorerOnLeft ? 0 : 2 }}
+                    onAnimationEnd={(event) => {
+                      if (explorerClosing && event.target === event.currentTarget) setExplorerClosing(false)
+                    }}
                   >
                     <FileExplorer
                       explorer={explorer}
                       onSelectFolder={handleSelectTreeFolder}
                       onOpenFolder={handleOpenFolder}
-                      onClose={() => setExplorerOpen(false)}
+                      onClose={() => { setExplorerClosing(true); setExplorerOpen(false) }}
                       disabled={previewsLoading}
                     />
                   </aside>
                 )}
-                {ActivePanel !== undefined && (
+                {ActivePanel !== undefined && activeTool !== '' && (
                   <aside
-                    className="adjustments-panel-shell"
+                    className={`${panelOnLeft ? 'adjustments-panel-shell-left' : 'adjustments-panel-shell-right'}${panelClosing ? ' adjustments-panel-shell-closing' : ''}`}
                     aria-label={t('app.toolPanel', { tool: t(`nav.${activeTool}`) })}
                     style={{ order: toolsOrder }}
+                    onAnimationEnd={(event) => {
+                      if (panelClosing && event.target === event.currentTarget) {
+                        setPanelClosing(false)
+                        setActiveTool('')
+                      }
+                    }}
                   >
                     <Suspense fallback={<Loader size="sm" />}>
                       <ActivePanel />
@@ -398,7 +428,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                   disabled={previewsLoading}
                 />
               </div>
-              <PhotoStrip library={photoLibrary} onLoadingChange={setPreviewsLoading} />
+              <PhotoStrip library={photoLibrary} onLoadingChange={setPreviewsLoading} position={preferences.carouselPosition} />
               <Modal
                 opened={aboutOpened}
                 onClose={closeAbout}

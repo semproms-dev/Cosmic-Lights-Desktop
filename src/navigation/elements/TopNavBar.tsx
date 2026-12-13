@@ -28,6 +28,7 @@ interface TopNavBarProps {
   onToggleFullScreen: () => void
   menuPosition: 'left' | 'right'
   navBarPosition: 'top' | 'bottom'
+  styleOrder?: number
   disabled?: boolean
 }
 
@@ -39,6 +40,7 @@ export function TopNavBar({
   onToggleFullScreen,
   menuPosition,
   navBarPosition,
+  styleOrder = 0,
   disabled = false,
 }: TopNavBarProps) {
   const { t } = useTranslation(['common'])
@@ -129,7 +131,7 @@ export function TopNavBar({
         aria-label={t('nav.mainToolbar')}
         aria-busy={disabled}
         inert={disabled}
-        style={{ order: navBarPosition === 'bottom' ? 2 : 0 }}
+        style={{ order: styleOrder }}
       >
         <Group gap="xs" w="100%" justify={menuPosition === 'right' ? 'flex-end' : 'flex-start'}>
           {items.map(({ label, icon: Icon, onClick, disabled: itemDisabled }) => (

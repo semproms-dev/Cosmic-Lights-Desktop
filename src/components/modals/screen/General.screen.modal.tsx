@@ -14,12 +14,14 @@ export function General({ compact = false }: { compact?: boolean }) {
     preferences,
     setPanelPosition,
     setExplorerPosition,
+    setLateralMenuPosition,
     setAppearance,
     setTheme,
     setFontSize,
     setHelpers,
     setMenuPosition,
     setNavBarPosition,
+    setCarouselPosition,
     setLanguage,
   } = usePreferences()
   const { t } = useTranslation(['common'])
@@ -35,7 +37,7 @@ export function General({ compact = false }: { compact?: boolean }) {
         <>
           <Fieldset variant='unstyled' legend={t('settings.position')} className={classes.settingsFieldset} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
             <Group className={classes.group}>
-              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.panelPosition')}</Text>
+              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.adjustmentPanelPosition')}</Text>
               <Select
                 value={preferences.panelPosition}
                 onChange={value => value && setPanelPosition(value as PanelPosition)}
@@ -56,17 +58,11 @@ export function General({ compact = false }: { compact?: boolean }) {
               />
             </Group>
             <Group className={classes.group}>
-              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.menuPosition')}</Text>
-              <Select
-                value={preferences.menuPosition}
-                onChange={value => value && setMenuPosition(value as PanelPosition)}
-                data={PANEL_POSITION_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
-                w={140}
-                allowDeselect={false}
-              />
+              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.lateralMenuPosition')}</Text>
+              <Select value={preferences.lateralMenuPosition} onChange={value => value && setLateralMenuPosition(value as PanelPosition)} data={PANEL_POSITION_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))} w={140} allowDeselect={false} />
             </Group>
             <Group className={classes.group}>
-              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.navBarPosition')}</Text>
+              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.optionsMenuPosition')}</Text>
               <Select
                 value={preferences.navBarPosition}
                 onChange={value => value && setNavBarPosition(value as NavBarPosition)}
@@ -74,6 +70,10 @@ export function General({ compact = false }: { compact?: boolean }) {
                 w={140}
                 allowDeselect={false}
               />
+            </Group>
+            <Group className={classes.group}>
+              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.carouselPosition')}</Text>
+              <Select value={preferences.carouselPosition} onChange={value => value && setCarouselPosition(value as NavBarPosition)} data={[{ value: 'top', label: t('settings.top') }, { value: 'bottom', label: t('settings.bottom') }]} w={140} allowDeselect={false} />
             </Group>
           </Fieldset>
 

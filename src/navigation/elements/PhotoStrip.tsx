@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
-import { ActionIcon, Badge, Group, Loader, Radio, RadioGroup, Scroller, Select, Text, TextInput, Tooltip } from '@mantine/core'
+import { ActionIcon, Badge, Collapse, Group, Loader, Radio, RadioGroup, Scroller, Select, Text, TextInput, Tooltip } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { FolderOpenIcon, ImagesIcon, MagnifyingGlassIcon, MinusIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react'
@@ -140,6 +140,7 @@ interface PhotoStripProps {
   library: PhotoLibrary
   /** Lets the app suspend the rest of the UI until the visible previews exist. */
   onLoadingChange: (loading: boolean) => void
+  position?: 'top' | 'bottom'
 }
 
 /** Pixels moved by the Scroller chevrons and by the scrollbar's arrow keys. */
@@ -159,7 +160,7 @@ const NO_INDICES: ReadonlySet<number> = new Set()
  * so there is no carousel engine to keep in sync. The slim track underneath
  * mirrors the native scroll position and can be dragged to seek.
  */
-export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
+export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: PhotoStripProps) {
   const { t } = useTranslation(['common'])
   const {
     folderName,
@@ -710,7 +711,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
   // magnifier's room) instead of letting TextInput stretch across the strip.
   const searchWidth = `${searchPlaceholder.length + 1}ch`
   return (
-    <section id="photo-strip" className={classes.strip} aria-label={t('folderNav.stripTitle')}>
+    <section id="photo-strip" className={classes.strip} style={{ order: position === 'top' ? 1 : 3 }} aria-label={t('folderNav.stripTitle')}>
       <div className={classes.header}>
         <Group gap="xs" wrap="nowrap">
           <FolderOpenIcon size={16} aria-hidden="true" />
@@ -804,7 +805,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
         </Group>
       </div>
 
-      {!collapsed && (
+      <Collapse expanded={!collapsed} keepMounted keepMountedMode="display-none" transitionDuration={740} transitionTimingFunction="cubic-bezier(0.22, 1, 0.36, 1)">
         <div id="photo-strip-content" className={classes.content}>
           {selectedPhoto !== null && (
             <div className={classes.selectedExif} aria-live="polite">
@@ -987,7 +988,7 @@ export function PhotoStrip({ library, onLoadingChange }: PhotoStripProps) {
             </div>
           )}
         </div>
-      )}
+      </Collapse>
     </section>
   )
 }

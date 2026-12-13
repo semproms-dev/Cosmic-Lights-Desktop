@@ -29,11 +29,13 @@ export const UI_SIZE_OPTIONS: ReadonlyArray<{ value: UiSize; labelKey: string }>
 export interface Preferences {
   panelPosition: PanelPosition
   explorerPosition: PanelPosition
+  lateralMenuPosition: PanelPosition
   fontSize: number
   language: LanguageCode
   helper: boolean
   menuPosition: MenuPosition
   navBarPosition: NavBarPosition
+  carouselPosition: NavBarPosition
   reduceMotion: boolean
   highContrast: HighContrast
   focusRing: FocusRing
@@ -45,11 +47,13 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = {
   panelPosition: 'right',
   explorerPosition: 'left',
+  lateralMenuPosition: 'right',
   fontSize: 16,
   language: 'es',
   helper: true,
-  menuPosition: 'left',
+  menuPosition: 'right',
   navBarPosition: 'top',
+  carouselPosition: 'bottom',
   reduceMotion: false,
   highContrast: 'auto',
   focusRing: 'auto',
