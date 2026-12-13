@@ -19,7 +19,6 @@ export function General({ compact = false }: { compact?: boolean }) {
     setTheme,
     setFontSize,
     setHelpers,
-    setMenuPosition,
     setNavBarPosition,
     setCarouselPosition,
     setLanguage,

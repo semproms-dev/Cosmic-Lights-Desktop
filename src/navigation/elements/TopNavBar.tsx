@@ -39,7 +39,6 @@ export function TopNavBar({
   fullScreen,
   onToggleFullScreen,
   menuPosition,
-  navBarPosition,
   styleOrder = 0,
   disabled = false,
 }: TopNavBarProps) {
