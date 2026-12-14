@@ -1937,7 +1937,10 @@ export class WebGLRenderer {
       : ''
     const newKey = `${adjustments.exposure}|${adjustments.contrast}|${adjustments.highlights}|${adjustments.shadows}|${adjustments.whites}|${adjustments.blacks}|${adjustments.temperature}|${adjustments.tint}|${adjustments.vibrance}|${adjustments.saturation}|${adjustments.template}|${adjustments.gradeShadowHue}|${adjustments.gradeShadowSat}|${adjustments.gradeShadowLum}|${adjustments.gradeMidHue}|${adjustments.gradeMidSat}|${adjustments.gradeMidLum}|${adjustments.gradeHighHue}|${adjustments.gradeHighSat}|${adjustments.gradeHighLum}|${adjustments.gradeBlending}|${adjustments.gradeBalance}|${adjustments.sharpness}|${adjustments.threshold}|${adjustments.colorNoise}|${adjustments.luminanceNoise}|${adjustments.luminanceDetail}|${adjustments.clarity}|${adjustments.dehaze}|${adjustments.texture}|mx(${Array.from(this.mixerUniforms(adjustments)).join(',')})|${needsBlur ? 'b' : 'n'}|${maskTextureKey}|${masks.length}|${masks.map((m) => `${m.id}:${m.version}:${m.refinementKey ?? ''}`).join(',')}`
 
-    const cacheValid = (viewOnly || maskOnly) && this.developedKey === newKey
+    // Mask stacking alternates between developed and developed2. With two or
+    // more masks it overwrites the original develop, so a brush redraw must
+    // rebuild that base before applying the stack again.
+    const cacheValid = viewOnly && !maskOnly && this.developedKey === newKey
 
     // Only re-run passes 0-3 when something in the pipeline has changed.
     if (!cacheValid) {
@@ -2047,9 +2050,8 @@ export class WebGLRenderer {
 
     }
 
-    // A live brush stroke changes only its mask texture. When the base developed
-    // image is cached, skip noise reduction and the full-image develop pass, but
-    // rebuild the mask stack and its dependent blur/composite inputs.
+    // A live brush stroke changes its mask texture and must rebuild the stack
+    // and its dependent blur/composite inputs from a fresh base develop.
     if (!cacheValid || maskOnly) {
       // ── Mask stacking: re-develop the image once per mask with that mask's own
       // adjustments and blend by its alpha, ping-ponging between the two developed
