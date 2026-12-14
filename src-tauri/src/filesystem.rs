@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_fs::FsExt;
 
-fn is_unsafe_unix_dir(path: &Path) -> bool {
+pub(crate) fn is_unsafe_unix_dir(path: &Path) -> bool {
     let raw = path.to_string_lossy();
     let clean = raw.trim_end_matches('/');
     clean.is_empty()
@@ -27,7 +27,7 @@ fn canonical_existing_dir(path: &str) -> Result<PathBuf, String> {
     Ok(canonical)
 }
 
-fn validate_dir_name(name: &str) -> Result<&str, String> {
+pub(crate) fn validate_dir_name(name: &str) -> Result<&str, String> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
         return Err("Folder name cannot be empty".to_string());
@@ -46,7 +46,11 @@ fn validate_dir_name(name: &str) -> Result<&str, String> {
 }
 
 #[tauri::command]
-pub fn create_directory(app: AppHandle, parent_path: String, name: String) -> Result<String, String> {
+pub fn create_directory(
+    app: AppHandle,
+    parent_path: String,
+    name: String,
+) -> Result<String, String> {
     let name = validate_dir_name(&name)?;
     let parent = canonical_existing_dir(&parent_path)?;
     if !app.fs_scope().is_allowed(&parent) {
@@ -81,8 +85,8 @@ pub fn delete_directory(app: AppHandle, path: String) -> Result<(), String> {
         return Err("The folder is outside the granted filesystem scope".to_string());
     }
 
-    let mut entries = fs::read_dir(&target)
-        .map_err(|error| format!("Could not inspect the folder: {error}"))?;
+    let mut entries =
+        fs::read_dir(&target).map_err(|error| format!("Could not inspect the folder: {error}"))?;
     if entries
         .next()
         .transpose()
@@ -146,7 +150,7 @@ pub fn rename_directory(app: AppHandle, path: String, name: String) -> Result<St
     Ok(destination.to_string_lossy().into_owned())
 }
 
-fn validate_file_name(name: &str) -> Result<&str, String> {
+pub(crate) fn validate_file_name(name: &str) -> Result<&str, String> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
         return Err("File name cannot be empty".to_string());
@@ -247,4 +251,48 @@ pub fn rename_photo(
         path: destination.to_string_lossy().into_owned(),
         name: new_name.to_string(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validates_directory_names_and_trims_outer_spaces() {
+        assert_eq!(validate_dir_name("  Summer trip  "), Ok("Summer trip"));
+        for name in ["", "   "] {
+            assert!(validate_dir_name(name).is_err());
+        }
+        for name in [".", "..", "../escape", "a/b", "a\\b", "bad\nname"] {
+            assert!(validate_dir_name(name).is_err(), "accepted {name:?}");
+        }
+    }
+
+    #[test]
+    fn validates_photo_names_and_keeps_filename_extension_available() {
+        assert_eq!(validate_file_name("  edited.RAW  "), Ok("edited.RAW"));
+        for name in [
+            "",
+            " ",
+            ".",
+            "..",
+            "../photo.raw",
+            "x/y.raw",
+            "x\\y.raw",
+            "bad\tname.raw",
+        ] {
+            assert!(validate_file_name(name).is_err(), "accepted {name:?}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn blocks_system_roots_and_children_but_allows_normal_locations() {
+        for path in ["/", "/proc", "/proc/1", "/sys", "/dev", "/run/user"] {
+            assert!(is_unsafe_unix_dir(Path::new(path)), "allowed {path}");
+        }
+        for path in ["/home/user", "/private/proc", "/var/run-data"] {
+            assert!(!is_unsafe_unix_dir(Path::new(path)), "blocked {path}");
+        }
+    }
 }

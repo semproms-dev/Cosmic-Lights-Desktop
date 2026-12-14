@@ -149,3 +149,25 @@ The native C implementation of Non-Local Means denoising is based on [this paper
 ## License and third-party assets
 
 Cosmic Lights is distributed under the [GNU Affero General Public License v3.0](LICENSE). Bundled models and runtime components have their own licenses and attribution requirements; see [model notices](public/models/NOTICE.txt) and the [Apache 2.0 license](public/models/LICENSE.txt).
+
+## Tests
+
+Desde este directorio, con Node.js 24 y pnpm 11:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+pnpm typecheck
+pnpm test:coverage
+```
+
+`pnpm test:watch` ejecuta Vitest en modo interactivo. Las pruebas están en
+`tests/`: la lógica utiliza Node y las interfaces usan jsdom con React Testing Library.
+`pnpm test:ui` ejecuta solo las pruebas de interfaz. Los accesos a archivos de Tauri se simulan para no
+modificar fotografías reales. El informe HTML se genera en `coverage/index.html`.
+La cobertura se limita inicialmente al historial, reducer, geometría, rotación y
+sidecars, preferencias, Accesibilidad y bienvenida; todavía no representa la cobertura de toda la aplicación.
+
+El workflow `Tests` ejecuta tipos y cobertura en pull requests y cambios a `main`.
+Esta primera suite no comprueba WebGL, animaciones, modelos IA ni comandos nativos
+Rust: esos comportamientos necesitan pruebas de integración adicionales.

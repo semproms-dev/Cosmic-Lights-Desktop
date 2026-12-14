@@ -148,13 +148,13 @@ export function WelcomeScreen({
         offset={16}
       >
         <div
-          className={classes.visual}
+          className={`${classes.visual} welcome-visual`}
           style={{ '--carousel-duration': `${totalDuration}s` } as CSSProperties}
         >
           {slides.map((slide, index) => (
             <a
               key={slide.src}
-              className={classes.slide}
+              className={`${classes.slide} welcome-slide`}
               href={slide.wikipedia}
               target="_blank"
               rel="noopener noreferrer"

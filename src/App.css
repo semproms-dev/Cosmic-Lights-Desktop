@@ -138,6 +138,12 @@ html[data-reduce-motion] *::after {
   transition-duration: 0s !important;
 }
 
+/* The welcome carousel keeps its timed fade even when other motion is reduced. */
+html[data-reduce-motion] .welcome-visual .welcome-slide {
+  animation-duration: var(--carousel-duration) !important;
+  animation-iteration-count: infinite !important;
+}
+
 html[data-focus-ring='always'] :focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled);
   outline-offset: 2px;

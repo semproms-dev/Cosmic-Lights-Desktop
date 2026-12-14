@@ -36,3 +36,6 @@ welcome-originals/
 
 # Runtime de VC++ que el CI copia antes de empaquetar el instalador de Windows.
 src-tauri/resources/vcrt/
+
+# Informes locales de tests.
+coverage/

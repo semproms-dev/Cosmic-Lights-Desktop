@@ -36,7 +36,10 @@ pub struct TrashEntrySummary {
 impl TrashEntrySummary {
     fn new(entry: TrashEntryManifest, entry_dir: &Path) -> Self {
         Self {
-            stored_path: entry_dir.join(&entry.original_name).to_string_lossy().into_owned(),
+            stored_path: entry_dir
+                .join(&entry.original_name)
+                .to_string_lossy()
+                .into_owned(),
             id: entry.id,
             original_path: entry.original_path,
             original_name: entry.original_name,
@@ -54,11 +57,15 @@ fn entries_directory(app: &AppHandle) -> Result<PathBuf, String> {
         .map_err(|error| format!("Could not find the app data folder: {error}"))
 }
 
-fn entry_directory(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
+fn entry_directory_from(entries_dir: &Path, id: &str) -> Result<PathBuf, String> {
     if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_digit() || byte == b'-') {
         return Err("Invalid trash entry identifier".to_string());
     }
-    Ok(entries_directory(app)?.join(id))
+    Ok(entries_dir.join(id))
+}
+
+fn entry_directory(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
+    entry_directory_from(&entries_directory(app)?, id)
 }
 
 fn read_manifest(path: &Path, expected_id: Option<&str>) -> Result<TrashEntryManifest, String> {
@@ -106,7 +113,10 @@ pub fn move_photo_to_trash(
     }
 
     // We should check that the item we send to the trash is not empty or lower than 256B on disk
-    if tags.iter().any(|tag| tag.trim().is_empty() || tag.len() > 256) {
+    if tags
+        .iter()
+        .any(|tag| tag.trim().is_empty() || tag.len() > 256)
+    {
         return Err("Photo tags must be non-empty and at most 256 bytes".to_string());
     }
 
@@ -239,7 +249,8 @@ pub fn list_trash_entries(app: AppHandle) -> Result<Vec<TrashEntrySummary>, Stri
         .map_err(|error| format!("Could not list the CosmicLights trash: {error}"))?;
     let mut summaries: Vec<TrashEntrySummary> = Vec::new();
     for item in entries {
-        let item = item.map_err(|error| format!("Could not read the CosmicLights trash: {error}"))?;
+        let item =
+            item.map_err(|error| format!("Could not read the CosmicLights trash: {error}"))?;
         if !item
             .file_type()
             .map_err(|error| format!("Could not inspect a trash entry: {error}"))?
@@ -268,7 +279,8 @@ pub fn count_trash_entries(app: AppHandle) -> Result<usize, String> {
         .map_err(|error| format!("Could not list the CosmicLights trash: {error}"))?;
     let mut count = 0;
     for item in entries {
-        let item = item.map_err(|error| format!("Could not read the CosmicLights trash: {error}"))?;
+        let item =
+            item.map_err(|error| format!("Could not read the CosmicLights trash: {error}"))?;
         if !item
             .file_type()
             .map_err(|error| format!("Could not inspect a trash entry: {error}"))?
@@ -298,7 +310,8 @@ pub fn restore_photo_from_trash(app: AppHandle, id: String) -> Result<TrashEntry
     if destination_photo.exists() {
         return Err("A file with the original name already exists in that folder".to_string());
     }
-    let destination_sidecar = PathBuf::from(format!("{}.cosmiclights", destination_photo.display()));
+    let destination_sidecar =
+        PathBuf::from(format!("{}.cosmiclights", destination_photo.display()));
     if manifest.has_sidecar && destination_sidecar.exists() {
         return Err("The original edit settings file already exists in that folder".to_string());
     }
@@ -319,8 +332,9 @@ pub fn restore_photo_from_trash(app: AppHandle, id: String) -> Result<TrashEntry
         }
     }
 
-    fs::remove_dir_all(&entry_dir)
-        .map_err(|error| format!("The photo was restored, but its trash copy could not be cleared: {error}"))?;
+    fs::remove_dir_all(&entry_dir).map_err(|error| {
+        format!("The photo was restored, but its trash copy could not be cleared: {error}")
+    })?;
     Ok(TrashEntrySummary::new(manifest, &entry_dir))
 }
 
@@ -341,7 +355,8 @@ pub fn empty_trash(app: AppHandle) -> Result<(), String> {
     let entries = fs::read_dir(&entries_dir)
         .map_err(|error| format!("Could not list the CosmicLights trash: {error}"))?;
     for item in entries {
-        let item = item.map_err(|error| format!("Could not read the CosmicLights trash: {error}"))?;
+        let item =
+            item.map_err(|error| format!("Could not read the CosmicLights trash: {error}"))?;
         if !item
             .file_type()
             .map_err(|error| format!("Could not inspect a trash entry: {error}"))?
@@ -351,9 +366,56 @@ pub fn empty_trash(app: AppHandle) -> Result<(), String> {
         }
         let item_path = item.path();
         if read_manifest(&item_path, item.file_name().to_str()).is_ok() {
-            fs::remove_dir_all(&item_path)
-                .map_err(|error| format!("Could not permanently delete the trash contents: {error}"))?;
+            fs::remove_dir_all(&item_path).map_err(|error| {
+                format!("Could not permanently delete the trash contents: {error}")
+            })?;
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir() -> PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "cosmiclights-test-{}-{}",
+            std::process::id(),
+            NEXT_ENTRY_ID.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir_all(&path).unwrap();
+        path
+    }
+
+    #[test]
+    fn entry_ids_reject_path_traversal_and_accept_generated_ids() {
+        assert!(entry_directory_from(Path::new("/tmp"), "123-4").is_ok());
+        for id in ["", "../secret", "1/2", "abc", "1\\2"] {
+            assert!(
+                entry_directory_from(Path::new("/tmp"), id).is_err(),
+                "accepted {id:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn copies_and_syncs_file_contents() {
+        let dir = temp_dir();
+        let source = dir.join("source.raw");
+        let destination = dir.join("copy.raw");
+        fs::write(&source, b"sample photo data").unwrap();
+        copy_and_sync(&source, &destination).unwrap();
+        assert_eq!(fs::read(destination).unwrap(), b"sample photo data");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn copy_failure_does_not_create_destination() {
+        let dir = temp_dir();
+        let result = copy_and_sync(&dir.join("missing"), &dir.join("copy"));
+        assert!(result.is_err());
+        assert!(!dir.join("copy").exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
 }
