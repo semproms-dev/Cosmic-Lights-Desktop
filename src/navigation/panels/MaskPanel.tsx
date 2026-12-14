@@ -187,6 +187,7 @@ export function MasksPanel() {
   // ever having had a status, so it has to be asked separately.
   const activeBusy = active !== null && (
     (maskStatus.get(active.id) !== undefined && maskStatus.get(active.id) !== 'ready')
+    || (activeRefinable && maskStatus.get(active.id) === undefined)
     || awaitingPrompt(active)
   )
 
@@ -277,6 +278,8 @@ export function MasksPanel() {
           <Stack gap={2}>
             {masks.map((mask) => {
               const status = maskStatus.get(mask.id)
+              const isAiMask = mask.type === 'subject' || mask.type === 'background' || mask.type === 'sky' || mask.type === 'object'
+              const canRefresh = mask.type !== 'object' || (mask.prompt !== null && !isPromptEmpty(mask.prompt))
               return (
                 <Group key={mask.id} justify="space-between" gap="xs" wrap="nowrap">
                   {editingMaskId === mask.id ? (
@@ -326,15 +329,19 @@ export function MasksPanel() {
                       {status === 'error' && (
                         <Text size="xs" c="red">{t('masks.segmentFailed')}</Text>
                       )}
+                      {isAiMask && status === undefined && canRefresh && (
+                        <Text size="xs" c="dimmed">{t('masks.refreshNeeded')}</Text>
+                      )}
                     </UnstyledButton>
                   )}
                   {status === 'loading' && <Loader size="xs" />}
-                  {status === 'error' && (
-                    <Tooltip label={t('masks.retry')}>
+                  {isAiMask && status !== 'loading' && canRefresh && (
+                    <Tooltip label={t('masks.refreshMask')}>
                       <ActionIcon
                         variant="subtle"
-                        color="yellow"
-                        aria-label={t('masks.retry')}
+                        color={status === 'error' ? 'yellow' : undefined}
+                        aria-label={t('masks.refreshMaskNamed', { name: mask.name })}
+                        disabled={disabled || image?.preview === true}
                         onClick={() => retryMask(mask.id)}
                       >
                         <IconRefresh size="1rem" />

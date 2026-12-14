@@ -268,6 +268,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
   // the render closure still points at the photo from before the click.
   const bitmapRef = useRef<ImageBitmap | null>(null)
   const objectRequests = useRef<Map<string, number>>(new Map())
+  const segmentationRequests = useRef<Map<string, symbol>>(new Map())
+  const masksRef = useRef(state.masks)
+  masksRef.current = state.masks
 
   /** Revokes the comparison's blob URLs and closes its dialog, if open. */
   const clearComparison = (): void => {
@@ -308,6 +311,11 @@ export function EditorProvider({ children }: EditorProviderProps) {
     }))
 
   const runSegmentation = async (id: string, kind: SegmentationKind, version: number): Promise<void> => {
+    const request = Symbol(id)
+    const requestImage = imageId.current
+    segmentationRequests.current.set(id, request)
+    const current = () => imageId.current === requestImage &&
+      segmentationRequests.current.get(id) === request && masksRef.current.some((mask) => mask.id === id)
     try {
       const image = state.image
       if (image === null) return
@@ -315,14 +323,19 @@ export function EditorProvider({ children }: EditorProviderProps) {
       const provider = ensureProvider()
       const model: SubjectModel = isLinuxTauri() ? 'u2netp' : 'ormbg'
       const alpha = await provider.segment(await createInferenceBitmap(image.bitmap, model, kind), kind)
+      if (!current()) return
       maskAlphas.current.set(id, { ...alpha, version })
       dispatch({ type: 'SET_MASK_VERSION', id, version })
       setMaskStatus((current) => new Map(current).set(id, 'ready'))
     } catch (error) {
+      if (!current()) return
       logger.error(`Segmentation failed for mask ${id} (${kind})`, error)
       setMaskStatus((current) => new Map(current).set(id, 'error'))
     } finally {
-      setModelProgress(null)
+      if (segmentationRequests.current.get(id) === request) {
+        segmentationRequests.current.delete(id)
+        setModelProgress(null)
+      }
     }
   }
 
@@ -331,6 +344,11 @@ export function EditorProvider({ children }: EditorProviderProps) {
     prompt: ObjectPrompt,
     version: number,
   ): Promise<void> => {
+    const request = Symbol(id)
+    const requestImage = imageId.current
+    segmentationRequests.current.set(id, request)
+    const current = () => imageId.current === requestImage &&
+      segmentationRequests.current.get(id) === request && masksRef.current.some((mask) => mask.id === id)
     try {
       const image = state.image
       if (image === null) return
@@ -360,18 +378,21 @@ export function EditorProvider({ children }: EditorProviderProps) {
             prompt,
             id,
           )
-      if (objectRequests.current.get(id) !== version) return
+      if (!current() || objectRequests.current.get(id) !== version) return
       maskAlphas.current.set(id, { ...alpha, version })
       dispatch({ type: 'SET_MASK_VERSION', id, version })
       setMaskStatus((current) => new Map(current).set(id, 'ready'))
     } catch (error) {
       // A superseded prompt is expected — the worker reports it as an error so
       // its promise can settle, but it is not a failure worth showing.
-      if (objectRequests.current.get(id) !== version) return
+      if (!current() || objectRequests.current.get(id) !== version) return
       logger.error(`Object segmentation failed for mask ${id}`, error)
       setMaskStatus((current) => new Map(current).set(id, 'error'))
     } finally {
-      setModelProgress(null)
+      if (segmentationRequests.current.get(id) === request) {
+        segmentationRequests.current.delete(id)
+        setModelProgress(null)
+      }
     }
   }
 
@@ -536,7 +557,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
       void runSegmentation(id, mask.type, mask.version + 1)
       return
     }
-    if (mask.type === 'object' && mask.prompt !== null) {
+    if (mask.type === 'object' && mask.prompt !== null && !isPromptEmpty(mask.prompt)) {
       void runObjectSegmentation(id, mask.prompt, mask.version + 1)
     }
   }
@@ -588,6 +609,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
     imageId.current += 1
     clearComparison()
     objectRequests.current.clear()
+    segmentationRequests.current.clear()
     maskAlphas.current.clear()
     setMaskStatus(new Map())
     setMaskOverlayHidden(false)
