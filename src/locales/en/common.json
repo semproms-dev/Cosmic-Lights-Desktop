@@ -1,4 +1,10 @@
 {
+  "horizon": {
+    "title": "Align horizon",
+    "instructions": "Draw a line along the horizon. Release to straighten; Esc to cancel.",
+    "draw": "Draw horizon",
+    "cancel": "Cancel alignment"
+  },
   "labels": {
     "exposure": "Darken or brighten the overall picture",
     "contrast": "The difference in brightness between the light and dark areas of an image",

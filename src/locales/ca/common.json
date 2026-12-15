@@ -1,4 +1,10 @@
 {
+  "horizon": {
+    "title": "Alinear horitzó",
+    "instructions": "Traça una línia sobre l’horitzó. Deixa anar per redreçar; Esc per cancel·lar.",
+    "draw": "Traçar horitzó",
+    "cancel": "Cancel·lar alineació"
+  },
   "labels": {
     "exposure": "Enfosquir o aclarir la imatge general",
     "contrast": "La diferència de brillantor entre les zones clares i fosques d'una imatge",

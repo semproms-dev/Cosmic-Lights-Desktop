@@ -1,6 +1,6 @@
 import { clamp, MIN_CROP_SIZE } from "../utils";
 import type { CropRegion } from "./image";
-import { applyInverseUvTransform, applyUvTransform, uvTransform, type Orientation } from "./rotation";
+import { applyInverseUvTransform, applyUvTransform, rotatedBoundingBox, uvTransform, type Orientation } from "./rotation";
 import { IDENTITY_GEOMETRY, type Geometry } from "./geometry";
 import type { CropOrientation } from "./editorReducer";
 
@@ -236,12 +236,12 @@ export const pointerToImagePoint = (
   const frameWidth = crop?.width ?? imageWidth
   const frameHeight = crop?.height ?? imageHeight
   const turned = orientation.quarterTurns % 2 === 1
-  const disp = getImageDisplayRect(
+  const bounds = rotatedBoundingBox(
     turned ? frameHeight : frameWidth,
     turned ? frameWidth : frameHeight,
-    containerWidth,
-    containerHeight,
+    orientation.angleDeg,
   )
+  const disp = getImageDisplayRect(bounds.width, bounds.height, containerWidth, containerHeight)
 
   // Where the point sits on the displayed quad, [0,1]² y-down — the shader's
   // `vUv`. Points outside the letterboxed frame fall outside that range and map
@@ -368,12 +368,12 @@ export const imagePointToPointer = (
   const frameWidth = crop?.width ?? imageWidth
   const frameHeight = crop?.height ?? imageHeight
   const turned = orientation.quarterTurns % 2 === 1
-  const disp = getImageDisplayRect(
+  const bounds = rotatedBoundingBox(
     turned ? frameHeight : frameWidth,
     turned ? frameWidth : frameHeight,
-    containerWidth,
-    containerHeight,
+    orientation.angleDeg,
   )
+  const disp = getImageDisplayRect(bounds.width, bounds.height, containerWidth, containerHeight)
 
   const base = {
     x: disp.x + vUv.x * disp.width,

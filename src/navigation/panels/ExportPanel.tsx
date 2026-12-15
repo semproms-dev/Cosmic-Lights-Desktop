@@ -22,6 +22,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile } from '@tauri-apps/plugin-fs';
 import { usePreferences } from '../../preferences/PreferencesProvider';
+import { GREY_COLOUR_DARK, GREY_COLOUR_LIGHT } from '../../utils';
 
 const availableFormats = Object.values(FORMAT_CAPS).filter(
   (f) => f.encoder === 'native' && f.isAvailable === true
@@ -284,7 +285,7 @@ export function ExportPanel() {
         onChange={setQuality}
       />
       }
-      <Button color='gray' onClick={handleExport} disabled={!image} loading={loading}>{t('export.exportImage')}</Button>
+      <Button color={preferences.appearance === 'light' ? GREY_COLOUR_LIGHT : GREY_COLOUR_DARK} c={preferences.appearance === 'light' ? undefined : 'white'} onClick={handleExport} disabled={!image} loading={loading}>{t('export.exportImage')}</Button>
       {exportError && <Alert color="red">{t('export.error')}</Alert>}
       {!desktop && !supported && (
         <Alert icon={<IconInfoCircle />} title={t('export.downloadsFolder')} color="info">

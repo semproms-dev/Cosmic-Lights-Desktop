@@ -1,5 +1,5 @@
 import { Group, SegmentedControl, Select, Stack, Text, Title } from '@mantine/core';
-import type { KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useEditor, type CropOverlayType } from '../../editor/editorContext';
 import type { CropOrientation } from '../../editor/editorReducer';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { DistortionComponent } from './DistortionComponent';
 import { OrientationComponent } from './OrientationComponent';
 import { RotationComponent } from './RotationComponent';
 import { CropValues } from '../../utils';
+import { HorizontalAlignComponent } from './HorizontalAlignComponent';
 
 const aspectRatios = (t: (key: string) => string) => [
   { value: 'Original', label: t('crop.original') },
@@ -31,8 +32,15 @@ const overlayOptions = (t: (key: string) => string) =>
  * store so the crop overlay can constrain the draft to the chosen ratio.
  */
 export function CropPanel() {
-  const { cropRatio, setCropRatio, commit, setCropOrientation, image, cropOrientation, cropOverlay, setCropOverlay } = useEditor();
+  const { cropRatio, setCropRatio, commit, setCropOrientation, image, cropOrientation, cropOverlay, setCropOverlay, setCropPreview } = useEditor();
   const {t} = useTranslation(['common']);
+  const previewSetter = useRef(setCropPreview);
+  previewSetter.current = setCropPreview;
+  useEffect(() => {
+    previewSetter.current(false);
+    return () => previewSetter.current(false);
+  }, [image]);
+
 
   // Picking a ratio is a discrete edit: apply it, then checkpoint it as one undo step.
   const handleRatioChange = (value: string) => {
@@ -57,7 +65,12 @@ export function CropPanel() {
   }
 
   return (
-    <Stack gap="sm" onKeyDown={keyDownHandler}>
+    <Stack gap="sm" data-crop-panel onKeyDown={keyDownHandler}
+      onPointerDownCapture={() => setCropPreview(false)}
+      onKeyDownCapture={(event) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' '].includes(event.key)) setCropPreview(false);
+      }}>
+
       <Title order={5}>{t('crop.title')}</Title>
       <Text size="sm" c="dimmed">
         {t('crop.aspectRatio')}
@@ -92,6 +105,7 @@ export function CropPanel() {
             />
           </Group>
           <OrientationComponent/>
+          <HorizontalAlignComponent/>
           <RotationComponent/>
           <Stack gap={'sm'}>
             <Title order={5}>{t('masks.geometry')}</Title>

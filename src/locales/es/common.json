@@ -1,4 +1,10 @@
 {
+  "horizon": {
+    "title": "Alinear horizonte",
+    "instructions": "Traza una línea sobre el horizonte. Suelta para enderezar; Esc para cancelar.",
+    "draw": "Trazar horizonte",
+    "cancel": "Cancelar alineación"
+  },
   "labels": {
     "exposure": "Oscurecer o aclarar la imagen general",
     "contrast": "La diferencia de luminosidad entre las áreas claras y oscuras de una imagen",

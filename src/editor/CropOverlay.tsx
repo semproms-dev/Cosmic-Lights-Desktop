@@ -172,20 +172,15 @@ const guidesFor = (overlay: CropOverlayType, rx: number, ry: number, rw: number,
   }
 }
 
-interface CropOverlayProps {
-  /** Called after `Enter` commits the crop, so the host can leave the Crop tool. */
-  onDone: () => void
-}
-
 /**
  * Interactive crop overlay drawn on top of the canvas: a dimming mask, the crop
  * frame and 8 drag handles. Coordinates live in image pixels (the `draft`) and
  * are mapped to/from container/CSS pixels through the letterbox helpers in
  * `crop.ts`. The draft stays local while editing; `Enter` commits it to the
- * store and calls `onDone`, `Escape` discards it.
+ * store while keeping the tool open; `Escape` discards the pending draft.
  */
-export function CropOverlay({ onDone }: CropOverlayProps) {
-  const { image, cropRegion, setCrop, cropRatio, cropOrientation, commit, cropOverlay, setCropOverlay, orientation, geometry } = useEditor();
+export function CropOverlay() {
+  const { image, cropRegion, setCrop, cropRatio, cropOrientation, commit, cropOverlay, setCropOverlay, orientation, geometry, aligningHorizon, cropPreview, setCropPreview } = useEditor();
   const { view, setView } = useView()
   const overlay = cropOverlay || 'thirds';
   setCropOverlay(overlay);
@@ -206,8 +201,6 @@ export function CropOverlay({ onDone }: CropOverlayProps) {
     setCropRef.current = setCrop
     commitRef.current = commit
   })
-  // True once Enter has already committed, so the unmount committer doesn't re-apply.
-  const settledRef = useRef(false)
 
   // Re-sync the draft when the crop changes from outside (panel, reset, …).
   // React's "adjust state during render" pattern — no effect needed.
@@ -260,11 +253,10 @@ export function CropOverlay({ onDone }: CropOverlayProps) {
   // Commit the pending draft when the overlay unmounts — i.e. when the user
   // leaves the Crop tool. The draft is otherwise local and would be discarded on
   // unmount, so without this the crop only applies via Enter (and never at all
-  // once the aspect panel has stolen keyboard focus). Enter sets `settledRef` so
-  // it isn't committed twice.
+  // once the aspect panel has stolen keyboard focus). Committing an unchanged
+  // draft is a no-op in the history reducer.
   useEffect(() => {
     return () => {
-      if (settledRef.current) return
       const d = draftRef.current
       const img = imageRef.current
       if (d === null || img === null) return
@@ -273,6 +265,31 @@ export function CropOverlay({ onDone }: CropOverlayProps) {
       commitRef.current()
     }
   }, [])
+
+  // Enter belongs to the crop tool, including when a panel slider has focus.
+  // Capture before controls turn Enter into a click, but leave open selects,
+  // text editing, dialogs and the horizon gesture to their own handlers.
+  useEffect(() => {
+    const applyFromKeyboard = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || event.repeat || event.isComposing || event.altKey
+        || event.ctrlKey || event.metaKey || event.shiftKey || aligningHorizon
+        || image === null) return
+      const target = event.target
+      if (!(target instanceof HTMLElement)) return
+      if (!ref.current?.contains(target) && !target.closest('[data-crop-panel]')) return
+      if (target.isContentEditable || target.closest('textarea, [role="dialog"], [role="listbox"]')
+        || target.closest('[aria-expanded="true"]')
+        || (target instanceof HTMLInputElement && !target.readOnly && target.type !== 'range')) return
+      event.preventDefault()
+      event.stopPropagation()
+      const region = draft ?? { x: 0, y: 0, width: image.width, height: image.height }
+      setCrop(clampCropRegion(region, image.width, image.height))
+      commit()
+      setCropPreview(true)
+    }
+    window.addEventListener('keydown', applyFromKeyboard, true)
+    return () => window.removeEventListener('keydown', applyFromKeyboard, true)
+  }, [image, draft, aligningHorizon, setCrop, commit, setCropPreview])
 
   if (image === null) return null
 
@@ -356,12 +373,6 @@ export function CropOverlay({ onDone }: CropOverlayProps) {
     // While the overlay has focus it is modal: swallow every key so global
     // shortcuts (tool switch, etc.) stay suspended during cropping.
     e.stopPropagation()
-    if (e.key === 'Enter') {
-      settledRef.current = true                       // don't re-commit on unmount
-      setCrop(clampCropRegion(region, image.width, image.height))
-      commit()                                        // checkpoint the applied crop
-      onDone()                                       // commit, then leave the tool
-    }
     if (e.key === 'Escape') setDraft(cropRegion)
   }
 
@@ -380,9 +391,9 @@ export function CropOverlay({ onDone }: CropOverlayProps) {
       onKeyDown={onKeyDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
-      style={{ position: 'absolute', inset: 0, outline: 'none' }}
+      style={{ position: 'absolute', inset: 0, outline: 'none', visibility: cropPreview ? 'hidden' : 'visible', pointerEvents: cropPreview ? 'none' : 'auto' }}
     >
-      {ready && (
+      {ready && !aligningHorizon && (
         <svg width="100%" height="100%" style={{ display: 'block' }}>
           {/* Dark mask outside the crop — 4 rects (simplest to reason about).
               Sizes are clamped at 0: when the frame overflows the container a

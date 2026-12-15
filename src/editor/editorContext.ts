@@ -328,6 +328,10 @@ export interface EditorState {
   rotationSpin: RotationSpin | null
   setMaskRadial: (id: string, radial: RadialShape) => void;
   setRotationAngle: (angleDeg: number) => void
+  cropPreview: boolean
+  setCropPreview: (preview: boolean) => void
+  aligningHorizon: boolean
+  setAligningHorizon: (active: boolean) => void
   angle: number
   /** Distorsión de lente, perspectiva, escala y desplazamiento. */
   geometry: Geometry

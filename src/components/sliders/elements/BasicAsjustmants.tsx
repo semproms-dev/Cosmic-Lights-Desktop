@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { basicAdjustments } from '../../../editor/adjustments'
 import { autoAdjustSliders } from '../../../editor/autoAdjust'
 import { useEditor } from '../../../editor/editorContext'
-import { roundAccurate } from '../../../utils'
+import { GREY_COLOUR_DARK, GREY_COLOUR_LIGHT, roundAccurate } from '../../../utils'
 import { ControlSlider } from './ControlSlider'
+import { usePreferences } from '../../../preferences/PreferencesProvider'
 
 export function BasicAdjustments() {
   const { t } = useTranslation(['common'])
   const { adjustments, setAdjustment, commit, image } = useEditor()
+  const { preferences } = usePreferences();
 
   const canAutoAdjust = image?.histogram != null
 
@@ -41,7 +43,8 @@ export function BasicAdjustments() {
         <Button
           data-disabled={!canAutoAdjust || undefined}
           aria-disabled={!canAutoAdjust}
-          color='gray'
+          color={preferences.appearance === 'light' ? GREY_COLOUR_LIGHT : GREY_COLOUR_DARK}
+          c={preferences.appearance === 'light' ? undefined : 'white'}
           onClick={applyAutoAdjust}
         >
           {t('lateralNavBar.autoButton')}

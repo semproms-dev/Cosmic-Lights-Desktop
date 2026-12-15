@@ -29,6 +29,7 @@ import { SHORTCUTS } from './editor/shortcuts'
 import { stepBrushSize } from './editor/masks'
 import { Canvas } from './components/canvas/Canvas'
 import { OpenImageButton } from './components/canvas/OpenImageButton'
+import { HorizonOverlay } from './navigation/panels/HorizontalAlignComponent'
 import { CropOverlay } from './editor/CropOverlay'
 import { GradientOverlay } from './editor/GradientOverlay'
 import { RadialOverlay } from './editor/RadialOverlay'
@@ -82,7 +83,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
     undo,
     redo,
   } = useEditorStatus()
-  const { brush, setBrush } = useEditor()
+  const { brush, setBrush, cropPreview } = useEditor()
   const photoLibrary = usePhotoLibrary()
   const [explorerReady, setExplorerReady] = useState(startupAction === 'empty')
   const explorer = useFileExplorer(explorerReady)
@@ -371,14 +372,15 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                       </div>
                     )}
                     <Canvas
-                      cropping={activeTool === 'crop'}
+                      cropping={activeTool === 'crop' && !cropPreview}
                       brushMaskId={brushMaskId}
                       gradientMaskId={gradientMaskId}
                       radialMaskId={radialMaskId}
                       overlayMaskId={overlayMaskId}
                       objectMaskId={objectMaskId}
                     />
-                    {activeTool === 'crop' && <CropOverlay onDone={() => setPanelClosing(true)} />}
+                    {activeTool === 'crop' && <CropOverlay />}
+                    {activeTool === 'crop' && <HorizonOverlay />}
                     {gradientMaskId !== null && <GradientOverlay maskId={gradientMaskId} />}
                     {radialMaskId !== null && <RadialOverlay maskId={radialMaskId} />}
                     {objectMaskId !== null && <ObjectPromptOverlay maskId={objectMaskId} />}

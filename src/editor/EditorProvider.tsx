@@ -238,6 +238,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
   // Crop overlay guide choice ('thirds' | 'diagonal' | …). Transient, like the
   // canvas view: it only changes what gets drawn over the crop frame, never the
   // undo history.
+  const [cropPreview, setCropPreview] = useState(false)
+  const [aligningHorizon, setAligningHorizon] = useState(false)
   const [cropOverlay, setCropOverlay] = useState<CropOverlayType | null>(null)
 
   // One-shot spin signal for the canvas' rotation animation. Transient, like the
@@ -1190,6 +1192,10 @@ export function EditorProvider({ children }: EditorProviderProps) {
         rotationSpin,
         setMaskRadial,
         setRotationAngle,
+        cropPreview,
+        setCropPreview,
+        aligningHorizon,
+        setAligningHorizon,
         angle: state.orientation.angleDeg,
         geometry: state.geometry,
         setGeometry,

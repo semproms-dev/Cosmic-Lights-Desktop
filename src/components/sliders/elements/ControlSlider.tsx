@@ -5,7 +5,7 @@ import { useEditor } from '../../../editor/editorContext';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { usePreferences } from '../../../preferences/PreferencesProvider';
-import { roundAccurate } from '../../../utils';
+import{ GREY_COLOUR_DARK, GREY_COLOUR_LIGHT, roundAccurate } from '../../../utils';
 import { useState, type CSSProperties } from 'react';
 
 interface ControlSliderProps {
@@ -256,7 +256,7 @@ export function ControlSlider({
         disabled={controlsDisabled}
         onChangeEnd={onChangeEnd}
         min={min}
-        color='gray'
+        color={preferences.appearance === 'light' ? GREY_COLOUR_LIGHT : GREY_COLOUR_DARK}
         max={max}
         step={step}
         label={null}

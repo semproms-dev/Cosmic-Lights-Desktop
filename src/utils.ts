@@ -12,6 +12,8 @@ type Colaborator = {
 
 
 
+export const GREY_COLOUR_DARK = '#626B78';
+export const GREY_COLOUR_LIGHT = '#313235';
 
 export const LANGUAGES = [
   { value: 'en', label: 'English' },
