@@ -316,6 +316,7 @@
   "settings": {
     "general": "General",
     "language": "Idioma",
+    "help": "Ayudas",
     "panelPosition": "Posición del panel de ajustes",
     "adjustmentPanelPosition": "Posición del panel de ajustes",
     "optionsMenuPosition": "Posición del menú de opciones",

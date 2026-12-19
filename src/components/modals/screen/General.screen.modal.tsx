@@ -145,11 +145,16 @@ export function General({ compact = false }: { compact?: boolean }) {
         </Fieldset>
       )}
       {!compact && (
-        <Switch
-          label={t('settings.helpers')}
-          checked={preferences.helper}
-          onChange={event => setHelpers(event.currentTarget.checked)}
-        />
+        <Fieldset variant='unstyled' legend={t('settings.help')} className={`${classes.settingsFieldset} ${classes.languageFieldset}`} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } } }>
+          <Group>
+            <Text size='sm' fw={600} style={{flex:1, minWidth: 0}}>Ayudas</Text>
+            <Switch
+              label={t('settings.helpers')}
+              checked={preferences.helper}
+              onChange={event => setHelpers(event.currentTarget.checked)}
+            />
+          </Group>
+        </Fieldset>
       )}
     </Stack>
   )

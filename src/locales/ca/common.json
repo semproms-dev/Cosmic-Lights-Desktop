@@ -310,6 +310,7 @@
   "settings": {
     "general": "General",
     "language": "Idioma",
+    "help": "Ajudes",
     "panelPosition": "Posició del panell d'ajustos",
     "adjustmentPanelPosition": "Posició del panell d'ajustos",
     "optionsMenuPosition": "Posició del menú d'opcions",
