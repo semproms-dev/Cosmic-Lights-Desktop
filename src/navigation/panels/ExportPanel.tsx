@@ -157,7 +157,7 @@ export function ExportPanel() {
     const caps = FORMAT_CAPS[formatKey];
     if (!caps) return;
     const extension = exportExtension(formatKey);
-    const fileName = exportFileName('export', formatKey);
+    const defaultPath = exportFileName('export', formatKey);
 
     setLoading(true);
     setExportError(false);
@@ -166,13 +166,13 @@ export function ExportPanel() {
       let handle: FileSystemFileHandle | null = null;
       if (desktop) {
         destination = await save({
-          defaultPath: fileName,
+          defaultPath,
           filters: [{ name: t('export.imageType', { format: caps.format }), extensions: [extension] }],
         });
         if (!destination) return;
       } else if (supported) {
         handle = await window.showSaveFilePicker({
-          suggestedName: fileName,
+          suggestedName: defaultPath,
           types: [{
             description: t('export.imageType', { format: caps.format }),
             accept: caps.mime ? { [caps.mime]: [`.${extension}`] } : {},
@@ -192,6 +192,9 @@ export function ExportPanel() {
         const dict = buildExifDict(image.metadata, { includeMetadata, includeGPS });
         out = await embedExif(out, dict);
       }
+      const pathLength = destination?.split("/").length;
+      const fileName = pathLength ? exportFileName(destination?.split("/")[pathLength - 1] || 'export', formatKey) : 'export.jpg';
+
       if (destination) {
         await writeFile(destination, new Uint8Array(await out.arrayBuffer()));
       } else if (handle) {

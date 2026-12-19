@@ -5,7 +5,7 @@ import { basicAdjustments } from '../../../editor/adjustments'
 import { autoAdjustSliders } from '../../../editor/autoAdjust'
 import { useEditor } from '../../../editor/editorContext'
 import { GREY_COLOUR_DARK, GREY_COLOUR_LIGHT, roundAccurate } from '../../../utils'
-import { ControlSlider } from './ControlSlider'
+import { AdjustmentSlider } from './AdjustmentSlider'
 import { usePreferences } from '../../../preferences/PreferencesProvider'
 
 export function BasicAdjustments() {
@@ -14,11 +14,6 @@ export function BasicAdjustments() {
   const { preferences } = usePreferences();
 
   const canAutoAdjust = image?.histogram != null
-
-  const resetOption = (option: { key: string; defaultValue: number }) => () => {
-    setAdjustment(option.key, option.defaultValue)
-    commit()
-  }
 
   const applyAutoAdjust = () => {
     if (image?.histogram == null) {
@@ -52,7 +47,7 @@ export function BasicAdjustments() {
       </Tooltip>
 
       {basicAdjustments.map((option) => (
-        <ControlSlider
+        <AdjustmentSlider
           key={option.key}
           label={t(`lateralNavBar.${option.key.toLowerCase()}`)}
           description={t(`labels.${option.key.toLowerCase()}`)}
@@ -60,9 +55,11 @@ export function BasicAdjustments() {
           min={option.min}
           max={option.max}
           step={option.step}
-          onChange={(value) => setAdjustment(option.key, value)}
-          onChangeEnd={commit}
-          onReset={resetOption(option)}
+          precision={option.key === 'exposure' ? 0 : undefined}
+          adjustmentKey={option.key}
+          defaultValue={option.defaultValue}
+          setAdjustment={setAdjustment}
+          commit={commit}
         />
       ))}
     </Stack>

@@ -398,9 +398,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
     }
   }
 
-  const setAdjustment = (key: string, value: number) => {
+  const setAdjustment = useCallback((key: string, value: number) => {
     dispatch({ type: 'SET', key, value })
-  }
+  }, [])
 
   const setCurve = (channel: ChannelId, points: CurvePoint[]) => {
     dispatch({ type: 'SET_CURVE', channel, points })
@@ -490,9 +490,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
     dispatch({ type: 'SET_MASK_RADIAL', id, radial });
   }
 
-  const commit = () => {
+  const commit = useCallback(() => {
     dispatch({type: 'COMMIT'})
-  }
+  }, [])
 
   const setObjectPrompt = (id: string, prompt: ObjectPrompt): void => {
     const mask = state.masks.find((candidate) => candidate.id === id)
@@ -996,6 +996,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
   // dependencies; the actions are delegates that always read the latest closure,
   // so their identity is stable without freezing stale state.
   const statusActions = useRef({
+    setBrush,
     loadImage,
     clearImage,
     copyAdjustments,
@@ -1015,6 +1016,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
     rekeyPhotoFolder,
   })
   statusActions.current = {
+    setBrush,
     loadImage,
     clearImage,
     copyAdjustments,
@@ -1036,6 +1038,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
 
   const statusValue = useMemo(
     () => ({
+      brush,
+      cropPreview,
+      setBrush: (patch: Partial<BrushSettings>) => statusActions.current.setBrush(patch),
       image: state.image,
       imageStatus: state.imageStatus,
       imageDirty: state.imageDirty,
@@ -1080,6 +1085,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
         statusActions.current.rekeyPhotoFolder(previousPath, nextPath),
     }),
     [
+      brush,
+      cropPreview,
       state.image,
       state.imageStatus,
       state.imageDirty,

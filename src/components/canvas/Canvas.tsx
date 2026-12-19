@@ -14,7 +14,7 @@ import { useContextMenu } from 'mantine-contextmenu'
 import { ConfirmDialog } from '../window/ConfirmDialog'
 import { usePhotoActions } from '../../editor/photoActions'
 import { clampZoom } from '../../utils'
-import { displayScale, IDENTITY_VIEW, pointerToImagePoint } from '../../editor/crop'
+import { displayScale, IDENTITY_VIEW, pointerToImagePoint, zoomViewAtPoint } from '../../editor/crop'
 import { IDENTITY_GEOMETRY } from '../../editor/geometry'
 import {
   brushRadiusPx,
@@ -549,14 +549,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     viewOnlyRef.current = true
     setView(v => {
       const newScale = clampZoom(v.scale * factor)
-      // World (content) coordinate currently under the cursor.
-      const worldX = (cursorX - v.offsetX) / v.scale
-      const worldY = (cursorY - v.offsetY) / v.scale
-      return {
-        scale: newScale,
-        offsetX: cursorX - worldX * newScale,
-        offsetY: cursorY - worldY * newScale,
-      }
+      return zoomViewAtPoint(v, cursorX, cursorY, newScale)
     })
     // `setView` is a `useState` setter reached through the context, so its
     // identity is stable; it is declared only to satisfy the exhaustive-deps rule.

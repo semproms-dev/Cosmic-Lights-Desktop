@@ -24,7 +24,7 @@ import { SettingsModal } from './components/modals/Settings.modal'
 import { usePreferences } from './preferences/PreferencesProvider'
 import './App.css'
 import { EditorProvider } from './editor/EditorProvider'
-import { useEditor, useEditorStatus } from './editor/editorContext'
+import { useEditorStatus } from './editor/editorContext'
 import { SHORTCUTS } from './editor/shortcuts'
 import { stepBrushSize } from './editor/masks'
 import { Canvas } from './components/canvas/Canvas'
@@ -73,6 +73,9 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
     activeMaskId,
     maskOverlayHidden,
     refiningMaskId,
+    brush,
+    setBrush,
+    cropPreview,
     loadImage,
     showWelcome,
     closeWelcome,
@@ -83,7 +86,6 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
     undo,
     redo,
   } = useEditorStatus()
-  const { brush, setBrush, cropPreview } = useEditor()
   const photoLibrary = usePhotoLibrary()
   const [explorerReady, setExplorerReady] = useState(startupAction === 'empty')
   const explorer = useFileExplorer(explorerReady)

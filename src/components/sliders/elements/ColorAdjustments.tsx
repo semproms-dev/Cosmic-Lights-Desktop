@@ -1,8 +1,11 @@
-import { Accordion, Box, Center, Group, SegmentedControl, Stack, Text, Tooltip } from '@mantine/core'
+import { Accordion, ActionIcon, Box, Center, Group, SegmentedControl, Stack, Text, Tooltip } from '@mantine/core'
+import { IconRefresh } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 
 import {
+  GRADING_DEFAULT_HUE,
   GRADING_DEFAULT_LUM,
+  GRADING_DEFAULT_SAT,
   GRADING_LUM_RANGE,
   MIXER_DEFAULT,
   MIXER_RANGE,
@@ -12,7 +15,7 @@ import {
 } from '../../../editor/adjustments'
 import { useEditor } from '../../../editor/editorContext'
 import { roundAccurate } from '../../../utils'
-import { ControlSlider } from './ControlSlider'
+import { AdjustmentSlider } from './AdjustmentSlider'
 import { GradingWheel } from './GradingWheel'
 
 /** Radio value per store value of `template`. */
@@ -40,13 +43,7 @@ const TINT_GRADIENT = 'linear-gradient(to right, #00c853, #ffffff, #8e24aa)'
  */
 export function ColorAdjustments() {
   const { t } = useTranslation(['common'])
-  const { adjustments, setAdjustment, commit } = useEditor()
-
-  /** Click-the-label reset: back to the default, one undo entry. */
-  const resetOption = (key: string, defaultValue: number) => () => {
-    setAdjustment(key, defaultValue)
-    commit()
-  }
+  const { adjustments, setAdjustment, commit, image, isDenoising } = useEditor()
 
   /**
    * One store-backed slider row. The owner resolves the label and description
@@ -59,7 +56,7 @@ export function ColorAdjustments() {
     description: string,
     trackGradient?: string,
   ) => (
-    <ControlSlider
+    <AdjustmentSlider
       key={option.key}
       label={label}
       description={description}
@@ -67,9 +64,10 @@ export function ColorAdjustments() {
       min={option.min}
       max={option.max}
       step={option.step}
-      onChange={(value) => setAdjustment(option.key, value)}
-      onChangeEnd={commit}
-      onReset={resetOption(option.key, option.defaultValue)}
+      adjustmentKey={option.key}
+      defaultValue={option.defaultValue}
+      setAdjustment={setAdjustment}
+      commit={commit}
       trackGradient={trackGradient}
     />
   )
@@ -79,6 +77,34 @@ export function ColorAdjustments() {
     { value: 'bw', label: 'B&W', tooltip: t('templates.bwTooltip') },
     { value: 'sepia', label: t('templates.sepia'), tooltip: t('templates.sepiaTooltip') },
   ]
+
+  const resetMixer = () => {
+    if (image === null || isDenoising) return
+    for (const channel of colorMixerAdjustment) {
+      setAdjustment(channel.hueKey, MIXER_DEFAULT)
+      setAdjustment(channel.satKey, MIXER_DEFAULT)
+      setAdjustment(channel.lumKey, MIXER_DEFAULT)
+    }
+    commit()
+  }
+
+  const resetGrading = () => {
+    if (image === null || isDenoising) return
+    for (const zone of gradingAdjustement) {
+      setAdjustment(zone.hueKey, GRADING_DEFAULT_HUE)
+      setAdjustment(zone.satKey, GRADING_DEFAULT_SAT)
+      setAdjustment(zone.lumKey, GRADING_DEFAULT_LUM)
+    }
+    commit()
+  }
+
+  const resetGradingZone = (zone: (typeof gradingAdjustement)[number]) => {
+    if (image === null || isDenoising) return
+    setAdjustment(zone.hueKey, GRADING_DEFAULT_HUE)
+    setAdjustment(zone.satKey, GRADING_DEFAULT_SAT)
+    setAdjustment(zone.lumKey, GRADING_DEFAULT_LUM)
+    commit()
+  }
 
   return (
     <Stack gap="lg">
@@ -133,6 +159,18 @@ export function ColorAdjustments() {
           <Accordion.Control>{t('lateralNavBar.colorMixer')}</Accordion.Control>
           <Accordion.Panel>
             <Stack gap="md">
+              <Group justify="flex-end">
+                <Tooltip label={t('lateralNavBar.resetColorMixer')}>
+                  <ActionIcon
+                    variant="subtle"
+                    aria-label={t('lateralNavBar.resetColorMixer')}
+                    onClick={resetMixer}
+                    disabled={image === null || isDenoising}
+                  >
+                    <IconRefresh size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              </Group>
               {colorMixerAdjustment.map((channel) => (
                 <Stack key={channel.key} gap="xs">
                   <Text size="sm" fw={500}>{t(`lateralNavBar.${channel.key}`)}</Text>
@@ -156,9 +194,35 @@ export function ColorAdjustments() {
       </Accordion>
 
       <Stack gap="xs">
-        <Text size="sm" fw={500}>{t('lateralNavBar.colorGrading')}</Text>
+        <Group justify="space-between" gap="xs" wrap="nowrap">
+          <Text size="sm" fw={500}>{t('lateralNavBar.colorGrading')}</Text>
+          <Tooltip label={t('lateralNavBar.resetColorGrading')}>
+            <ActionIcon
+              variant="subtle"
+              aria-label={t('lateralNavBar.resetColorGrading')}
+              onClick={resetGrading}
+              disabled={image === null || isDenoising}
+            >
+              <IconRefresh size={16} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
         {gradingAdjustement.map((zone) => (
           <Stack key={zone.key} gap="xs">
+            <Group justify="space-between" gap="xs" wrap="nowrap">
+              <Text size="sm" c="dimmed">{t(`lateralNavBar.${zone.key}`)}</Text>
+              <Tooltip label={t('common.reset')}>
+                <ActionIcon
+                  variant="subtle"
+                  size="sm"
+                  aria-label={`${t('common.reset')} ${t(`lateralNavBar.${zone.key}`)}`}
+                  onClick={() => resetGradingZone(zone)}
+                  disabled={image === null || isDenoising}
+                >
+                  <IconRefresh size={14} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
             <Group justify="center">
               <GradingWheel
                 aria-label={t(`lateralNavBar.${zone.key}`)}

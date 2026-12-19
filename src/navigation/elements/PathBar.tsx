@@ -1,6 +1,9 @@
-import { Text } from '@mantine/core'
+import { Box, Group, Slider, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import type { FileExplorer } from '../../editor/useFileExplorer'
+import { useView } from '../../editor/editorContext'
+import { zoomViewAtPoint } from '../../editor/crop'
+import { clampZoom } from '../../utils'
 import classes from '../styles/FolderNavBar.module.css'
 
 interface PathBarProps {
@@ -14,6 +17,7 @@ interface PathBarProps {
 /** Back/forward/up, breadcrumbs, refresh and the native-folder alternative. */
 export function PathBar({ explorer, inPanel = false }: PathBarProps) {
   const { t } = useTranslation(['common'])
+  const { view, setView } = useView()
 
   return (
     <div
@@ -30,6 +34,25 @@ export function PathBar({ explorer, inPanel = false }: PathBarProps) {
           <Text style={{fontWeight: 'bold'}}>{explorer.path}</Text>
         )}
       </div>
+      <Box style={{ marginLeft: 'auto', flex: '0 0 230px' }}>
+        <Group gap="xs" wrap="nowrap">
+          <Text size="sm">{Math.round(view.scale * 100)}%</Text>
+          <Slider
+            aria-label={t('denoiseCompare.zoom')}
+            label={(value) => `${Math.round(value)}%`}
+            styles={{ label: { top: 'calc(100% + 8px)' } }}
+            min={10}
+            max={1000}
+            color='gray'
+            step={1}
+            value={view.scale * 100}
+            onChange={(value) => {
+              setView((current) => zoomViewAtPoint(current, 0, 0, clampZoom(value / 100)))
+            }}
+            style={{ flex: 1 }}
+          />
+        </Group>
+      </Box>
     </div>
   )
 }

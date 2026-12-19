@@ -1,7 +1,7 @@
 import { useRef, type PointerEvent } from 'react'
 
 import { GRADING_DEFAULT_HUE, GRADING_DEFAULT_SAT } from '../../../editor/adjustments'
-import { useEditor } from '../../../editor/editorContext'
+import { useEditorStatus } from '../../../editor/editorContext'
 
 /** Rendered diameter of the wheel, in CSS pixels. */
 const SIZE = 120
@@ -46,7 +46,7 @@ function saturationFromOffset(dx: number, dy: number): number {
  * of the disc *is* the neutral: the thumb parked there means "no tint".
  */
 export function GradingWheel({ 'aria-label': ariaLabel, hue, saturation, onChange, onChangeEnd }: GradingWheelProps) {
-  const { image } = useEditor()
+  const { image } = useEditorStatus()
   const disc = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
   const disabled = image === null

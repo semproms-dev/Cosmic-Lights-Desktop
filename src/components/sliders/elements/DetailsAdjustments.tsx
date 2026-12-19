@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { detailsAdjustement } from '../../../editor/adjustments'
 import { useEditor } from '../../../editor/editorContext'
 import { roundAccurate } from '../../../utils'
-import { ControlSlider } from './ControlSlider'
+import { AdjustmentSlider } from './AdjustmentSlider'
 
 /**
  * The Details section's local-contrast controls: clarity, dehaze and texture.
@@ -19,18 +19,13 @@ export function DetailsAdjustments() {
   const { t } = useTranslation(['common'])
   const { adjustments, setAdjustment, commit } = useEditor()
 
-  const resetOption = (option: { key: string; defaultValue: number }) => () => {
-    setAdjustment(option.key, option.defaultValue)
-    commit()
-  }
-
   return (
     <Stack gap="xs">
       <Text size="sm" fw={500}>{t('groups.localContrast')}</Text>
       {detailsAdjustement
         .filter((option) => option.group === 'localContrast')
         .map((option) => (
-          <ControlSlider
+          <AdjustmentSlider
             key={option.key}
             label={t(`lateralNavBar.${option.key}`)}
             description={t(`labels.${option.key}`)}
@@ -38,9 +33,10 @@ export function DetailsAdjustments() {
             min={option.min}
             max={option.max}
             step={option.step}
-            onChange={(value) => setAdjustment(option.key, value)}
-            onChangeEnd={commit}
-            onReset={resetOption(option)}
+            adjustmentKey={option.key}
+            defaultValue={option.defaultValue}
+            setAdjustment={setAdjustment}
+            commit={commit}
           />
         ))}
     </Stack>

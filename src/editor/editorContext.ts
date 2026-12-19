@@ -375,6 +375,9 @@ export interface EditorState {
  * values.
  */
 export interface EditorStatusState {
+  brush: EditorState['brush']
+  setBrush: EditorState['setBrush']
+  cropPreview: boolean
   image: ImageState
   imageStatus: ImageStatus
   /** Whether the open photo differs from its saved state; moves on commit, not per tick. */

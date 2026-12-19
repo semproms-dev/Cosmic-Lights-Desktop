@@ -35,6 +35,22 @@ export interface CanvasView {
 /** Fit-to-canvas, no zoom, no pan. */
 export const IDENTITY_VIEW: CanvasView = { scale: 1, offsetX: 0, offsetY: 0 }
 
+/** Changes zoom while keeping the content under a clip-space point stationary. */
+export function zoomViewAtPoint(
+  view: CanvasView,
+  cursorX: number,
+  cursorY: number,
+  newScale: number,
+): CanvasView {
+  const worldX = (cursorX - view.offsetX) / view.scale
+  const worldY = (cursorY - view.offsetY) / view.scale
+  return {
+    scale: newScale,
+    offsetX: cursorX - worldX * newScale,
+    offsetY: cursorY - worldY * newScale,
+  }
+}
+
 /**
  * Undoes the zoom/pan: turns a point where the user actually clicked into the
  * point it would occupy in the fitted, un-zoomed layout.

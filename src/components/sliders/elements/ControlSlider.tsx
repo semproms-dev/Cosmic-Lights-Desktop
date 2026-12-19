@@ -1,7 +1,7 @@
 import { Group, Slider, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import classes from '../styles/ControlSlider.module.css';
 import { useHover, useWindowEvent } from '@mantine/hooks';
-import { useEditor } from '../../../editor/editorContext';
+import { useEditorStatus } from '../../../editor/editorContext';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { usePreferences } from '../../../preferences/PreferencesProvider';
@@ -15,6 +15,8 @@ interface ControlSliderProps {
   min: number;
   max: number;
   step: number;
+  /** Decimal places used for display, typed values and keyboard nudges. */
+  precision?: number;
   onChange: (value: number) => void;
   onChangeEnd?: () => void;
   /**
@@ -48,27 +50,29 @@ export function ControlSlider({
   min,
   max,
   step,
+  precision = 2,
   onChange,
   onChangeEnd,
   onReset,
   trackGradient,
 }: ControlSliderProps) {
   const { hovered, ref } = useHover();
-  const { image, isDenoising } = useEditor();
+  const { image, isDenoising } = useEditorStatus();
   const { t } = useTranslation(['common']);
   const { preferences } = usePreferences();
   // Denoise swaps the bitmap beneath every adjustment. Lock the whole row while
   // it runs so a dragged value cannot be lost in the swap.
   const controlsDisabled = image === null || isDenoising;
   const showReset = hovered && onReset !== undefined && !controlsDisabled;
+  const roundValue = (next: number) => roundAccurate(next, precision);
   const [prevValue, setPrevValue] = useState(value);
-  const [inputValue, setInputValue] = useState(String(roundAccurate(value)));
+  const [inputValue, setInputValue] = useState(String(roundValue(value)));
   const [focused, setFocused] = useState(false);
   const [input, setInput] = useState(false);
 
   useWindowEvent('keydown', (event) => {
     if(!input || event.key !== 'Escape') return;
-    setInputValue(String(roundAccurate(value)));
+    setInputValue(String(roundValue(value)));
     setInput(false);
   })
 
@@ -85,7 +89,7 @@ export function ControlSlider({
    */
   if (!focused && prevValue !== value) {
     setPrevValue(value);
-    setInputValue(String(roundAccurate(value)));
+    setInputValue(String(roundValue(value)));
   }
 
   /**
@@ -98,11 +102,11 @@ export function ControlSlider({
   const commitInput = (text: string, checkpoint: boolean) => {
     const parsed = Number(text);
     if (Number.isNaN(parsed) || text.trim() === '') {
-      if (checkpoint) setInputValue(String(roundAccurate(value)));
+      if (checkpoint) setInputValue(String(roundValue(value)));
       return;
     }
     const clamped = Math.min(max, Math.max(min, parsed));
-    const rounded = roundAccurate(clamped);
+    const rounded = roundValue(clamped);
     if (rounded !== value) {
       onChange(rounded);
       if (checkpoint) onChangeEnd?.();
@@ -111,14 +115,14 @@ export function ControlSlider({
   };
 
   /**
-   * Steps the committed value by ±0.01, clamped to the range. Shared by the
+   * Steps the committed value by the displayed precision, clamped to the range. Shared by the
    * `TextInput` and the focusable value readout so both answer the arrow keys.
    */
   const nudge = (direction: 1 | -1) => {
-    const stepped = Math.min(max, Math.max(min, value + direction * 0.01));
+    const stepped = Math.min(max, Math.max(min, roundValue(value) + direction * 10 ** -precision));
     // Rounding keeps repeated presses from showing float noise
     // (0.05 + 0.01 prints as "0.060000000000000005").
-    commitInput(String(roundAccurate(stepped)), true);
+    commitInput(String(roundValue(stepped)), true);
   };
 
   return (
@@ -206,7 +210,7 @@ export function ControlSlider({
                 // Cancel the edit: discard the typed text without committing and
                 // close the input. Escape must not be an undo-point, so no
                 // `commitInput` here.
-                setInputValue(String(roundAccurate(value)));
+                setInputValue(String(roundValue(value)));
                 setInput(false);
               }
             }}
@@ -230,7 +234,7 @@ export function ControlSlider({
               if (controlsDisabled) return
               // Re-seed the mirror from the committed value on open, so a
               // cancelled edit never shows up next time the input appears.
-              setInputValue(String(roundAccurate(value)));
+              setInputValue(String(roundValue(value)));
               setInput(!input);
             }}
             onKeyDown={(event) => {
@@ -241,12 +245,12 @@ export function ControlSlider({
               }
               if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                setInputValue(String(roundAccurate(value)));
+                setInputValue(String(roundValue(value)));
                 setInput(true);
               }
             }}
           >
-            {roundAccurate(value)}
+            {roundValue(value)}
           </Text>
         </div>
       </Group>

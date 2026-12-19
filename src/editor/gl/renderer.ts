@@ -1931,7 +1931,9 @@ export class WebGLRenderer {
     // still valid. When only the view (pan/zoom) changes, all of passes 0-3
     // produce the same output as the previous frame, so we can skip them and
     // only re-run the composite. ──
-    const needsBlur = adjustments.clarity !== 0 || adjustments.dehaze !== 0 || adjustments.texture !== 0 || hasMaskTexture
+    const needsLargeBlur = adjustments.clarity !== 0 || adjustments.dehaze !== 0
+    const needsSmallBlur = adjustments.texture !== 0 || hasMaskTexture
+    const needsBlur = needsLargeBlur || needsSmallBlur
     const maskTextureKey = hasMaskTexture
       ? masks.map((m) => `${m.id}:${m.adjustments.texture ?? 0}`).join('|')
       : ''
@@ -2108,10 +2110,14 @@ export class WebGLRenderer {
         const texelY = 1 / this.imageHeight
         const largeRadius = 40 // mid-sized structures (clarity/dehaze)
         const smallRadius = 8 // fine detail (texture)
-        this.blur1D(this.finalDeveloped.texture, blurA, texelX, 0, largeRadius)
-        this.blur1D(blurA.texture, blurB, 0, texelY, largeRadius)
-        this.blur1D(this.finalDeveloped.texture, blurA, texelX, 0, smallRadius)
-        this.blur1D(blurA.texture, blurC, 0, texelY, smallRadius)
+        if (needsLargeBlur) {
+          this.blur1D(this.finalDeveloped.texture, blurA, texelX, 0, largeRadius)
+          this.blur1D(blurA.texture, blurB, 0, texelY, largeRadius)
+        }
+        if (needsSmallBlur) {
+          this.blur1D(this.finalDeveloped.texture, blurA, texelX, 0, smallRadius)
+          this.blur1D(blurA.texture, blurC, 0, texelY, smallRadius)
+        }
       }
 
       // ── Amount map: only when a mask carries a Texture of its own. With none,
@@ -2197,10 +2203,12 @@ export class WebGLRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.finalDeveloped!.texture)
     gl.uniform1i(this.uClarityDeveloped, 0)
     gl.activeTexture(gl.TEXTURE1)
-    gl.bindTexture(gl.TEXTURE_2D, blurB.texture)
+    // The composite can sample both inputs even when one has zero weight.
+    // Bind defined image data for an unused blur instead of an old scratch pass.
+    gl.bindTexture(gl.TEXTURE_2D, needsLargeBlur ? blurB.texture : this.finalDeveloped!.texture)
     gl.uniform1i(this.uClarityBlur, 1)
     gl.activeTexture(gl.TEXTURE2)
-    gl.bindTexture(gl.TEXTURE_2D, blurC.texture)
+    gl.bindTexture(gl.TEXTURE_2D, needsSmallBlur ? blurC.texture : this.finalDeveloped!.texture)
     gl.uniform1i(this.uClarityBlurSmall, 2)
     // Mask-editing overlay: tint the active mask's painted area so it's visible
     // regardless of its adjustments. Bind its alpha (or the image as a harmless
