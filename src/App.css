@@ -275,6 +275,32 @@ html[data-high-contrast='on'] {
     }
 }
 
+.mantine-contextmenu-mounted {
+  animation: context-menu-enter 140ms ease-out both;
+}
+
+.mantine-contextmenu-mounted.context-menu-closing {
+  animation: context-menu-exit 120ms ease-in both;
+  pointer-events: none;
+}
+
+@keyframes context-menu-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes context-menu-exit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mantine-contextmenu-mounted,
+  .mantine-contextmenu-mounted.context-menu-closing {
+    animation: none;
+  }
+}
+
 .adjustments-panel-content {
   display: flow-root;
 }

@@ -30,6 +30,8 @@ uniform sampler2D uDeveloped;   // the sharp, graded image
 uniform sampler2D uBlur;        // its large-radius blur
 uniform sampler2D uBlurSmall;   // its small-radius blur (for texture)
 uniform float uClarity;         // -5..5
+uniform float uHighlightClipping; // preview-only clipped-channel warning
+uniform float uShadowClipping; // preview-only black clipping warning
 uniform float uDehaze;          // -5..5
 uniform float uTexture;         // -5..5
 uniform mat2 uUvMatrix;         // crop size + 90° turns + flips, about the centre
@@ -345,10 +347,27 @@ void main() {
     outRgb = clamp(outRgb + g * (uGrain / 100.0) * 0.085 * gWeight, 0.0, 1.0);
   }
 
+  // Detect before diagnostic overlays: a channel that rounds to 255 in the
+  // displayed 8-bit image is clipped. Letterbox pixels returned earlier.
+  float highlightPeak = max(outRgb.r, max(outRgb.g, outRgb.b));
+  float clippingThreshold = 254.5 / 255.0;
+  bool clippedHighlight = highlightPeak >= clippingThreshold;
+  // Warn on very dark shadows as well as pure black: all display-encoded RGB
+  // channels at or below 16/255 (about 6%). This is a preview warning threshold,
+  // not a claim that the source has irreversibly lost detail.
+  const float SHADOW_WARNING_THRESHOLD = 16.0 / 255.0;
+  bool clippedShadow = highlightPeak <= SHADOW_WARNING_THRESHOLD;
+
   // Mask-editing overlay: tint the painted area red so the user sees the mask
   // regardless of its adjustments. Off (uOverlay = 0) during normal viewing.
   float rawAlpha = texture(uOverlayMask, uv).r;
   float mo = (uOverlayInvert > 0.5 ? 1.0 - rawAlpha : rawAlpha) * uOverlay;
   outRgb = mix(outRgb, vec3(0.95, 0.15, 0.15), mo * 0.5);
+  if (uHighlightClipping > 0.5 && clippedHighlight) {
+    outRgb = vec3(1.0, 0.0, 0.0);
+  }
+  if (uShadowClipping > 0.5 && clippedShadow) {
+    outRgb = vec3(0.0, 0.0, 1.0);
+  }
   fragColor = vec4(outRgb, base.a);
 }

@@ -42,6 +42,9 @@ export interface Preferences {
   appearance: Appearance
   theme: ThemePresetId
   uiSize: UiSize
+  histogram: boolean
+  overExposure: boolean
+  subExposure: boolean
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -59,7 +62,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
   focusRing: 'auto',
   appearance: 'dark',
   theme: 'pink',
-  uiSize: 'normal'
+  uiSize: 'normal',
+  histogram: true,
+  overExposure: false,
+  subExposure: false
 }
 
 export const MIN_FONT_SIZE = 15

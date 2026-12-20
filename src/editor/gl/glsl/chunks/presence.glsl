@@ -19,6 +19,24 @@
  * - LUMA (Rec.709) is already declared by the host shader before this chunk.
  */
 vec3 applyPresence(vec3 rgb, float vibrance, float saturation) {
-  // TODO: reimplement. Identity stub, so the app runs without the colour maths.
-  return rgb;
+  // Exact identity at rest — and it also skips the dot product on the many
+  // frames where neither slider has been touched. A round trip through the
+  // luma blend is not bit-exact, so returning `rgb` cannot be left to the maths.
+  if (vibrance == 0.0 && saturation == 0.0) { return rgb; }
+
+  float v = vibrance / 100.0;
+  float s = saturation / 100.0;
+
+  float luma = dot(rgb, LUMA);
+  vec3 luma_col = vec3(luma);
+
+  float v_max = max(rgb.r, max(rgb.g, rgb.b));
+  float v_min = min(rgb.r, min(rgb.g, rgb.b));
+  float current_sat = v_max - v_min;
+
+  // Vibrance favours the muted pixels; saturation is the same boost for all.
+  float vibrance_weight = 1.0 - current_sat;
+  float total_adjustment = s + v * vibrance_weight;
+
+  return luma_col + (rgb - luma_col) * (1.0 + total_adjustment);
 }

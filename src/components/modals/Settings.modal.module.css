@@ -1,18 +1,14 @@
-.tabs {
-  display: flex;
-  height: 720px;
-  min-height: 720px;
-  max-height: 720px;
-}
-
+.tabs,
 .compactTabs {
-  display: flex;
-  height: 540px;
-  min-height: 540px;
-  max-height: 540px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  height: auto;
 }
 
 .list {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
   width: 115px;
   flex: 0 0 115px;
   margin-right: 35px;
@@ -35,8 +31,19 @@
 }
 
 .panel {
+  /* All panels contribute to the same grid cell's natural height. Override
+     Mantine's inline display:none while keeping inactive panels inaccessible. */
+  display: block !important;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  visibility: hidden;
   flex: 1;
   min-width: 0;
   min-height: 0;
   padding-left: var(--mantine-spacing-md);
+}
+
+.panel[data-visible='true'] {
+  visibility: visible;
 }

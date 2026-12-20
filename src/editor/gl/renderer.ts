@@ -245,6 +245,10 @@ export class WebGLRenderer {
   private readonly uClarityBlur: WebGLUniformLocation | null
   private readonly uClarityBlurSmall: WebGLUniformLocation | null
   private readonly uClarity: WebGLUniformLocation | null
+  private readonly uHighlightClipping: WebGLUniformLocation | null
+  private highlightClipping = false
+  private readonly uShadowClipping: WebGLUniformLocation | null
+  private shadowClipping = false
   private readonly uUvMatrix: WebGLUniformLocation | null
   private readonly uUvCenter: WebGLUniformLocation | null
   private readonly uGeometry: WebGLUniformLocation | null
@@ -580,6 +584,8 @@ export class WebGLRenderer {
     this.uClarityBlur = gl.getUniformLocation(this.clarityProgram, 'uBlur')
     this.uClarityBlurSmall = gl.getUniformLocation(this.clarityProgram, 'uBlurSmall')
     this.uClarity = gl.getUniformLocation(this.clarityProgram, 'uClarity')
+    this.uHighlightClipping = gl.getUniformLocation(this.clarityProgram, 'uHighlightClipping')
+    this.uShadowClipping = gl.getUniformLocation(this.clarityProgram, 'uShadowClipping')
     this.uDehaze = gl.getUniformLocation(this.clarityProgram, 'uDehaze')
     this.uTexture = gl.getUniformLocation(this.clarityProgram, 'uTexture')
     this.uVignette = gl.getUniformLocation(this.clarityProgram, 'uVignette')
@@ -924,6 +930,16 @@ export class WebGLRenderer {
   setView(scale: number, offsetX: number, offsetY: number): void {
     this.viewScale = scale;
     this.viewOffset = [offsetX, offsetY];
+  }
+
+  /** Display aid only. Export renderers keep their default of false. */
+  setHighlightClipping(enabled: boolean): void {
+    this.highlightClipping = enabled
+  }
+
+  /** Preview-only warning; disabled by default on export renderers. */
+  setShadowClipping(enabled: boolean): void {
+    this.shadowClipping = enabled
   }
 
   /**
@@ -2151,7 +2167,9 @@ export class WebGLRenderer {
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, canvasWidth, canvasHeight)
+    gl.clearColor(this.backdrop[0], this.backdrop[1], this.backdrop[2], 0)
     gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.clearColor(0, 0, 0, 0)
     gl.useProgram(this.clarityProgram)
     // Bind the quad explicitly instead of inheriting whatever the previous pass
     // left bound. It used to come for free from pass 1, which made inserting a
@@ -2178,6 +2196,8 @@ export class WebGLRenderer {
     gl.uniform1f(this.uLensK1, uv.lens.k1)
     gl.uniform2f(this.uLensScale, uv.lens.scale[0], uv.lens.scale[1])
     gl.uniform1f(this.uClarity, adjustments.clarity)
+    gl.uniform1f(this.uHighlightClipping, this.highlightClipping ? 1 : 0)
+    gl.uniform1f(this.uShadowClipping, this.shadowClipping ? 1 : 0)
     gl.uniform1f(this.uDehaze, adjustments.dehaze)
     gl.uniform1f(this.uTexture, adjustments.texture)
     // Post-crop vignette. `imageAspect` is the *displayed* aspect, so it already

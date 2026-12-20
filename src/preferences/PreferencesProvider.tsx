@@ -21,6 +21,7 @@ import type {
   ThemePresetId,
   UiSize,
 } from './preferences'
+import { ENABLED_LANGUAGES } from '../utils'
 
 interface PreferencesContextValue {
   preferences: Preferences
@@ -39,11 +40,13 @@ interface PreferencesContextValue {
   setAppearance: (value: Appearance) => void
   setTheme: (value: ThemePresetId) => void
   setUiSize: (value: UiSize) => void
+  setHistogram: (value: boolean) => void
+  setOverExposure: (value: boolean) => void
+  setSubExposure: (value: boolean) => void
 }
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null)
 
-const ENABLED_LANGUAGES: LanguageCode[] = ['en', 'es', 'ca']
 
 function loadPreferences(): Preferences {
   try {
@@ -119,6 +122,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setAppearance: appearance => update({ appearance }),
     setTheme: theme => update({ theme }),
     setUiSize: uiSize => update({ uiSize }),
+    setHistogram: histogram => update({ histogram }),
+    setOverExposure: overExposure => update( {overExposure} ),
+    setSubExposure: subExposure => update ( {subExposure} )
   }), [preferences, update])
 
   return <PreferencesContext value={value}>{children}</PreferencesContext>

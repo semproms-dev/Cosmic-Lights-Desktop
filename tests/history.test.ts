@@ -16,6 +16,25 @@ test('drag updates become one checkpoint, undo and redo restore the edit', () =>
   expect(reduce(undone, { type: 'REDO' }).present.adjustments.exposure).toBe(30)
 })
 
+test('colour and noise sliders travel through the same undo path', () => {
+  const initial = initHistory(state())
+  let current = initial
+  for (const value of [10, 20, 35]) {
+    current = reduce(current, { type: 'SET', key: 'temperature', value })
+    current = reduce(current, { type: 'SET', key: 'colorNoise', value })
+  }
+  expect(current.past).toHaveLength(0)
+
+  current = reduce(current, { type: 'COMMIT' })
+  expect(current.present.adjustments.temperature).toBe(35)
+  expect(current.present.adjustments.colorNoise).toBe(35)
+  expect(current.past).toHaveLength(1)
+
+  const undone = reduce(current, { type: 'UNDO' })
+  expect(undone.present.adjustments).toEqual(initial.present.adjustments)
+  expect(reduce(undone, { type: 'REDO' }).present.adjustments.colorNoise).toBe(35)
+})
+
 test('empty commits do nothing and a new edit discards redo', () => {
   let current = initHistory(state())
   expect(reduce(current, { type: 'COMMIT' })).toBe(current)

@@ -9,5 +9,44 @@
 
 
 .settingsFieldset {
+  flex: 1 1 0;
+  min-width: 0;
   padding-block: 14px;
+}
+
+.row {
+  width: 100%;
+}
+
+.sections {
+  position: relative;
+}
+
+.columnDivider {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  height: auto;
+  pointer-events: none;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .columnDivider {
+    display: none;
+  }
+
+  .row {
+    flex-direction: column;
+    gap: var(--mantine-spacing-sm);
+  }
+
+  .settingsFieldset {
+    width: 100%;
+    flex: auto;
+  }
 }

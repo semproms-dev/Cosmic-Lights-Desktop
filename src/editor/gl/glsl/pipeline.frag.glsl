@@ -126,8 +126,8 @@ void main() {
   rgb += bl * 0.25 * (dark * dark * dark * dark);
   rgb = applyContrast(rgb, uContrast);
   // Colour section, in order: white balance → presence → templates → grading
-  // → mixer. Each block is an identity stub until reimplemented; the contract
-  // of each lives with its definition above (docs §4).
+  // → mixer. Each block rests as an exact identity; the contract of each lives
+  // with its definition above (docs §4).
   rgb = applyWhiteBalance(rgb, uTemperature, uTint);
   rgb = applyPresence(rgb, uVibrance, uSaturation);
   // Templates after the global saturation and before the grading wheels, so

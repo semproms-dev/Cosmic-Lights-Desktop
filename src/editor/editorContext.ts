@@ -432,6 +432,11 @@ export const EditorStatusContext = createContext<EditorStatusState | null>(null)
  * canvas and the overlays drawn on top of it subscribe.
  */
 export interface ViewState {
+  /** Preview-only highlight clipping warning, excluded from edits and exports. */
+  highlightClipping: boolean
+  setHighlightClipping: Dispatch<SetStateAction<boolean>>
+  shadowClipping: boolean
+  setShadowClipping: Dispatch<SetStateAction<boolean>>
   /** The canvas' interactive zoom/pan. Transient, never undoable. */
   view: CanvasView
   /** Replaces the zoom/pan. Accepts an updater, like `useState`. */

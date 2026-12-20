@@ -1,6 +1,6 @@
 import { ActionIcon, Group, SegmentedControl, Stack, Tooltip } from '@mantine/core'
 import { IconRefresh } from '@tabler/icons-react'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CHANNELS, IDENTITY_CURVE, type ChannelId, type CurvePoint } from '../../../editor/curves'
@@ -17,6 +17,14 @@ import {
 import { useEditor } from '../../../editor/editorContext'
 
 const SIZE = 256
+
+// Opposing channel colors fade through neutral gray along the other diagonal.
+const CHANNEL_BACKGROUNDS: Record<ChannelId, [string, string, string]> = {
+  rgb: ['#303030', '#707070', '#b0b0b0'],
+  red: ['#a8362e', '#707070', '#229b86'],
+  green: ['#2d9d48', '#707070', '#a33299'],
+  blue: ['#3048ab', '#707070', '#aea02d'],
+}
 
 function toSvgPoint(svg: SVGSVGElement, clientX: number, clientY: number) {
   const ctm = svg.getScreenCTM()
@@ -44,13 +52,14 @@ export function CurvesAdjustments() {
   const { t } = useTranslation(['common'])
   const { curves, setCurve, commit, image } = useEditor()
   const [channel, setChannel] = useState<ChannelId>('rgb')
+  const backgroundId = useId()
+  const [backgroundStart, backgroundMiddle, backgroundEnd] = CHANNEL_BACKGROUNDS[channel]
   const svgRef = useRef<SVGSVGElement | null>(null)
   const dragIndex = useRef<number | null>(null)
   const changed = useRef(false)
   const disabled = image === null
 
   const points = curves[channel]
-
   const updatePoints = (next: CurvePoint[], mark = true) => {
     setCurve(channel, next)
     if (mark) changed.current = true
@@ -127,14 +136,7 @@ export function CurvesAdjustments() {
     }
   }
 
-  const stroke =
-    channel === 'red'
-      ? '#e03131'
-      : channel === 'green'
-        ? '#2f9e44'
-        : channel === 'blue'
-          ? '#1971c2'
-          : 'var(--mantine-primary-color-filled)'
+  const stroke = '#ffffff'
 
   return (
     <Stack gap="sm">
@@ -171,6 +173,20 @@ export function CurvesAdjustments() {
         onDoubleClick={onDoubleClick}
         style={{ touchAction: 'none', cursor: disabled ? 'default' : 'crosshair', opacity: disabled ? 0.5 : 1 }}
       >
+        <defs>
+          <linearGradient
+            id={backgroundId}
+            x1="0%"
+            y1={channel === 'rgb' ? '100%' : '0%'}
+            x2="100%"
+            y2={channel === 'rgb' ? '0%' : '100%'}
+          >
+            <stop offset="0%" stopColor={backgroundStart} />
+            <stop offset="50%" stopColor={backgroundMiddle} />
+            <stop offset="100%" stopColor={backgroundEnd} />
+          </linearGradient>
+        </defs>
+        <rect width={SIZE} height={SIZE} fill={`url(#${backgroundId})`} pointerEvents="none" />
         {[64, 128, 192].map((v) => (
           <g key={v}>
             <line

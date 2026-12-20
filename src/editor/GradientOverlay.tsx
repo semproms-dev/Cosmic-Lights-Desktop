@@ -143,13 +143,20 @@ export function GradientOverlay({ maskId }: GradientOverlayProps) {
     const dy = p2.y - p1.y
     const len = Math.hypot(dx, dy) || 1
     const perp: MaskPoint = { x: -dy / len, y: dx / len }
-    // Long enough to cross the frame at any orientation; the map is affine, so a
-    // straight image-space line stays straight on screen.
-    const L = (image.width + image.height) * 2
-    const lineThrough = (a: MaskPoint): [MaskPoint, MaskPoint] => [
-      toScreen({ x: a.x + perp.x * L, y: a.y + perp.y * L }),
-      toScreen({ x: a.x - perp.x * L, y: a.y - perp.y * L }),
-    ]
+    // Transform only a one-image-pixel direction, then extend it in screen
+    // space. Extending in image space sent endpoints far outside the UV quad;
+    // geometry/crop remapping then folded or clipped the line into visible gaps.
+    const lineThrough = (a: MaskPoint): [MaskPoint, MaskPoint] => {
+      const center = toScreen(a)
+      const directionPoint = toScreen({ x: a.x + perp.x, y: a.y + perp.y })
+      const vx = directionPoint.x - center.x
+      const vy = directionPoint.y - center.y
+      const length = Math.hypot(vx, vy) || 1
+      const reach = Math.hypot(size.w, size.h) * 2
+      const dx = (vx / length) * reach
+      const dy = (vy / length) * reach
+      return [{ x: center.x + dx, y: center.y + dy }, { x: center.x - dx, y: center.y - dy }]
+    }
 
     const [f1, f2] = lineThrough(p1)   // full-effect bound
     const [c1, c2] = lineThrough(mid)  // central axis

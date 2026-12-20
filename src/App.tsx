@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
-import { createTheme, Loader, MantineProvider, Modal, useMantineColorScheme } from '@mantine/core'
+import { Combobox, createTheme, Loader, MantineProvider, Menu, Modal, Popover, useMantineColorScheme } from '@mantine/core'
+import { useReducedMotion } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { PreferencesProvider, usePreferences } from './preferences/PreferencesProvider'
 import { WelcomeScreen } from './components/welcome/WelcomeScreen'
@@ -56,13 +57,31 @@ function ColorSchemeSync({ appearance }: { appearance: 'light' | 'dark' | 'auto'
 function AppShell() {
   const { t } = useTranslation(['common'])
   const { preferences } = usePreferences()
+  const systemReduceMotion = useReducedMotion()
   const [startupAction, setStartupAction] = useState<StartupAction | null>(() =>
     isTauri() ? null : 'empty',
   )
   const [settingsOpened, setSettingsOpened] = useState(false)
   const theme = useMemo(
-    () => createTheme({ primaryColor: preferences.theme, focusRing: preferences.focusRing }),
-    [preferences.theme, preferences.focusRing],
+    () => {
+      const reduceMotion = preferences.reduceMotion || systemReduceMotion
+      const transitionProps = {
+        transition: 'scale-y' as const,
+        duration: reduceMotion ? 0 : 180,
+        exitDuration: reduceMotion ? 0 : 140,
+        timingFunction: 'ease-out',
+      }
+      return createTheme({
+        primaryColor: preferences.theme,
+        focusRing: preferences.focusRing,
+        components: {
+          Combobox: Combobox.extend({ defaultProps: { transitionProps } }),
+          Menu: Menu.extend({ defaultProps: { transitionProps } }),
+          Popover: Popover.extend({ defaultProps: { transitionProps } }),
+        },
+      })
+    },
+    [preferences.theme, preferences.focusRing, preferences.reduceMotion, systemReduceMotion],
   )
   const colorScheme = preferences.appearance === 'gray' ? 'dark' : preferences.appearance
 

@@ -69,10 +69,10 @@ const ZONE_GAIN = 300
 const SHADOW_GAIN = 200
 
 /** Exposure slider bounds, from `basicAdjustments`. */
-const EXPOSURE_MIN = -1
-const EXPOSURE_MAX = 1
+const EXPOSURE_MIN = -5
+const EXPOSURE_MAX = 5
 /** Exposure slider step: Auto rounds to it so the value reads as dragged. */
-const EXPOSURE_STEP = 0.05
+const EXPOSURE_STEP = 0.1
 /** Zone and contrast slider bounds, from `basicAdjustments`. */
 const ZONE_MIN = -100
 const ZONE_MAX = 100

@@ -154,7 +154,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     removeMask,
     nativeDenoised,
   } = useEditor()
-  const { view, setView } = useView()
+  const { view, setView, highlightClipping, shadowClipping } = useView()
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Wrapper that plays the quarter-turn spin. Rotated only during the animation.
@@ -441,7 +441,14 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     }
     // `maskAlphas` is a stable ref-backed Map, so it never fires this effect on
     // its own: `masks` (via each mask's `version`) is what signals a new alpha.
-  }, [image, adjustments, curves, masks, maskAlphas, cropRegion, view, cropping, overlayMaskId, orientation, showOriginal, geometry])
+  }, [image, adjustments, curves, masks, maskAlphas, cropRegion, view, cropping, overlayMaskId, orientation, showOriginal, geometry, highlightClipping, shadowClipping])
+
+  useEffect(() => {
+    rendererRef.current?.setHighlightClipping(highlightClipping)
+    rendererRef.current?.setShadowClipping(shadowClipping)
+    viewOnlyRef.current = true
+    scheduleRef.current()
+  }, [highlightClipping, shadowClipping])
 
   // Cancel a queued readback when the canvas goes away, so its callback cannot
   // publish after unmount.

@@ -1,4 +1,12 @@
 {
+  "shadowClipping": {
+    "label": "Avís de subexposició",
+    "hint": "Marca en blau les ombres molt fosques on els tres canals RGB estan a 16/255 o menys. Poden conservar detall recuperable. Només afecta la previsualització."
+  },
+  "highlightClipping": {
+    "label": "Avís de sobreexposició",
+    "hint": "Marca en vermell les zones on algun canal de color arriba al blanc màxim. Només afecta la previsualització."
+  },
   "horizon": {
     "title": "Alinear horitzó",
     "instructions": "Traça una línia sobre l’horitzó. Deixa anar per redreçar; Esc per cancel·lar.",
@@ -338,6 +346,9 @@
     "themeGreen": "Verd",
     "themeGrape": "Raïm",
     "helpers": "Activa les ajudes",
+    "showHistogram": "Mostra l’histograma",
+    "overExposureWarning": "Avís de sobreexposició",
+    "subExposureWarning": "Avís de subexposició",
     "font": "Font",
     "accessibility": "Accessibilitat",
     "reduceMotion": "Redueix el moviment",
@@ -627,6 +638,9 @@
     "resetZoom": "Restablir el zoom",
     "zoom": "Zoom",
     "zoomHint": "Ctrl + roda per acostar · Maj + arrossegar per moure"
+  },
+  "pathBar": {
+    "resetZoom": "Reiniciar el zoom"
   },
   "folderNav": {
     "home": "Inici",

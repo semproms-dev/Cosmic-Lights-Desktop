@@ -3,7 +3,7 @@ import { isTauri } from '@tauri-apps/api/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Loader, LoadingOverlay, Modal, Notification, useMantineColorScheme } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import { ContextMenuProvider } from 'mantine-contextmenu'
+import { ContextMenuProvider } from './components/AnimatedContextMenuProvider'
 import '@mantine/core/styles.css'
 import '@mantine/carousel/styles.css'
 import 'mantine-contextmenu/styles.css'
@@ -311,7 +311,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   }
 
   return (
-    <ContextMenuProvider>
+    <ContextMenuProvider borderRadius={12}>
         <PhotoActionsProvider library={photoLibrary}>
           <ColorSchemeSync appearance={mantineColorScheme} />
           {showWelcome ? (
@@ -474,7 +474,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
             onClose={closeSettings}
             title={t('topNav.settings')}
             centered
-            size={620}
+            size={showWelcome ? 620 : 1080}
             radius="md"
             classNames={{ body: 'settings-modal-body' }}
           >

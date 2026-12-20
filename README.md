@@ -169,5 +169,10 @@ La cobertura se limita inicialmente al historial, reducer, geometría, rotación
 sidecars, preferencias, Accesibilidad y bienvenida; todavía no representa la cobertura de toda la aplicación.
 
 El workflow `Tests` ejecuta tipos y cobertura en pull requests y cambios a `main`.
-Esta primera suite no comprueba WebGL, animaciones, modelos IA ni comandos nativos
-Rust: esos comportamientos necesitan pruebas de integración adicionales.
+Las pruebas de píxeles del mezclador ejecutan el GLSL de producción en OpenGL ES 3
+con Python 3 y las bibliotecas EGL/GLES del sistema (también sirven los controladores
+Mesa por software). Si Python o el contexto EGL sin ventana no están disponibles,
+estas pruebas se omiten con un aviso; los errores de compilación o renderizado GLSL
+sí hacen fallar la suite. No sustituyen una prueba completa de WebGL en el navegador.
+Las animaciones visuales, los modelos IA y los comandos nativos Rust todavía necesitan
+pruebas de integración adicionales.

@@ -19,6 +19,20 @@
  * - LUMA (Rec.709) is already declared by the host shader before this chunk.
  */
 vec3 applyWhiteBalance(vec3 rgb, float temperature, float tint) {
-  // TODO: reimplement. Identity stub, so the app runs without the colour maths.
-  return rgb;
+  // Rest must survive bit for bit: even clamping can change a pixel whose
+  // exposure pushed it outside [0, 1], so leave it entirely alone at zero.
+  if (temperature == 0.0 && tint == 0.0) { return rgb; }
+
+  float t = temperature / 100.0; // -1..1
+  float ti = tint / 100.0; // -1..1
+  const float STRENGTH = 0.3;
+
+  // Temperature: positive is warm — more red, less blue.
+  rgb.r *= 1.0 + t * STRENGTH;
+  rgb.b *= 1.0 - t * STRENGTH;
+
+  // Tint: positive pulls green down, toward magenta.
+  rgb.g *= 1.0 - ti * STRENGTH;
+
+  return clamp(rgb, 0.0, 1.0);
 }

@@ -1,4 +1,12 @@
 {
+  "shadowClipping": {
+    "label": "Shadow clipping warning",
+    "hint": "Marks very dark shadows where all three RGB channels are at 16/255 or below in blue. Recoverable detail may remain. Preview only."
+  },
+  "highlightClipping": {
+    "label": "Highlight clipping warning",
+    "hint": "Marks areas where any color channel reaches maximum white in red. Preview only."
+  },
   "horizon": {
     "title": "Align horizon",
     "instructions": "Draw a line along the horizon. Release to straighten; Esc to cancel.",
@@ -344,6 +352,9 @@
     "themeGreen": "Green",
     "themeGrape": "Grape",
     "helpers": "Activate helpers",
+    "showHistogram": "Show histogram",
+    "overExposureWarning": "Overexposure warning",
+    "subExposureWarning": "Underexposure warning",
     "font": "Font",
     "accessibility": "Accessibility",
     "reduceMotion": "Reduce motion",

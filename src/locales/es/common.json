@@ -1,4 +1,12 @@
 {
+  "shadowClipping": {
+    "label": "Aviso de subexposición",
+    "hint": "Marca en azul las sombras muy oscuras donde los tres canales RGB están en 16/255 o menos. Pueden conservar detalle recuperable. Solo afecta a la vista previa."
+  },
+  "highlightClipping": {
+    "label": "Aviso de sobreexposición",
+    "hint": "Marca en rojo las zonas donde algún canal de color alcanza el blanco máximo. Solo afecta a la vista previa."
+  },
   "horizon": {
     "title": "Alinear horizonte",
     "instructions": "Traza una línea sobre el horizonte. Suelta para enderezar; Esc para cancelar.",
@@ -344,6 +352,9 @@
     "themeGreen": "Green",
     "themeGrape": "Grape",
     "helpers": "Activar ayudas",
+    "showHistogram": "Ver histograma",
+    "overExposureWarning": "Aviso de sobreexposición",
+    "subExposureWarning": "Aviso de subexposición",
     "font": "Fuente",
     "accessibility": "Accesibilidad",
     "reduceMotion": "Reducir movimiento",

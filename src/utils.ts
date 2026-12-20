@@ -1,3 +1,5 @@
+import { LanguageCode } from "./preferences/preferences";
+
 export type CropOverlayType = 'thirds' | 'diagonal' | 'spiral' | 'square';
 export const APP_NAME = 'CosmicLights';
 export const TIFF_BITS = ['8', '16'];
@@ -20,6 +22,8 @@ export const LANGUAGES = [
   { value: 'es', label: 'Castellano' },
   { value: 'ca', label: 'Català' },
 ]
+
+export const ENABLED_LANGUAGES: LanguageCode[] = ['en', 'es', 'ca'];
 
 
 export const SPECIAL_THANKS: Colaborator = [

@@ -5,8 +5,6 @@ import {
   Button,
   Group,
   Modal,
-  NumberInput,
-  Slider,
   Stack,
   Text,
   Tooltip,
@@ -19,9 +17,10 @@ import { DenoiseComparison } from '../../components/window/DenoiseComparison'
 import { BasicAdjustments } from '../../components/sliders/elements/BasicAsjustmants'
 import { ColorAdjustments } from '../../components/sliders/elements/ColorAdjustments'
 import { CurvesAdjustments } from '../../components/sliders/elements/CurvesAdjustments'
-import { DetailsAdjustments } from '../../components/sliders/elements/DetailsAdjustments'
+import { DetailsAdjustments, NoiseAdjustments } from '../../components/sliders/elements/DetailsAdjustments'
 import { EffectsAdjustments } from '../../components/sliders/elements/EffectsAdjustments'
 import { Histogram } from '../../components/sliders/elements/Histogram'
+import { usePreferences } from '../../preferences/PreferencesProvider'
 
 type DenoiseState = 'idle' | 'running' | 'done' | 'cancelled' | 'error'
 
@@ -41,38 +40,8 @@ const DENOISE_LABEL_KEY: Record<DenoiseState, string> = {
   error: 'adjustments.denoiseError',
 }
 
-interface SliderSpec {
-  key: string
-  label: string
-  min: number
-  max: number
-  step?: number
-}
-
-const BASIC: SliderSpec[] = [
-  { key: 'exposure', label: 'lateralNavBar.exposure', min: -1, max: 1, step: 0.05 },
-  { key: 'contrast', label: 'lateralNavBar.contrast', min: -100, max: 100 },
-  { key: 'highlights', label: 'lateralNavBar.highlights', min: -100, max: 100 },
-  { key: 'shadows', label: 'lateralNavBar.shadows', min: -100, max: 100 },
-  { key: 'whites', label: 'lateralNavBar.whites', min: -100, max: 100 },
-  { key: 'blacks', label: 'lateralNavBar.blacks', min: -100, max: 100 },
-]
-
-// Noise reduction only. The local-contrast rows (clarity, dehaze, texture) are
-// store-backed now — see `DetailsAdjustments` — and are rendered from there.
-const NOISE: SliderSpec[] = [
-  { key: 'colorNoise', label: 'lateralNavBar.colorNoise', min: 0, max: 100 },
-  { key: 'luminanceNoise', label: 'lateralNavBar.luminanceNoise', min: 0, max: 100 },
-  { key: 'luminanceDetail', label: 'lateralNavBar.luminanceDetail', min: 0, max: 100 },
-]
-
-const ALL_SLIDERS = [...BASIC, ...NOISE]
-const DEFAULTS = Object.fromEntries([
-  ...ALL_SLIDERS.map(({ key }) => [key, 0]),
-]) as Record<string, number>
-
-/** Desktop presentation scaffold for the adjustments tool. Values stay local
- * until the image editor state is connected to the Tauri app. */
+/** Desktop presentation scaffold for the adjustments tool. The controls
+ * themselves are store-backed; this panel only adds the denoise workflow. */
 export function AdjustmentsPanel() {
   const { t } = useTranslation(['common'])
   const {
@@ -86,10 +55,10 @@ export function AdjustmentsPanel() {
     openDenoiseComparison,
     closeDenoiseComparison,
   } = useEditor()
+  const {preferences} = usePreferences();
   const [denoiseState, setDenoiseState] = useState<DenoiseState>('idle')
   const [denoiseProgress, setDenoiseProgress] = useState(0)
   const [denoiseConfirmOpen, setDenoiseConfirmOpen] = useState(false)
-  const [values, setValues] = useState(DEFAULTS)
   const isRaw = image?.source === 'raw';
 
   // Una foto nueva no hereda el estado del denoise anterior.
@@ -126,51 +95,11 @@ export function AdjustmentsPanel() {
     void handleDenoise()
   }
 
-  const update = (key: string, value: number) => {
-    setValues((current) => ({ ...current, [key]: value }))
-  }
-
-  const slider = (spec: SliderSpec) => {
-    const value = values[spec.key] ?? 0
-    return (
-      <Stack key={spec.key} gap={4}>
-        <Group justify="space-between" gap="xs" wrap="nowrap">
-          <Text size="sm" c="dimmed">{t(spec.label)}</Text>
-          <NumberInput
-            aria-label={t('adjustments.valueLabel', { label: t(spec.label) })}
-            size="xs"
-            variant="unstyled"
-            w={58}
-            min={spec.min}
-            max={spec.max}
-            step={spec.step ?? 1}
-            disabled={isDenoising}
-            value={value}
-            onChange={(next) => {
-              if (typeof next === 'number') update(spec.key, Math.min(spec.max, Math.max(spec.min, next)))
-            }}
-            styles={{ input: { textAlign: 'right', color: 'var(--mantine-color-dimmed)' } }}
-          />
-        </Group>
-        <Slider
-          aria-label={t(spec.label)}
-          value={value}
-          min={spec.min}
-          max={spec.max}
-          step={spec.step ?? 1}
-          disabled={isDenoising}
-          onChange={(next) => update(spec.key, next)}
-          color="gray"
-        />
-      </Stack>
-    )
-  }
-
   return (
     <>
     <div className="adjustments-panel-content">
       <div className="adjustments-histogram-sticky">
-        <Histogram />
+        {preferences.histogram && <Histogram />}
       </div>
       <Accordion multiple defaultValue={['basic']} className="adjustments-accordion">
         <Accordion.Item  value='basic'>
@@ -233,7 +162,7 @@ export function AdjustmentsPanel() {
                     )}
                   </Group>
                 </Group>
-                {NOISE.map((spec) => slider(spec))}
+                <NoiseAdjustments />
               </Stack>
             </Stack>
           </Accordion.Panel>

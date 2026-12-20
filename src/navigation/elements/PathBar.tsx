@@ -1,10 +1,12 @@
-import { Box, Group, Slider, Text } from '@mantine/core'
+import { ActionIcon, Box, Group, Slider, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import type { FileExplorer } from '../../editor/useFileExplorer'
-import { useView } from '../../editor/editorContext'
+import { useEditor, useView } from '../../editor/editorContext'
 import { zoomViewAtPoint } from '../../editor/crop'
 import { clampZoom } from '../../utils'
 import classes from '../styles/FolderNavBar.module.css'
+import { IconRefresh } from '@tabler/icons-react'
+import { IDENTITY_VIEW } from '../../editor/crop'
 
 interface PathBarProps {
   explorer: FileExplorer
@@ -18,6 +20,7 @@ interface PathBarProps {
 export function PathBar({ explorer, inPanel = false }: PathBarProps) {
   const { t } = useTranslation(['common'])
   const { view, setView } = useView()
+  const { isDenoising } = useEditor();
 
   return (
     <div
@@ -34,8 +37,18 @@ export function PathBar({ explorer, inPanel = false }: PathBarProps) {
           <Text style={{fontWeight: 'bold'}}>{explorer.path}</Text>
         )}
       </div>
-      <Box style={{ marginLeft: 'auto', flex: '0 0 230px' }}>
+      <Box style={{ marginLeft: 'auto', flex: '0 0 290px' }}>
         <Group gap="xs" wrap="nowrap">
+          <ActionIcon
+            variant='subtle'
+            aria-label={t('denoiseCompare.resetZoom')}
+            disabled={isDenoising}
+            onClick={async() => {
+              setView({ ...IDENTITY_VIEW })
+            }}
+          >
+            <IconRefresh size={16}/>
+          </ActionIcon>
           <Text size="sm">{Math.round(view.scale * 100)}%</Text>
           <Slider
             aria-label={t('denoiseCompare.zoom')}

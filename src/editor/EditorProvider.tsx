@@ -27,6 +27,7 @@ import { TransformersSegmentationProvider, type SegmentationProvider } from './s
 import { U2NETP_INPUT_SIZE, type MaskAlphaCache, type MaskStatus, type SegmentationKind, type SubjectModel } from './segmentation/types'
 import { isLinuxTauri } from './platform'
 import { countTrashEntries } from './trash'
+import { usePreferences } from '../preferences/PreferencesProvider'
 
 /**
  * Undo/redo wrapper around the editor reducer. Built once at module scope:
@@ -1231,7 +1232,19 @@ export function EditorProvider({ children }: EditorProviderProps) {
  */
 function ViewProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<CanvasView>(IDENTITY_VIEW)
-  const value = useMemo(() => ({ view, setView }), [view])
+  const { preferences } = usePreferences()
+  const [highlightClipping, setHighlightClipping] = useState(preferences.overExposure)
+  const [shadowClipping, setShadowClipping] = useState(preferences.subExposure)
+
+  useEffect(() => {
+    setHighlightClipping(preferences.overExposure)
+  }, [preferences.overExposure])
+
+  useEffect(() => {
+    setShadowClipping(preferences.subExposure)
+  }, [preferences.subExposure])
+
+  const value = useMemo(() => ({ view, setView, highlightClipping, setHighlightClipping, shadowClipping, setShadowClipping }), [view, highlightClipping, shadowClipping])
   return <ViewContext value={value}>{children}</ViewContext>
 }
 

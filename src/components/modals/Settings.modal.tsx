@@ -1,4 +1,5 @@
 import { Tabs } from '@mantine/core'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { General } from './screen/General.screen.modal'
 import { Language } from './screen/Language.screen.modal'
@@ -7,9 +8,10 @@ import classes from './Settings.modal.module.css'
 
 export function SettingsModal({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation(['common'])
+  const [activeTab, setActiveTab] = useState<string | null>('general')
 
   return (
-    <Tabs defaultValue="general" orientation="vertical" variant="pills" className={compact ? classes.compactTabs : classes.tabs}>
+    <Tabs value={activeTab} onChange={setActiveTab} keepMounted keepMountedMode="display-none" orientation="vertical" variant="pills" className={compact ? classes.compactTabs : classes.tabs}>
       <Tabs.List className={classes.list}>
         <Tabs.Tab value="general" className={classes.tab}>
           {compact ? t('settings.appearance') : t('settings.general')}
@@ -17,17 +19,17 @@ export function SettingsModal({ compact = false }: { compact?: boolean }) {
         {compact && <Tabs.Tab value="language" className={classes.tab}>{t('settings.language')}</Tabs.Tab>}
         {!compact && <Tabs.Tab value="accessibility" className={classes.tab}>{t('settings.accessibility')}</Tabs.Tab>}
       </Tabs.List>
-      <Tabs.Panel value="general" className={classes.panel}>
+      <Tabs.Panel value="general" className={classes.panel} data-visible={activeTab === 'general'} aria-hidden={activeTab !== 'general'} inert={activeTab !== 'general'}>
         <General compact={compact} />
       </Tabs.Panel>
 
       {compact && (
-        <Tabs.Panel value="language" className={classes.panel}>
+        <Tabs.Panel value="language" className={classes.panel} data-visible={activeTab === 'language'} aria-hidden={activeTab !== 'language'} inert={activeTab !== 'language'}>
           <Language />
         </Tabs.Panel>
       )}
       {!compact && (
-        <Tabs.Panel value="accessibility" className={classes.panel}>
+        <Tabs.Panel value="accessibility" className={classes.panel} data-visible={activeTab === 'accessibility'} aria-hidden={activeTab !== 'accessibility'} inert={activeTab !== 'accessibility'}>
           <Accessibility />
         </Tabs.Panel>
       )}

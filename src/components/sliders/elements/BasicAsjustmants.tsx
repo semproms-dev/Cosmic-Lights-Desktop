@@ -55,7 +55,7 @@ export function BasicAdjustments() {
           min={option.min}
           max={option.max}
           step={option.step}
-          precision={option.key === 'exposure' ? 0 : undefined}
+          precision={option.key === 'exposure' ? 1 : undefined}
           adjustmentKey={option.key}
           defaultValue={option.defaultValue}
           setAdjustment={setAdjustment}

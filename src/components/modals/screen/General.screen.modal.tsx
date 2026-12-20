@@ -19,9 +19,12 @@ export function General({ compact = false }: { compact?: boolean }) {
     setTheme,
     setFontSize,
     setHelpers,
+    setHistogram,
     setNavBarPosition,
     setCarouselPosition,
     setLanguage,
+    setOverExposure,
+    setSubExposure,
   } = usePreferences()
   const { t } = useTranslation(['common'])
 
@@ -31,57 +34,90 @@ export function General({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <Stack gap="sm" w="100%" maw={380}>
+    <Stack gap="sm" w="100%" className={classes.sections}>
       {!compact && (
-        <>
-          <Fieldset variant='unstyled' legend={t('settings.position')} className={classes.settingsFieldset} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
-            <Group className={classes.group}>
-              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.adjustmentPanelPosition')}</Text>
-              <Select
-                value={preferences.panelPosition}
-                onChange={value => value && setPanelPosition(value as PanelPosition)}
-                name="panelPosition"
-                data={PANEL_POSITION_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
-                w={140}
-                allowDeselect={false}
+        <Group className={classes.row} align="flex-start" gap="xl" wrap="nowrap">
+          <Fieldset legend={t('settings.position')} className={classes.settingsFieldset} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
+              <Group className={classes.group}>
+                <Text size="sm" fw={600} className={classes.text}>{t('settings.adjustmentPanelPosition')}</Text>
+                <Select
+                  value={preferences.panelPosition}
+                  onChange={value => value && setPanelPosition(value as PanelPosition)}
+                  name="panelPosition"
+                  data={PANEL_POSITION_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+                  w={140}
+                  allowDeselect={false}
+                />
+              </Group>
+              <Group className={classes.group}>
+                <Text size="sm" fw={600} className={classes.text}>{t('settings.explorerPosition')}</Text>
+                <Select
+                  value={preferences.explorerPosition}
+                  onChange={value => value && setExplorerPosition(value as PanelPosition)}
+                  data={PANEL_POSITION_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+                  w={140}
+                  allowDeselect={false}
+                />
+              </Group>
+              <Group className={classes.group}>
+                <Text size="sm" fw={600} className={classes.text}>{t('settings.lateralMenuPosition')}</Text>
+                <Select value={preferences.lateralMenuPosition} onChange={value => value && setLateralMenuPosition(value as PanelPosition)} data={PANEL_POSITION_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))} w={140} allowDeselect={false} />
+              </Group>
+              <Group className={classes.group}>
+                <Text size="sm" fw={600} className={classes.text}>{t('settings.optionsMenuPosition')}</Text>
+                <Select
+                  value={preferences.navBarPosition}
+                  onChange={value => value && setNavBarPosition(value as NavBarPosition)}
+                  data={[{ value: 'top', label: t('settings.top') }, { value: 'bottom', label: t('settings.bottom') }]}
+                  w={140}
+                  allowDeselect={false}
+                />
+              </Group>
+              <Group className={classes.group}>
+                <Text size="sm" fw={600} className={classes.text}>{t('settings.carouselPosition')}</Text>
+                <Select value={preferences.carouselPosition} onChange={value => value && setCarouselPosition(value as NavBarPosition)} data={[{ value: 'top', label: t('settings.top') }, { value: 'bottom', label: t('settings.bottom') }]} w={140} allowDeselect={false} />
+              </Group>
+            </Fieldset>
+        <Fieldset legend={t('settings.help')} className={classes.settingsFieldset} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } } }>
+          <Stack>
+            <Group>
+              <Text size='sm' fw={600} style={{flex:1, minWidth: 0}}>{t('settings.help')}</Text>
+              <Switch
+                checked={preferences.helper}
+                onChange={event => setHelpers(event.currentTarget.checked)}
               />
             </Group>
-            <Group className={classes.group}>
-              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.explorerPosition')}</Text>
-              <Select
-                value={preferences.explorerPosition}
-                onChange={value => value && setExplorerPosition(value as PanelPosition)}
-                data={PANEL_POSITION_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
-                w={140}
-                allowDeselect={false}
+            <Group>
+              <Text size='sm' fw={600} style={{flex:1, minWidth: 0}}>{t('settings.showHistogram')}</Text>
+              <Switch
+                checked={preferences.histogram}
+                onChange={event => setHistogram(event.currentTarget.checked)}
               />
             </Group>
-            <Group className={classes.group}>
-              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.lateralMenuPosition')}</Text>
-              <Select value={preferences.lateralMenuPosition} onChange={value => value && setLateralMenuPosition(value as PanelPosition)} data={PANEL_POSITION_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))} w={140} allowDeselect={false} />
-            </Group>
-            <Group className={classes.group}>
-              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.optionsMenuPosition')}</Text>
-              <Select
-                value={preferences.navBarPosition}
-                onChange={value => value && setNavBarPosition(value as NavBarPosition)}
-                data={[{ value: 'top', label: t('settings.top') }, { value: 'bottom', label: t('settings.bottom') }]}
-                w={140}
-                allowDeselect={false}
+            <Group>
+              <Text size='sm' fw={600} style={{flex: 1, minWidth: 0}}>{t('settings.overExposureWarning')}</Text>
+              <Switch
+                aria-label={t('settings.overExposureWarning')}
+                checked={preferences.overExposure}
+                onChange={event => setOverExposure(event.currentTarget.checked)}
               />
             </Group>
-            <Group className={classes.group}>
-              <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.carouselPosition')}</Text>
-              <Select value={preferences.carouselPosition} onChange={value => value && setCarouselPosition(value as NavBarPosition)} data={[{ value: 'top', label: t('settings.top') }, { value: 'bottom', label: t('settings.bottom') }]} w={140} allowDeselect={false} />
+            <Group>
+              <Text size='sm' fw={600} style={{flex: 1, minWidth: 0}}>{t('settings.subExposureWarning')}</Text>
+              <Switch
+                aria-label={t('settings.subExposureWarning')}
+                checked={preferences.subExposure}
+                onChange={event => setSubExposure(event.currentTarget.checked)}
+              />
             </Group>
-          </Fieldset>
-
-        </>
+          </Stack>
+        </Fieldset>
+        </Group>
       )}
-
-      <Fieldset variant='unstyled' legend={t('settings.appearance')} className={classes.settingsFieldset} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
+      <Group className={classes.row} align="flex-start" gap="xl" wrap="nowrap">
+      <Fieldset legend={t('settings.appearance')} className={classes.settingsFieldset} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
         <Group className={classes.group}>
-        <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.appearance')}</Text>
+        <Text size="sm" fw={600} className={classes.text}>{t('settings.appearance')}</Text>
         <Select
           data={APPEARANCE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
           value={preferences.appearance}
@@ -91,7 +127,7 @@ export function General({ compact = false }: { compact?: boolean }) {
         />
       </Group>
       <Group className={classes.group}>
-        <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.theme')}</Text>
+        <Text size="sm" fw={600} className={classes.text}>{t('settings.theme')}</Text>
         <Select
         data={THEME_PRESETS.map(({ id, labelKey }) => ({ value: id, label: t(labelKey) }))}
         renderOption={({ option }) => {
@@ -116,46 +152,34 @@ export function General({ compact = false }: { compact?: boolean }) {
         w={140}
         />
       </Group>
-
-      <Group className={classes.group}>
-        <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.font')}</Text>
-        <NumberInput
-          value={preferences.fontSize}
-          onChange={value => typeof value === 'number' && setFontSize(value)}
-          min={MIN_FONT_SIZE}
-          max={MAX_FONT_SIZE}
-          clampBehavior="strict"
-          w={140}
-        />
-      </Group>
-        
-      </Fieldset>
-      {!compact && (
-        <Fieldset variant='unstyled' legend={t('settings.language')} className={`${classes.settingsFieldset} ${classes.languageFieldset}`} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
           <Group className={classes.group}>
-            <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }}>{t('settings.language')}</Text>
-            <Select
-              data={LANGUAGES}
-              value={preferences.language}
-              onChange={value => value && setLanguage(value as LanguageCode)}
+            <Text size="sm" fw={600} className={classes.text}>{t('settings.font')}</Text>
+            <NumberInput
+              value={preferences.fontSize}
+              onChange={value => typeof value === 'number' && setFontSize(value)}
+              min={MIN_FONT_SIZE}
+              max={MAX_FONT_SIZE}
+              clampBehavior="strict"
               w={140}
-              allowDeselect={false}
             />
           </Group>
+
         </Fieldset>
-      )}
-      {!compact && (
-        <Fieldset variant='unstyled' legend={t('settings.help')} className={`${classes.settingsFieldset} ${classes.languageFieldset}`} style={{ width: '100%' }} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } } }>
-          <Group>
-            <Text size='sm' fw={600} style={{flex:1, minWidth: 0}}>Ayudas</Text>
-            <Switch
-              label={t('settings.helpers')}
-              checked={preferences.helper}
-              onChange={event => setHelpers(event.currentTarget.checked)}
-            />
-          </Group>
-        </Fieldset>
-      )}
+        {!compact && (
+          <Fieldset legend={t('settings.language')} className={classes.settingsFieldset} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } }}>
+            <Group className={classes.group}>
+              <Text size="sm" fw={600} className={classes.text}>{t('settings.language')}</Text>
+              <Select
+                data={LANGUAGES}
+                value={preferences.language}
+                onChange={value => value && setLanguage(value as LanguageCode)}
+                w={140}
+                allowDeselect={false}
+              />
+            </Group>
+          </Fieldset>
+        )}
+      </Group>
     </Stack>
   )
 }
