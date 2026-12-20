@@ -95,17 +95,19 @@ export function Histogram() {
  * triggers it — live edits come from the renderer instead.
  */
 function useImageHistogram(image: ImageState): ColorHistogram | null {
-  const [histogram, setHistogram] = useState<ColorHistogram | null>(null)
+  const [result, setResult] = useState<{
+    image: ImageState
+    histogram: ColorHistogram | null
+  } | null>(null)
 
   useEffect(() => {
-    setHistogram(null)
     if (image === null) return
 
     let cancelled = false
     // Yield first so the image itself can paint before the readback starts.
     const timer = window.setTimeout(() => {
       if (cancelled) return
-      setHistogram(computeColorHistogramFromImage(image))
+      setResult({ image, histogram: computeColorHistogramFromImage(image) })
     }, 0)
 
     return () => {
@@ -114,7 +116,7 @@ function useImageHistogram(image: ImageState): ColorHistogram | null {
     }
   }, [image])
 
-  return histogram
+  return result?.image === image ? result.histogram : null
 }
 
 function computeColorHistogramFromImage(image: NonNullable<ImageState>) {

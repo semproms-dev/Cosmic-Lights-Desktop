@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { PointerEvent, ReactNode } from 'react'
 import { useEditor, useView } from './editorContext'
 import { EMPTY_OBJECT_PROMPT, withoutPromptPoint } from './masks'
 import type { MaskPoint, NormalizedPoint } from './masks'
@@ -35,6 +35,8 @@ export function ObjectPromptOverlay({ maskId }: ObjectPromptOverlayProps) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
+  const hasImage = image !== null
+
   // Measure the container so the mapping matches the canvas underneath.
   useEffect(() => {
     const el = ref.current
@@ -44,7 +46,7 @@ export function ObjectPromptOverlay({ maskId }: ObjectPromptOverlayProps) {
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [hasImage])
 
   if (image === null) return null
 
@@ -61,7 +63,7 @@ export function ObjectPromptOverlay({ maskId }: ObjectPromptOverlayProps) {
   // Removing a point re-prompts the model, so it is one undo step like adding
   // one. `withoutPromptPoint` refuses to leave the prompt empty (the uploaded
   // alpha would outlive it), in which case nothing changes and no work is queued.
-  const removePoint = (index: number) => (e: React.PointerEvent) => {
+  const removePoint = (index: number) => (e: PointerEvent<SVGGElement>) => {
     e.stopPropagation()
     const next = withoutPromptPoint(prompt, index)
     if (next === prompt) return

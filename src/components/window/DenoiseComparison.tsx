@@ -28,6 +28,10 @@ interface PanState {
  * the slider would stop following the cursor.
  */
 export function DenoiseComparison({ comparison }: { comparison: Comparison }) {
+  return <ComparisonViewer key={JSON.stringify([comparison.beforeUrl, comparison.afterUrl])} comparison={comparison} />
+}
+
+function ComparisonViewer({ comparison }: { comparison: Comparison }) {
   const { t } = useTranslation(['common'])
   const [zoom, setZoom] = useState(1)
   const zoomRef = useRef(1)
@@ -36,11 +40,6 @@ export function DenoiseComparison({ comparison }: { comparison: Comparison }) {
   const pan = useRef<PanState | null>(null)
   // Where the zoom was anchored, and the content fraction under that point.
   const focus = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null)
-
-  useEffect(() => {
-    setZoom(1)
-    zoomRef.current = 1
-  }, [comparison])
 
   const changeZoom = useCallback((next: number, pointer?: { x: number; y: number }): void => {
     const viewport = viewportRef.current

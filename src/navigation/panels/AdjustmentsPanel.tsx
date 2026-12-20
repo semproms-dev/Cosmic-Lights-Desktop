@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Accordion,
   Badge,
@@ -61,12 +61,14 @@ export function AdjustmentsPanel() {
   const [denoiseConfirmOpen, setDenoiseConfirmOpen] = useState(false)
   const isRaw = image?.source === 'raw';
 
-  // Una foto nueva no hereda el estado del denoise anterior.
-  useEffect(() => {
+  // Reset before rendering controls for a new image.
+  const [previousImage, setPreviousImage] = useState(image)
+  if (previousImage !== image) {
+    setPreviousImage(image)
     setDenoiseState('idle')
     setDenoiseProgress(0)
     setDenoiseConfirmOpen(false)
-  }, [image])
+  }
 
   const isAvailableDenoising = () => {
     return !image 

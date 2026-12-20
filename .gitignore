@@ -39,3 +39,9 @@ src-tauri/resources/vcrt/
 
 # Informes locales de tests.
 coverage/
+
+# Skills locales de los agentes.
+/.agents/skills/
+/.claude/skills/
+/.qwen/skills/
+/skills-lock.json

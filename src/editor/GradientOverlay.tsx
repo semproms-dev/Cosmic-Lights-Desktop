@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { PointerEvent, ReactNode } from 'react'
 import { useEditor, useView } from './editorContext'
 import type { MaskPoint } from './masks'
 import { imagePointToPointer, pointerToImagePoint } from './crop'
@@ -39,6 +39,8 @@ export function GradientOverlay({ maskId }: GradientOverlayProps) {
   const dragRef = useRef<Drag | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
+  const hasImage = image !== null
+
   // Measure the container so the mapping matches the canvas underneath.
   useEffect(() => {
     const el = ref.current
@@ -48,15 +50,16 @@ export function GradientOverlay({ maskId }: GradientOverlayProps) {
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [hasImage])
 
   if (image === null) return null
 
   const mask = masks.find((m) => m.id === maskId) ?? null
   const gradient = mask?.gradient ?? null
 
-  const toImage = (e: React.PointerEvent): MaskPoint => {
-    const box = ref.current!.getBoundingClientRect()
+  const toImage = (e: PointerEvent<SVGGElement>): MaskPoint | null => {
+    const box = ref.current?.getBoundingClientRect()
+    if (box === undefined) return null
     return pointerToImagePoint(
       { x: e.clientX - box.left, y: e.clientY - box.top },
       size.w, size.h, image.width, image.height, cropRegion, view, orientation, geometry,
@@ -65,18 +68,21 @@ export function GradientOverlay({ maskId }: GradientOverlayProps) {
   const toScreen = (p: MaskPoint): MaskPoint =>
     imagePointToPointer(p, size.w, size.h, image.width, image.height, cropRegion, view, orientation, geometry)
 
-  const startDrag = (drag: Drag) => (e: React.PointerEvent) => {
+  const startDrag = (drag: Drag) => (e: PointerEvent<SVGGElement>) => {
     e.stopPropagation()
     // For a translate, anchor on where the pointer actually grabbed, so grabbing
     // the pin slightly off-centre doesn't jump the ramp.
-    dragRef.current = drag.kind === 'move' ? { ...drag, start: toImage(e) } : drag
+    const start = toImage(e)
+    if (start === null) return
+    dragRef.current = drag.kind === 'move' ? { ...drag, start } : drag
     e.currentTarget.setPointerCapture(e.pointerId)
   }
 
-  const onPointerMove = (e: React.PointerEvent) => {
+  const onPointerMove = (e: PointerEvent<SVGGElement>) => {
     const drag = dragRef.current
     if (drag === null || gradient === null) return
     const p = toImage(e)
+    if (p === null) return
     if (drag.kind === 'p1') {
       setMaskGradient(maskId, { x1: p.x, y1: p.y, x2: gradient.x2, y2: gradient.y2 })
     } else if (drag.kind === 'p2') {
@@ -92,7 +98,7 @@ export function GradientOverlay({ maskId }: GradientOverlayProps) {
   }
 
   // One undo step per drag: the store already holds the final ramp; checkpoint it.
-  const endDrag = (e: React.PointerEvent) => {
+  const endDrag = (e: PointerEvent<SVGGElement>) => {
     if (dragRef.current === null) return
     dragRef.current = null
     commit()

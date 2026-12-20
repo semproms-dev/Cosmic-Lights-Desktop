@@ -1236,13 +1236,17 @@ function ViewProvider({ children }: { children: ReactNode }) {
   const [highlightClipping, setHighlightClipping] = useState(preferences.overExposure)
   const [shadowClipping, setShadowClipping] = useState(preferences.subExposure)
 
-  useEffect(() => {
-    setHighlightClipping(preferences.overExposure)
-  }, [preferences.overExposure])
-
-  useEffect(() => {
-    setShadowClipping(preferences.subExposure)
-  }, [preferences.subExposure])
+  // Apply new defaults before consumers render, preserving independent view toggles.
+  const [previousClipping, setPreviousClipping] = useState({
+    highlights: preferences.overExposure,
+    shadows: preferences.subExposure,
+  })
+  if (previousClipping.highlights !== preferences.overExposure
+    || previousClipping.shadows !== preferences.subExposure) {
+    setPreviousClipping({ highlights: preferences.overExposure, shadows: preferences.subExposure })
+    if (previousClipping.highlights !== preferences.overExposure) setHighlightClipping(preferences.overExposure)
+    if (previousClipping.shadows !== preferences.subExposure) setShadowClipping(preferences.subExposure)
+  }
 
   const value = useMemo(() => ({ view, setView, highlightClipping, setHighlightClipping, shadowClipping, setShadowClipping }), [view, highlightClipping, shadowClipping])
   return <ViewContext value={value}>{children}</ViewContext>

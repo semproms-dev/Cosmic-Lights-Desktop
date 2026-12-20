@@ -206,24 +206,20 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
     ? null
     : { ...selectedFile, rating: ratings[selectedFile.path] }
   const [selectedExif, setSelectedExif] = useState<{
-    path: string
+    photo: PhotoFile
     metadata: PhotoMetadata | null
   } | null>(null)
 
   useEffect(() => {
-    if (selectedFile === null) {
-      setSelectedExif(null)
-      return
-    }
+    if (selectedFile === null) return
     let cancelled = false
-    setSelectedExif(null)
     void photoMetadata(selectedFile, true).then((metadata) => {
-      if (!cancelled) setSelectedExif({ path: selectedFile.path, metadata })
+      if (!cancelled) setSelectedExif({ photo: selectedFile, metadata })
     })
     return () => { cancelled = true }
   }, [selectedFile])
 
-  const selectedMetadata = selectedExif !== null && selectedExif.path === selectedPhoto?.path
+  const selectedMetadata = selectedExif !== null && selectedExif.photo === selectedFile
     ? selectedExif.metadata
     : null
   const selectedExposureDetails = [

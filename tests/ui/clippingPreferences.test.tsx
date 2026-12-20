@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
@@ -47,4 +48,21 @@ test('settings independently enable, persist and disable clipping warnings', asy
   expect(shadows).not.toBeChecked()
   expect(clipping()).toEqual({ highlightClipping: false, shadowClipping: false })
   expect(saved()).toMatchObject({ overExposure: false, subExposure: false })
+})
+
+// A canvas consumer must never commit a frame using the previous default.
+test('publishes changed clipping defaults without committing the previous value', async () => {
+  const user = userEvent.setup()
+  const commits: boolean[] = []
+  function Observer() {
+    const { highlightClipping } = useView()
+    useLayoutEffect(() => { commits.push(highlightClipping) })
+    return null
+  }
+  renderUi(<EditorProvider><General /><Observer /></EditorProvider>)
+  commits.length = 0
+
+  await user.click(screen.getByRole('switch', { name: 'Aviso de sobreexposición' }))
+  expect(commits.length).toBeGreaterThan(0)
+  expect(commits.every(Boolean)).toBe(true)
 })

@@ -1,4 +1,4 @@
-import { Box, Fieldset, Group, NumberInput, Select, Stack, Switch, Text } from '@mantine/core'
+import { Box, Fieldset, Group, NumberInput, Select, Stack, Switch, Text, Tooltip } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { usePreferences } from '../../../preferences/PreferencesProvider'
 import { APPEARANCE_OPTIONS, MAX_FONT_SIZE, MIN_FONT_SIZE, PANEL_POSITION_OPTIONS } from '../../../preferences/preferences'
@@ -7,6 +7,7 @@ import { THEME_PRESETS } from '../../../preferences/themePresets'
 import classes from './General.screen.modal.module.css';
 import type { LanguageCode } from '../../../preferences/preferences'
 import { LANGUAGES } from '../../../utils'
+import { IconCloudQuestion } from '@tabler/icons-react'
 
 
 export function General({ compact = false }: { compact?: boolean }) {
@@ -95,7 +96,12 @@ export function General({ compact = false }: { compact?: boolean }) {
               />
             </Group>
             <Group>
-              <Text size='sm' fw={600} style={{flex: 1, minWidth: 0}}>{t('settings.overExposureWarning')}</Text>
+              <Group gap="xs" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+                <Text size='sm' fw={600}>{t('settings.overExposureWarning')}</Text>
+                <Tooltip label={t('highlightClipping.hint')} multiline w={300}>
+                  <IconCloudQuestion style={{ flexShrink: 0 }} />
+                </Tooltip>
+              </Group>
               <Switch
                 aria-label={t('settings.overExposureWarning')}
                 checked={preferences.overExposure}
@@ -103,7 +109,12 @@ export function General({ compact = false }: { compact?: boolean }) {
               />
             </Group>
             <Group>
-              <Text size='sm' fw={600} style={{flex: 1, minWidth: 0}}>{t('settings.subExposureWarning')}</Text>
+              <Group gap="xs" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+                <Text size='sm' fw={600}>{t('settings.subExposureWarning')}</Text>
+                <Tooltip label={t('shadowClipping.hint')} multiline w={300}>
+                  <IconCloudQuestion style={{ flexShrink: 0 }} />
+                </Tooltip>
+              </Group>
               <Switch
                 aria-label={t('settings.subExposureWarning')}
                 checked={preferences.subExposure}

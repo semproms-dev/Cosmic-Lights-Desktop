@@ -33,9 +33,10 @@ const tools = [
 ] as const
 
 export type ToolKey = (typeof tools)[number]['key']
+export type PanelToolKey = Exclude<ToolKey, 'explorer' | 'info' | 'trash'>
 
 interface LateralNavBarProps {
-  active: ToolKey
+  active: PanelToolKey | null
   /** The explorer is a dockable panel, not a replacement for a tool panel. */
   explorerOpen: boolean
   onChange: (key: ToolKey) => void

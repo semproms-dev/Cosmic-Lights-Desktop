@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { useEditor, useView } from "./editorContext"
 import type { CropOverlayType } from "./editorContext"
 import type { CropRegion } from "./image"
@@ -180,10 +180,9 @@ const guidesFor = (overlay: CropOverlayType, rx: number, ry: number, rw: number,
  * store while keeping the tool open; `Escape` discards the pending draft.
  */
 export function CropOverlay() {
-  const { image, cropRegion, setCrop, cropRatio, cropOrientation, commit, cropOverlay, setCropOverlay, orientation, geometry, aligningHorizon, cropPreview, setCropPreview } = useEditor();
+  const { image, cropRegion, setCrop, cropRatio, cropOrientation, commit, cropOverlay, orientation, geometry, aligningHorizon, cropPreview, setCropPreview } = useEditor();
   const { view, setView } = useView()
-  const overlay = cropOverlay || 'thirds';
-  setCropOverlay(overlay);
+  const overlay = cropOverlay ?? 'thirds';
   const ref = useRef<HTMLDivElement>(null)
   const dragRef = useRef<Drag | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -230,6 +229,8 @@ export function CropOverlay() {
     }
   }
 
+  const hasImage = image !== null
+
   // Measure the container so our letterbox math matches the canvas underneath.
   useEffect(() => {
     const el = ref.current
@@ -239,7 +240,7 @@ export function CropOverlay() {
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [hasImage])
 
   // Grab keyboard focus on mount so Enter/Escape reach onKeyDown right away.
   useEffect(() => { ref.current?.focus() }, [])
@@ -300,8 +301,9 @@ export function CropOverlay() {
   const region: CropRegion = draft ?? { x: 0, y: 0, width: image.width, height: image.height }
 
   /** Current pointer position in image px, honouring the crop letterbox and orientation. */
-  const toImage = (e: React.PointerEvent) => {
-    const box = ref.current!.getBoundingClientRect()
+  const toImage = (e: ReactPointerEvent<HTMLDivElement | SVGRectElement>) => {
+    const box = ref.current?.getBoundingClientRect()
+    if (box === undefined) return null
     // The canvas shows the full frame while the crop tool is open (crop = null),
     // exactly what `pointerToImagePoint` needs to mirror the renderer.
     return pointerToImagePoint(
@@ -310,25 +312,27 @@ export function CropOverlay() {
     )
   }
 
-  const startMove = (e: React.PointerEvent) => {
+  const startMove = (e: ReactPointerEvent<SVGRectElement>) => {
     e.stopPropagation()
     ref.current?.focus()                            // keep keys working after a drag
     const p = toImage(e)
+    if (p === null) return
     dragRef.current = { kind: 'move', startX: p.x, startY: p.y, origin: region }
     ref.current?.setPointerCapture(e.pointerId)
   }
 
-  const startResize = (fx: number, fy: number) => (e: React.PointerEvent) => {
+  const startResize = (fx: number, fy: number) => (e: ReactPointerEvent<SVGRectElement>) => {
     e.stopPropagation()
     ref.current?.focus()                            // keep keys working after a drag
     dragRef.current = { kind: 'resize', fx, fy }
     ref.current?.setPointerCapture(e.pointerId)
   }
 
-  const onPointerMove = (e: React.PointerEvent) => {
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current
     if (drag === null) return
     const p = toImage(e)
+    if (p === null) return
 
     if (drag.kind === 'move') {
       // A translation never changes the aspect, so no constrain is needed.
@@ -363,13 +367,13 @@ export function CropOverlay() {
 
   // Releasing the pointer ends the drag but does NOT commit: the draft stays
   // local until Enter. Escape discards, Enter commits (see onKeyDown).
-  const endDrag = (e: React.PointerEvent) => {
+  const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (dragRef.current === null) return
     dragRef.current = null
     ref.current?.releasePointerCapture(e.pointerId)
   }
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     // While the overlay has focus it is modal: swallow every key so global
     // shortcuts (tool switch, etc.) stay suspended during cropping.
     e.stopPropagation()

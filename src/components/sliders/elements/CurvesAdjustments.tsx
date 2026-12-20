@@ -1,4 +1,4 @@
-import { ActionIcon, Group, SegmentedControl, Stack, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Group, SegmentedControl, Stack, Tooltip } from '@mantine/core'
 import { IconRefresh } from '@tabler/icons-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -227,6 +227,7 @@ export function CurvesAdjustments() {
           />
         ))}
       </svg>
+      <Button color='gray'>Manejo de curvas avanzado</Button>
     </Stack>
   )
 }

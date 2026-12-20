@@ -7,7 +7,7 @@ import { ContextMenuProvider } from './components/AnimatedContextMenuProvider'
 import '@mantine/core/styles.css'
 import '@mantine/carousel/styles.css'
 import 'mantine-contextmenu/styles.css'
-import { LateralNavBar, type ToolKey } from './navigation/elements/LateralNavBar'
+import { LateralNavBar, type PanelToolKey, type ToolKey } from './navigation/elements/LateralNavBar'
 import { TopNavBar } from './navigation/elements/TopNavBar'
 import { useFullscreen } from './navigation/elements/useFullscreen'
 import { PhotoStrip } from './navigation/elements/PhotoStrip'
@@ -48,7 +48,7 @@ function ColorSchemeSync({ appearance }: { appearance: 'light' | 'dark' | 'auto'
   return null
 }
 
-const PANELS: Record<string, ComponentType> = {
+const PANELS: Record<PanelToolKey, ComponentType> = {
   adjustments: lazy(() => import('./navigation/panels/AdjustmentsPanel').then(module => ({ default: module.AdjustmentsPanel }))),
   masks: lazy(() => import('./navigation/panels/MaskPanel').then(module => ({ default: module.MasksPanel }))),
   crop: lazy(() => import('./navigation/panels/CropPanel').then(module => ({ default: module.CropPanel }))),
@@ -91,7 +91,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   const explorer = useFileExplorer(explorerReady)
   const mantineColorScheme = preferences.appearance === 'gray' ? 'dark' : preferences.appearance
   const { fullscreen, toggle: toggleFullscreen } = useFullscreen()
-  const [activeTool, setActiveTool] = useState<string>('adjustments')
+  const [activeTool, setActiveTool] = useState<PanelToolKey | null>('adjustments')
   // The folder tree is a dockable panel, independent of the editing tools: on
   // desktop it starts open on the left, like Lightroom Classic.
   const [explorerOpen, setExplorerOpen] = useState(() => isTauri())
@@ -108,7 +108,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const testImageLoaded = useRef(false)
   const startupActionHandled = useRef<StartupAction | null>(null)
-  const ActivePanel = PANELS[activeTool];
+  const ActivePanel = activeTool === null ? null : PANELS[activeTool];
   const explorerOnLeft = preferences.explorerPosition === 'left'
   const panelOnLeft = preferences.panelPosition === 'left';
   const explorerVisible = explorerOpen || explorerClosing
@@ -406,7 +406,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                     />
                   </aside>
                 )}
-                {ActivePanel !== undefined && activeTool !== '' && (
+                {ActivePanel !== null && (
                   <aside
                     className={`${panelOnLeft ? 'adjustments-panel-shell-left' : 'adjustments-panel-shell-right'}${panelClosing ? ' adjustments-panel-shell-closing' : ''}`}
                     aria-label={t('app.toolPanel', { tool: t(`nav.${activeTool}`) })}
@@ -414,7 +414,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                     onAnimationEnd={(event) => {
                       if (panelClosing && event.target === event.currentTarget) {
                         setPanelClosing(false)
-                        setActiveTool('')
+                        setActiveTool(null)
                       }
                     }}
                   >
@@ -424,7 +424,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                   </aside>
                 )}
                 <LateralNavBar
-                  active={activeTool as ToolKey}
+                  active={activeTool}
                   explorerOpen={explorerOpen}
                   onChange={handleToolChange}
                   onTrashBulkAction={handleTrashBulkAction}
