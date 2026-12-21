@@ -322,7 +322,7 @@ html[data-high-contrast='on'] {
   display: block;
 }
 
-.tone-curve path {
+.tone-curve path:not([data-histogram-channel]) {
   fill: none;
 }
 

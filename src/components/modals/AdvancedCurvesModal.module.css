@@ -1,0 +1,53 @@
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--mantine-spacing-md);
+  height: calc(100dvh - 150px);
+}
+.workspace > section { min-width: 0; min-height: 0; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-sm); overflow: hidden; }
+.graphPanel { display: flex; flex-direction: column; gap: var(--mantine-spacing-md); padding: var(--mantine-spacing-md); overflow: hidden; }
+.graph { position: sticky; top: 0; z-index: 2; flex: 0 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--mantine-color-body); }
+.graph svg { width: 100%; height: min(500px, max(120px, calc(100dvh - 420px))); min-height: 0; flex: 0 0 auto; aspect-ratio: auto; align-self: center; }
+.graph svg line { stroke: #454545; }
+.graph svg path { stroke-width: 1; }
+.tonalRamp { height: 14px; flex-shrink: 0; background: linear-gradient(to right, #000, #fff); border: 1px solid #777; margin-top: 6px; }
+.axis { display: flex; justify-content: space-between; font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); }
+.previewPanel { position: relative; background: var(--mantine-color-body); }
+.previewCanvas { display: block; width: 100%; height: 100%; }
+.comparison { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.comparisonBase, .comparisonAfter { position: absolute; inset: 0; }
+.comparisonDivider { position: absolute; top: 0; bottom: 0; width: 2px; background: white; box-shadow: 0 0 0 1px #333; pointer-events: none; }
+.comparisonHandle { position: absolute; top: 50%; left: 50%; display: flex; align-items: center; justify-content: center; gap: 2px; width: 42px; height: 28px; transform: translate(-50%, -50%); border: 2px solid white; border-radius: 999px; background: rgba(30, 30, 30, 0.8); color: white; font-size: 24px; line-height: 1; text-shadow: 0 1px 2px #000; }
+.comparisonHandle span { transform: translateY(-1px); }
+.comparisonSlider { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; }
+@media (max-width: 48em) {
+  .workspace { grid-template-columns: 1fr; height: auto; }
+  .graphPanel { height: 55vh; }
+  .previewPanel { height: 45vh; }
+}
+
+.tonalRamp { position: relative; margin-bottom: 12px; }
+ .tonalHandle { position: absolute; inset: 0; width: 100%; pointer-events: none; }
+.rampTrack { background: transparent; }
+.rampTrack::before { background: transparent; }
+.tonalHandle :global(.mantine-Slider-bar) { background: transparent; }
+.rampThumb { width: 14px; height: 13px; border-radius: 0; background: #aaa; border: 1px solid #111; clip-path: polygon(50% 0, 100% 100%, 0 100%); pointer-events: auto; cursor: ew-resize; }
+.rampThumb.shadows { background: #222; }
+.rampThumb.highlights { background: #fff; }
+.tonalReadouts { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: var(--mantine-font-size-xs); }
+.tonalReadouts output { display: block; font-variant-numeric: tabular-nums; color: var(--mantine-color-dimmed); }
+
+.tonalControls { display: grid; gap: 8px; margin-top: 16px; }
+.tonalControl { display: grid; grid-template-columns: minmax(4.6875rem, 1fr) minmax(3.75rem, 2fr) 5rem; gap: 10px; align-items: center; font-size: var(--mantine-font-size-sm); }
+.tonalControl input[type="range"] { width: 100%; margin: 0; accent-color: var(--mantine-primary-color-filled); }
+.tonalControl input[type="number"] { width: 100%; padding: 5px; background: var(--mantine-color-body); color: var(--mantine-color-text); border: 1px solid var(--mantine-color-default-border); border-radius: 4px; font-variant-numeric: tabular-nums; }
+.tonalControl input:focus-visible { outline: 2px solid var(--mantine-primary-color-filled); outline-offset: 2px; }
+@media (max-width: 48em) { .graphPanel { height: 70vh; } }
+
+.graphControls { flex: 1 0 140px; min-height: 140px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: var(--mantine-spacing-md); }
+.graphControls > * { flex-shrink: 0; }
+.graphControls { padding-inline-end: var(--mantine-spacing-md); box-sizing: border-box; }
+.zones { display: grid; gap: 10px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--mantine-color-default-border); margin: 0; }
+.zones legend { font-weight: 600; padding: 0 6px; }
+
+@media (max-width: 48em) { .graph svg { height: min(500px, max(100px, calc(70vh - 260px))); } }

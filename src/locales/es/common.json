@@ -535,7 +535,39 @@
     "rgb": "RGB",
     "red": "Rojo",
     "green": "Verde",
-    "blue": "Azul"
+    "blue": "Azul",
+    "advanced": {
+      "open": "Manejo de curvas avanzado",
+      "title": "Ajustes avanzados de curvas",
+      "graph": "Curva de transformación",
+      "preview": "Vista previa",
+      "apply": "Aplicar cambios",
+      "exit": "Cerrar",
+      "cancel": "Cancelar",
+      "shadows": "Punto negro",
+      "midtones": "Punto medio",
+      "highlights": "Punto blanco",
+      "before": "Antes",
+      "after": "Después",
+      "compare": "Comparar antes y después",
+      "compareButton": "Comparar",
+      "exitCompare": "Salir",
+      "unsavedTitle": "Cambios sin guardar",
+      "unsavedMessage": "Hay ajustes de curvas sin guardar. ¿Quieres descartarlos y cerrar?",
+      "keepEditing": "Seguir editando",
+      "discard": "Descartar cambios",
+      "toneSlider": "{{tone}}: deslizador",
+      "toneValue": "{{tone}}: valor",
+      "zones": {
+        "title": "Ajustes por zonas",
+        "whites": "Nivel de blancos",
+        "highlights": "Altas luces",
+        "lights": "Luces",
+        "darks": "Oscuros",
+        "shadows": "Sombras",
+        "blacks": "Nivel de negros"
+      }
+    }
   },
   "history": {
     "initial": "Imagen cargada",

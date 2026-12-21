@@ -47,3 +47,15 @@ test('empty commits do nothing and a new edit discards redo', () => {
   expect(current.entries).toHaveLength(2)
   expect(reduce(current, { type: 'REDO' })).toBe(current)
 })
+
+test('applying multiple curve channels is one undo step and unchanged curves add no history', () => {
+  const initial = initHistory(state())
+  let current = initial
+  for (const channel of ['rgb', 'red', 'green', 'blue'] as const) {
+    current = reduce(current, { type: 'SET_CURVE', channel, points: [{ x: 0, y: 0 }, { x: 128, y: 180 }, { x: 255, y: 255 }] })
+  }
+  current = reduce(current, { type: 'COMMIT' })
+  expect(current.past).toHaveLength(1)
+  expect(reduce(current, { type: 'UNDO' }).present.curves).toEqual(initial.present.curves)
+  expect(reduce(current, { type: 'COMMIT' })).toBe(current)
+})

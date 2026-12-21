@@ -529,7 +529,39 @@
     "rgb": "RGB",
     "red": "Vermell",
     "green": "Verd",
-    "blue": "Blau"
+    "blue": "Blau",
+    "advanced": {
+      "open": "Edició avançada de corbes",
+      "title": "Ajustos avançats de corbes",
+      "graph": "Corba de transformació",
+      "preview": "Previsualització",
+      "apply": "Aplica els canvis",
+      "exit": "Tanca",
+      "cancel": "Cancel·la",
+      "shadows": "Punt negre",
+      "midtones": "Punt mitjà",
+      "highlights": "Punt blanc",
+      "before": "Abans",
+      "after": "Després",
+      "compare": "Compara abans i després",
+      "compareButton": "Compara",
+      "exitCompare": "Surt",
+      "unsavedTitle": "Canvis sense desar",
+      "unsavedMessage": "Hi ha ajustos de corbes sense desar. Vols descartar-los i tancar?",
+      "keepEditing": "Continua editant",
+      "discard": "Descarta els canvis",
+      "toneSlider": "{{tone}}: lliscador",
+      "toneValue": "{{tone}}: valor",
+      "zones": {
+        "title": "Ajustos per zones",
+        "whites": "Nivell de blancs",
+        "highlights": "Altes llums",
+        "lights": "Llums",
+        "darks": "Foscos",
+        "shadows": "Ombres",
+        "blacks": "Nivell de negres"
+      }
+    }
   },
   "history": {
     "initial": "Imatge carregada",

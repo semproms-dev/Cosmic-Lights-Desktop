@@ -1,142 +1,169 @@
-import { ActionIcon, Button, Group, SegmentedControl, Stack, Tooltip } from '@mantine/core'
+import { NEUTRAL_ZONES, ZONE_KEYS, type TonalZones } from '../../../editor/tonalZones'
+import { ToneControl } from '../../modals/TonalRange'
+import type { ColorHistogram } from '../../../editor/colorHistogram'
+import { tonalCurve, tonalCurveSource, NEUTRAL_LEVELS, type TonalLevels } from '../../../editor/tonalCurve'
+import { TonalRange } from '../../modals/TonalRange'
+import { AdvancedCurvesPreview } from '../../modals/AdvancedCurvesPreview'
+import { AdvancedCurvesComparison } from '../../modals/AdvancedCurvesComparison'
+import { CurveEditor } from './CurveEditor'
+import { ActionIcon, Button, Group, Modal, SegmentedControl, Stack, Text, Tooltip } from '@mantine/core'
 import { IconRefresh } from '@tabler/icons-react'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import classes from '../../modals/AdvancedCurvesModal.module.css';
 
-import { CHANNELS, IDENTITY_CURVE, type ChannelId, type CurvePoint } from '../../../editor/curves'
-import {
-  clampToNeighbors,
-  insertPoint,
-  interpolateMonotone,
-  removePoint,
-  svgToValueX,
-  svgToValueY,
-  valueToSvgX,
-  valueToSvgY,
-} from '../../../editor/curvesMath'
+import { CHANNELS, IDENTITY_CURVE, type ChannelId } from '../../../editor/curves'
 import { useEditor } from '../../../editor/editorContext'
 
-const SIZE = 256
-
-// Opposing channel colors fade through neutral gray along the other diagonal.
-const CHANNEL_BACKGROUNDS: Record<ChannelId, [string, string, string]> = {
-  rgb: ['#303030', '#707070', '#b0b0b0'],
-  red: ['#a8362e', '#707070', '#229b86'],
-  green: ['#2d9d48', '#707070', '#a33299'],
-  blue: ['#3048ab', '#707070', '#aea02d'],
+interface AdvancedCurvesModalProps {
+  opened: boolean
+  onClose: () => void
 }
 
-function toSvgPoint(svg: SVGSVGElement, clientX: number, clientY: number) {
-  const ctm = svg.getScreenCTM()
-  if (!ctm) return { x: 0, y: 0 }
-  const pt = svg.createSVGPoint()
-  pt.x = clientX
-  pt.y = clientY
-  const p = pt.matrixTransform(ctm.inverse())
-  return { x: p.x, y: p.y }
-}
-
-function curvePath(points: CurvePoint[]) {
-  const evalCurve = interpolateMonotone(points)
-  let d = ''
-  for (let x = 0; x <= 255; x += 2) {
-    const y = evalCurve(x)
-    const sx = valueToSvgX(x, SIZE)
-    const sy = valueToSvgY(y, SIZE)
-    d += `${x === 0 ? 'M' : 'L'} ${sx} ${sy} `
+export function AdvancedCurvesModal({ opened, onClose }: AdvancedCurvesModalProps) {
+  const { t } = useTranslation(['common'])
+  const [dirty, setDirty] = useState(false)
+  const [confirmClose, setConfirmClose] = useState(false)
+  useEffect(() => {
+    if (!opened) { setDirty(false); setConfirmClose(false) }
+  }, [opened])
+  const requestClose = () => {
+    if (dirty) setConfirmClose(true)
+    else onClose()
   }
-  return d.trim()
+  return <Modal opened={opened} onClose={requestClose} title={t('curves.advanced.title')} fullScreen>
+    {opened && <AdvancedCurvesWorkspace onClose={requestClose} onApply={onClose} onDirtyChange={setDirty} />}
+    <Modal opened={confirmClose} onClose={() => setConfirmClose(false)}
+      title={t('curves.advanced.unsavedTitle')} centered>
+      <Text size="sm">{t('curves.advanced.unsavedMessage')}</Text>
+      <Group justify="flex-end" mt="md">
+        <Button variant="default" onClick={() => setConfirmClose(false)}>{t('curves.advanced.keepEditing')}</Button>
+        <Button color="red" onClick={() => { setConfirmClose(false); onClose() }}>{t('curves.advanced.discard')}</Button>
+      </Group>
+    </Modal>
+  </Modal>
+}
+
+function AdvancedCurvesWorkspace({ onClose, onApply, onDirtyChange }: { onClose: () => void; onApply: () => void; onDirtyChange: (dirty: boolean) => void }) {
+  const { t } = useTranslation(['common'])
+  const { curves, image, setCurve, commit, isDenoising } = useEditor()
+  const [initialCurves] = useState(() => structuredClone(curves))
+  const [initialSources] = useState(() => Object.fromEntries(
+    CHANNELS.map(c => [c, structuredClone(tonalCurveSource(curves[c]))]),
+  ) as Record<ChannelId, ReturnType<typeof tonalCurveSource>>)
+  const [initialImage] = useState(image)
+  const [comparing, setComparing] = useState(false)
+  const [histogram, setHistogram] = useState<ColorHistogram | null>(null)
+  const [channel, setChannel] = useState<ChannelId>('rgb')
+  const [draftCurves, setDraftCurves] = useState(() => ({
+    rgb: structuredClone(tonalCurveSource(curves.rgb).points),
+    red: structuredClone(tonalCurveSource(curves.red).points),
+    green: structuredClone(tonalCurveSource(curves.green).points),
+    blue: structuredClone(tonalCurveSource(curves.blue).points),
+  }))
+  const [levels, setLevels] = useState<Record<ChannelId, TonalLevels>>(() => ({
+    rgb: { ...tonalCurveSource(curves.rgb).levels }, red: { ...tonalCurveSource(curves.red).levels },
+    green: { ...tonalCurveSource(curves.green).levels }, blue: { ...tonalCurveSource(curves.blue).levels },
+  }))
+  const [zones, setZones] = useState<Record<ChannelId, TonalZones>>(() => ({
+    rgb: { ...tonalCurveSource(curves.rgb).zones }, red: { ...tonalCurveSource(curves.red).zones },
+    green: { ...tonalCurveSource(curves.green).zones }, blue: { ...tonalCurveSource(curves.blue).zones },
+  }))
+  const effectiveCurves = useMemo(() => ({
+    rgb: tonalCurve(draftCurves.rgb, levels.rgb, zones.rgb), red: tonalCurve(draftCurves.red, levels.red, zones.red),
+    green: tonalCurve(draftCurves.green, levels.green, zones.green), blue: tonalCurve(draftCurves.blue, levels.blue, zones.blue),
+  }), [draftCurves, levels, zones])
+  const dirty = CHANNELS.some(c => {
+    const initial = initialSources[c]
+    return JSON.stringify(draftCurves[c]) !== JSON.stringify(initial.points)
+      || JSON.stringify(levels[c]) !== JSON.stringify(initial.levels)
+      || JSON.stringify(zones[c]) !== JSON.stringify(initial.zones)
+  })
+  useEffect(() => { onDirtyChange(dirty) }, [dirty, onDirtyChange])
+  const displayPoints = effectiveCurves[channel]
+  const unavailable = image === null || image !== initialImage || isDenoising
+  const apply = () => {
+    if (unavailable) return
+    for (const c of CHANNELS) setCurve(c, effectiveCurves[c])
+    commit()
+    onApply()
+  }
+  return <>
+    <div className={classes.workspace}>
+      <section className={classes.graphPanel} aria-label={t('curves.advanced.graph')} aria-disabled={comparing}>
+        <div className={classes.graph}>
+          <Group justify="space-between" id='tonal-zone-adjustments'>
+            <SegmentedControl disabled={comparing} value={channel} onChange={value => { const next = CHANNELS.find(c => c === value); if (next) setChannel(next) }}
+              data={CHANNELS.map(c => ({ value: c, label: t(`curves.${c}`) }))} />
+            <Tooltip label={t('curves.resetChannel')}>
+              <ActionIcon aria-label={t('curves.resetChannel')} variant="subtle"
+                disabled={comparing} onClick={() => {
+                  setDraftCurves(current => ({ ...current, [channel]: IDENTITY_CURVE.map(p => ({ ...p })) }))
+                  setLevels(current => ({ ...current, [channel]: NEUTRAL_LEVELS }))
+                  setZones(current => ({ ...current, [channel]: { ...NEUTRAL_ZONES } }))
+                }}>
+              <IconRefresh size={16} />
+              </ActionIcon>
+            </Tooltip>
+          </Group>
+          <CurveEditor 
+            appearance="advanced" 
+            histogram={histogram} 
+            channel={channel} 
+            points={displayPoints}
+            onChange={points => {
+              setDraftCurves(current => ({ ...current, [channel]: tonalCurveSource(points).points }))
+              setLevels(current => ({ ...current, [channel]: tonalCurveSource(points).levels }))
+            }}
+            disabled={unavailable || comparing} aria-label={t('curves.advanced.graph')} />
+          <div className={classes.axis} aria-hidden="true">
+            {[0, 0.25, 0.5, 0.75, 1].map(value => <Text component="span" size="xs" c="dimmed" key={value}>{value}</Text>)}
+          </div>
+        </div>
+        <div className={classes.graphControls}>
+          <TonalRange value={levels[channel]} disabled={unavailable || comparing}
+            onChange={next => setLevels(current => ({ ...current, [channel]: next }))} />
+        <fieldset className={classes.zones} disabled={unavailable || comparing}>
+          <Text component="legend" size="sm" fw={600}>{t('curves.advanced.zones.title')}</Text>
+          {ZONE_KEYS.map(key => <ToneControl key={`${channel}-${key}`} label={t(`curves.advanced.zones.${key}`)}
+            value={zones[channel][key]} min={-100} max={100} step={1} precision={0} disabled={unavailable}
+            onChange={value => {
+              if (!Number.isFinite(value)) return
+              setZones(current => ({ ...current, [channel]: { ...current[channel], [key]: Math.round(Math.max(-100, Math.min(100, value))) } }))
+            }} />)}
+        </fieldset>
+        </div>
+      </section>
+      <section className={classes.previewPanel} aria-label={t('curves.advanced.preview')}>
+        {comparing ? <AdvancedCurvesComparison before={initialCurves} after={effectiveCurves} /> : <AdvancedCurvesPreview previewCurves={effectiveCurves} onHistogram={setHistogram} />}
+      </section>
+    </div>
+    <Group justify="space-between" mt="md">
+      <Group gap="xs" role="group" aria-label={t('curves.advanced.compare')}>
+        <Button color={comparing ? 'gray' : 'black'} variant={comparing ? 'light' : 'filled'} onClick={() => setComparing(value => !value)}>
+          {comparing ? t('curves.advanced.exitCompare') : t('curves.advanced.compareButton')}
+        </Button>
+      </Group>
+      <Group>
+      <Button variant="default" onClick={onClose}>{t('curves.advanced.cancel')}</Button>
+      <Button color='rgb(58, 58, 58)' disabled={unavailable} onClick={apply}>{t('curves.advanced.apply')}</Button>
+      </Group>
+    </Group>
+  </>
 }
 
 export function CurvesAdjustments() {
   const { t } = useTranslation(['common'])
-  const { curves, setCurve, commit, image } = useEditor()
+  const { curves, setCurve, commit, image, isDenoising } = useEditor()
   const [channel, setChannel] = useState<ChannelId>('rgb')
-  const backgroundId = useId()
-  const [backgroundStart, backgroundMiddle, backgroundEnd] = CHANNEL_BACKGROUNDS[channel]
-  const svgRef = useRef<SVGSVGElement | null>(null)
-  const dragIndex = useRef<number | null>(null)
-  const changed = useRef(false)
   const disabled = image === null
-
-  const points = curves[channel]
-  const updatePoints = (next: CurvePoint[], mark = true) => {
-    setCurve(channel, next)
-    if (mark) changed.current = true
-  }
+  const [advancedOpened, setAdvancedOpened] = useState(false);
 
   const resetChannel = () => {
     if (disabled) return
     setCurve(channel, IDENTITY_CURVE.map((p) => ({ ...p })))
     commit()
   }
-
-  const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (disabled || !svgRef.current) return
-    const { x, y } = toSvgPoint(svgRef.current, event.clientX, event.clientY)
-    const vx = svgToValueX(x, SIZE)
-    const vy = svgToValueY(y, SIZE)
-
-    let hit = -1
-    for (let i = 0; i < points.length; i++) {
-      const px = valueToSvgX(points[i].x, SIZE)
-      const py = valueToSvgY(points[i].y, SIZE)
-      if ((px - x) ** 2 + (py - y) ** 2 <= 10 * 10) {
-        hit = i
-        break
-      }
-    }
-
-    if (hit === -1) {
-      const inserted = insertPoint(points, { x: Math.round(vx), y: Math.round(vy) })
-      if (inserted === points) return
-      updatePoints(inserted)
-      hit = inserted.findIndex((p) => p.x === Math.round(vx) && p.y === Math.round(vy))
-      if (hit === -1) return
-    }
-
-    dragIndex.current = hit
-    changed.current = false
-    svgRef.current.setPointerCapture(event.pointerId)
-    event.preventDefault()
-  }
-
-  const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (disabled || dragIndex.current == null || !svgRef.current) return
-    const { x, y } = toSvgPoint(svgRef.current, event.clientX, event.clientY)
-    const vx = svgToValueX(x, SIZE)
-    const vy = svgToValueY(y, SIZE)
-    const next = clampToNeighbors(points, dragIndex.current, { x: vx, y: vy })
-    updatePoints(next)
-  }
-
-  const finishDrag = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (dragIndex.current == null) return
-    dragIndex.current = null
-    try {
-      svgRef.current?.releasePointerCapture(event.pointerId)
-    } catch {}
-    if (changed.current) {
-      commit()
-      changed.current = false
-    }
-  }
-
-  const onDoubleClick = (event: React.MouseEvent<SVGSVGElement>) => {
-    if (disabled || !svgRef.current) return
-    const { x, y } = toSvgPoint(svgRef.current, event.clientX, event.clientY)
-    for (let i = 1; i < points.length - 1; i++) {
-      const px = valueToSvgX(points[i].x, SIZE)
-      const py = valueToSvgY(points[i].y, SIZE)
-      if ((px - x) ** 2 + (py - y) ** 2 <= 10 * 10) {
-        updatePoints(removePoint(points, i))
-        commit()
-        break
-      }
-    }
-  }
-
-  const stroke = '#ffffff'
 
   return (
     <Stack gap="sm">
@@ -161,73 +188,27 @@ export function CurvesAdjustments() {
         </Tooltip>
       </Group>
 
-      <svg
-        ref={svgRef}
-        viewBox={`0 0 ${SIZE} ${SIZE}`}
-        className="tone-curve"
+      <CurveEditor
+        channel={channel}
+        points={curves[channel]}
+        onChange={(next) => setCurve(channel, next)}
+        onChangeEnd={commit}
+        disabled={disabled}
         aria-label={t(`curves.${channel}`)}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={finishDrag}
-        onPointerCancel={finishDrag}
-        onDoubleClick={onDoubleClick}
-        style={{ touchAction: 'none', cursor: disabled ? 'default' : 'crosshair', opacity: disabled ? 0.5 : 1 }}
+      />
+      <Button
+        color='gray'
+        disabled={disabled || isDenoising}
+        onClick={() => setAdvancedOpened(true)}
       >
-        <defs>
-          <linearGradient
-            id={backgroundId}
-            x1="0%"
-            y1={channel === 'rgb' ? '100%' : '0%'}
-            x2="100%"
-            y2={channel === 'rgb' ? '0%' : '100%'}
-          >
-            <stop offset="0%" stopColor={backgroundStart} />
-            <stop offset="50%" stopColor={backgroundMiddle} />
-            <stop offset="100%" stopColor={backgroundEnd} />
-          </linearGradient>
-        </defs>
-        <rect width={SIZE} height={SIZE} fill={`url(#${backgroundId})`} pointerEvents="none" />
-        {[64, 128, 192].map((v) => (
-          <g key={v}>
-            <line
-              x1={v}
-              y1={0}
-              x2={v}
-              y2={SIZE}
-              stroke="rgba(128, 128, 128, 0.4)"
-              strokeWidth={1}
-            />
-            <line
-              x1={0}
-              y1={v}
-              x2={SIZE}
-              y2={v}
-              stroke="rgba(128, 128, 128, 0.4)"
-              strokeWidth={1}
-            />
-          </g>
-        ))}
-        <line
-          className="tone-curve-identity"
-          x1={0}
-          y1={SIZE}
-          x2={SIZE}
-          y2={0}
-        />
-        <path d={curvePath(points)} fill="none" stroke={stroke} strokeWidth={2} />
-        {points.map((p, i) => (
-          <circle
-            key={`${p.x}-${p.y}-${i}`}
-            cx={valueToSvgX(p.x, SIZE)}
-            cy={valueToSvgY(p.y, SIZE)}
-            r={4.5}
-            fill={i === 0 || i === points.length - 1 ? 'var(--mantine-color-body)' : stroke}
-            stroke={stroke}
-            strokeWidth={2}
-          />
-        ))}
-      </svg>
-      <Button color='gray'>Manejo de curvas avanzado</Button>
+        {t('curves.advanced.open')}
+      </Button>
+
+      <AdvancedCurvesModal
+        opened={advancedOpened}
+        onClose={() => setAdvancedOpened(false)}
+      />
+
     </Stack>
   )
 }

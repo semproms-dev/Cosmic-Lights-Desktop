@@ -535,7 +535,39 @@
     "rgb": "RGB",
     "red": "Red",
     "green": "Green",
-    "blue": "Blue"
+    "blue": "Blue",
+    "advanced": {
+      "open": "Advanced curve editing",
+      "title": "Advanced curve adjustments",
+      "graph": "Transformation curve",
+      "preview": "Preview",
+      "apply": "Apply changes",
+      "exit": "Close",
+      "cancel": "Cancel",
+      "shadows": "Black point",
+      "midtones": "Midpoint",
+      "highlights": "White point",
+      "before": "Before",
+      "after": "After",
+      "compare": "Compare before and after",
+      "compareButton": "Compare",
+      "exitCompare": "Exit",
+      "unsavedTitle": "Unsaved changes",
+      "unsavedMessage": "There are unsaved curve adjustments. Discard them and close?",
+      "keepEditing": "Keep editing",
+      "discard": "Discard changes",
+      "toneSlider": "{{tone}} slider",
+      "toneValue": "{{tone}} value",
+      "zones": {
+        "title": "Tonal zone adjustments",
+        "whites": "White level",
+        "highlights": "Highlights",
+        "lights": "Lights",
+        "darks": "Darks",
+        "shadows": "Shadows",
+        "blacks": "Black level"
+      }
+    }
   },
   "history": {
     "initial": "Image loaded",
