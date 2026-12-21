@@ -546,6 +546,7 @@
       "compare": "Compara abans i després",
       "compareButton": "Compara",
       "exitCompare": "Surt",
+      "removePoint": "Elimina el punt",
       "unsavedTitle": "Canvis sense desar",
       "unsavedMessage": "Hi ha ajustos de corbes sense desar. Vols descartar-los i tancar?",
       "keepEditing": "Continua editant",

@@ -552,6 +552,7 @@
       "compare": "Comparar antes y después",
       "compareButton": "Comparar",
       "exitCompare": "Salir",
+      "removePoint": "Eliminar punto",
       "unsavedTitle": "Cambios sin guardar",
       "unsavedMessage": "Hay ajustes de curvas sin guardar. ¿Quieres descartarlos y cerrar?",
       "keepEditing": "Seguir editando",

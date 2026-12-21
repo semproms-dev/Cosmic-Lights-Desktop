@@ -552,6 +552,7 @@
       "compare": "Compare before and after",
       "compareButton": "Compare",
       "exitCompare": "Exit",
+      "removePoint": "Remove point",
       "unsavedTitle": "Unsaved changes",
       "unsavedMessage": "There are unsaved curve adjustments. Discard them and close?",
       "keepEditing": "Keep editing",

@@ -1,3 +1,6 @@
+import { CurvePoint } from "./editor/curves";
+import { valueToSvgX, valueToSvgY } from "./editor/curvesMath";
+import { TonalZones, zoneOutput } from "./editor/tonalZones";
 import { LanguageCode } from "./preferences/preferences";
 
 export type CropOverlayType = 'thirds' | 'diagonal' | 'spiral' | 'square';
@@ -5,6 +8,7 @@ export const APP_NAME = 'CosmicLights';
 export const TIFF_BITS = ['8', '16'];
 export const SUPPORT_EMAIL = 'cosmiclights-support@proton.me';
 export const SOURCE_URL = 'https://github.com/semproms-dev/Cosmic-Lights';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 
 type Colaborator = {
   name: string;
@@ -117,6 +121,53 @@ export const formatShutterSpeedRational = (shutter: number): [number, number] =>
     return [1, Math.round(1/shutter)];
   }
   return [Math.round(shutter), 1];
+}
+
+
+/**
+ * Finds the index of the first control point on the curve within the hit-test
+ * radius of the pointer position inside an SVG element.
+ *
+ * @param event React mouse event triggered on the `<svg>`; provides `clientX`/`clientY` and `getScreenCTM()` to convert screen coordinates to SVG space.
+ * @param controls Interactive control points (nodes) defining the curve, stored in logical coordinates.
+ * @param zones Tonal zone configuration (e.g., shadows, midtones, highlights, whites) passed to `zoneOutput` to adjust the vertical output.
+ * @param visibleX Horizontal mapping function applied to `control.x` (e.g., zoom, pan, or clamping) before converting to SVG coordinates.
+ * @param size Reference size of the logical canvas in internal SVG units (defaults to `256`).
+ * @param radius Hit-testing tolerance radius in SVG coordinate space (defaults to `10`).
+ * @returns Index of the first matching control point in `controls`, or `-1` if none is within range or if the transformation matrix cannot be retrieved.
+ */
+export function findCurvePointAt(
+  event: ReactMouseEvent<SVGSVGElement>,
+  controls: CurvePoint[],
+  zones: TonalZones,
+  visibleX: (x: number) => number,
+  size = 256,
+  radius = 10,
+): number {
+
+  const svg = event.currentTarget;
+  const ctm = svg.getScreenCTM(); //coordinate transformation matrix
+
+  if(!ctm)
+    return -1;
+
+  const point = svg.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+
+  const { x, y } = point.matrixTransform(ctm.inverse());
+
+  for(let index = 0; index < controls.length; index++) {
+    const control = controls[index];
+    const px = valueToSvgX(visibleX(control.x), size);
+    const py = valueToSvgY(zoneOutput(control.y, zones), size);
+
+    if ((px - x) ** 2 + (py - y) ** 2 <= radius ** 2) {
+      return index
+    }
+
+  }
+  return -1;
 }
 
 export const formatShutterSpeed = (shutter: number): string => {

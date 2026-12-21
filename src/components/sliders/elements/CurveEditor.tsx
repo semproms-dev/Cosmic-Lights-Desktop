@@ -14,6 +14,9 @@ import {
   valueToSvgY,
 } from '../../../editor/curvesMath'
 import { usePreferences } from '../../../preferences/PreferencesProvider'
+import { findCurvePointAt } from '../../../utils'
+import { useContextMenu, type ContextMenuItemOptions } from 'mantine-contextmenu'
+import { useTranslation } from 'react-i18next'
 
 const SIZE = 256
 // Leave room for the radius and stroke of handles at the plot boundaries.
@@ -66,6 +69,8 @@ export function CurveEditor({ channel, points, onChange, onChangeEnd, disabled =
   // Render samples and editable nodes are separate representations.
   const source = tonalCurveSource(points)
   const { preferences } = usePreferences();
+  const { t } = useTranslation(['common'])
+  const { showContextMenu } = useContextMenu()
   const controls = source.points
   const editablePoints = showPoints && (controls !== points || controls.length <= 24)
   const visibleX = (x: number) => controlToInputX(x, source.levels)
@@ -77,6 +82,23 @@ export function CurveEditor({ channel, points, onChange, onChangeEnd, disabled =
   const updatePoints = (next: CurvePoint[]) => {
     onChange(tonalCurve(next, source.levels, source.zones))
     changed.current = true
+  }
+  const handleContextMenu = (event: MouseEvent<SVGSVGElement>) => {
+    event.preventDefault()
+    if (disabled || !editablePoints) return
+    const pointIndex = findCurvePointAt(event, controls, source.zones, visibleX, SIZE)
+    const canRemove = pointIndex > 0 && pointIndex < controls.length - 1
+    const items: ContextMenuItemOptions[] = [{
+      key: 'remove-point',
+      title: t('curves.advanced.removePoint'),
+      disabled: !canRemove,
+      onClick: () => {
+        if (!canRemove) return
+        onChange(removePoint(controls, pointIndex))
+        onChangeEnd?.()
+      },
+    }]
+    showContextMenu(items)(event)
   }
 
   const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
@@ -190,6 +212,7 @@ export function CurveEditor({ channel, points, onChange, onChangeEnd, disabled =
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
         onDoubleClick={onDoubleClick}
+        onContextMenu={handleContextMenu}
         style={{ touchAction: 'none', cursor: disabled || !editablePoints ? 'default' : 'crosshair', opacity: disabled ? 0.5 : 1 }}
       >
         <defs>
