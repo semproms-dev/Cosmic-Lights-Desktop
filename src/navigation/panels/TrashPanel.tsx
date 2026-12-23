@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, Badge, Button, Group, Stack, Text } from '@mantine/core'
+import { Alert, Button, Group, Stack, Text } from '@mantine/core'
 import { IconRefresh, IconTrashX } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { TrashPerformanceControls } from '../../components/window/TrashPerformanceControls'

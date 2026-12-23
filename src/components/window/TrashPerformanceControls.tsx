@@ -8,7 +8,7 @@ import {
 export function TrashPerformanceControls() {
   const { t, i18n } = useTranslation(['common'])
   const runs = useSyncExternalStore(subscribeTrashBenchmarks, getTrashBenchmarks)
-  const [expanded, setExpanded] = useState(false)
+  const [expanded] = useState(false)
   const seconds = (ms: number) => (ms / 1000).toLocaleString(i18n.language, { maximumFractionDigits: 3 })
   const download = () => {
     const url = URL.createObjectURL(new Blob([trashBenchmarksCsv()], { type: 'text/csv;charset=utf-8' }))
