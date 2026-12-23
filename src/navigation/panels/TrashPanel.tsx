@@ -149,17 +149,16 @@ export function TrashPanel({ opened, bulkRequest, onBulkActionHandled, onRestore
       {restoreProgress && <TrashOperationProgress progress={restoreProgress} />}
       <Group justify="space-between">
         <Group gap="xs">
-          <Badge size="sm" variant="light">{trashCount}</Badge>
           <Text size="sm" c="dimmed">{t('trash.itemCount', { count: trashCount })}</Text>
         </Group>
         <Group gap={4}>
-          <Button size="compact-sm" variant="light" leftSection={<IconRefresh size={14} />}
+          <Button size="compact-sm" variant="subtle" leftSection={<IconRefresh size={14} />} onClick={() => void refresh()} loading={loading} disabled={restoringAll || busyId !== null || emptying}>
+            {t('trash.refresh')}
+          </Button>
+          <Button color='blue' size="compact-sm" variant="light" leftSection={<IconRefresh size={14} />}
             onClick={onRestoreAll} loading={restoringAll}
             disabled={entries.length === 0 || loading || busyId !== null || emptying || pendingDelete !== null}>
             {t('trash.restoreAll')}
-          </Button>
-          <Button size="compact-sm" variant="subtle" leftSection={<IconRefresh size={14} />} onClick={() => void refresh()} loading={loading} disabled={restoringAll || busyId !== null || emptying}>
-            {t('trash.refresh')}
           </Button>
           <Button size="compact-sm" color="red" variant="light" leftSection={<IconTrashX size={14} />} onClick={() => setPendingDelete({ kind: 'all' })} disabled={entries.length === 0 || loading || restoringAll || busyId !== null || emptying || entries.some((entry) => entry.recoveryRequired)}>
             {t('trash.emptyAction')}

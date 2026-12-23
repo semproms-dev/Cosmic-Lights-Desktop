@@ -758,6 +758,8 @@
     "stripTitle": "Carrusel de fotos",
     "openFolder": "Abrir carpeta",
     "selectPhotos": "Seleccionar fotos",
+    "selectAll": "Seleccionar todo",
+    "deselectAll": "Deseleccionar todo",
     "cancelSelection": "Cancelar selección",
     "selectPhoto": "Seleccionar foto",
     "deselectPhoto": "Quitar de la selección",

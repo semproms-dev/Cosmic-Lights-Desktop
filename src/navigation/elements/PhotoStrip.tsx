@@ -11,8 +11,7 @@ import { useEditorStatus } from '../../editor/editorContext'
 import { useContextMenu } from 'mantine-contextmenu'
 import { usePhotoActions } from '../../editor/photoActions'
 import { formatAperture, formatShutterSpeed } from '../../utils'
-import { Icon360View, IconRefresh, IconSelect, IconSelectAll } from '@tabler/icons-react';
-import { ButtonMenu, MenuItemConfig } from '../../components/buttons/ButtonMenu'
+import { IconRefresh } from '@tabler/icons-react';
 
 /** Accent-insensitive, case-insensitive key for matching file names. */
 const normalize = (value: string): string =>
@@ -616,6 +615,7 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
 
   /** Ask the shared provider to trash the current multi-selection. */
   const requestTrashSelection = useCallback(() => {
+    setAllPicturesMode(false);
     const selectedPhotos = photos.filter((photo) => selectedTrashPaths.has(photo.path))
     requestTrash(selectedPhotos, (movedPaths) => {
       setSelectedTrashPaths((current) => {
@@ -671,7 +671,7 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
       readyVisiblePhotos: [...visible].filter((index) => readyIndices.has(index)).length,
     })
     setPrimedFolderPath(folderPath)
-  }, [folderPath, measured, pendingPreviews, previewsReady, visible.size, photos.length, renderedMatches.length])
+  }, [folderPath, measured, pendingPreviews, previewsReady, visible.size, photos.length, renderedMatches.length, allPicturesMode])
 
   // Publish the gate so the toolbar and the editor panels can stay out of the
   // user's way until the first visible thumbnails are on screen.
@@ -746,7 +746,7 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
           </Tooltip>
         </Group>
         <Group gap="xs" wrap="nowrap">
-          {selectionMode && selectedTrashPaths.size > 0 && (
+          {selectedTrashPaths.size > 0 && (
             <button
               type="button"
               className={classes.openButton}
@@ -758,18 +758,20 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
             </button>
           )}
           {photos.length > 0 && (
-            <Button 
-              color='gray'
+            <Button
+              color="gray"
               onClick={() => {
-                setAllPicturesMode(!allPicturesMode);
-                if(allPicturesMode) {
-                  setSelectedTrashPaths(new Set());
+                setAllPicturesMode(!allPicturesMode)
+                if (allPicturesMode) {
+                  setSelectedTrashPaths(new Set())
                 } else {
-                  selectionAnchorPath.current =  matches[0]?.photo.path ?? null;
-                  setSelectedTrashPaths(new Set(matches.map(({ photo }) => photo.path)));
+                  selectionAnchorPath.current = matches[0]?.photo.path ?? null
+                  setSelectedTrashPaths(new Set(matches.map(({ photo }) => photo.path)))
                 }
               }}
-            >{allPicturesMode ? 'Deselect all' : 'Select all'}</Button>
+            >
+              {allPicturesMode ? t('folderNav.deselectAll') : t('folderNav.selectAll')}
+            </Button>
           )}
           <Tooltip
             label={collapsed ? t('folderNav.expandStrip') : t('folderNav.collapseStrip')}

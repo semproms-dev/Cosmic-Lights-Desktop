@@ -758,6 +758,8 @@
     "stripTitle": "Photo carousel",
     "openFolder": "Open folder",
     "selectPhotos": "Select photos",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
     "cancelSelection": "Cancel selection",
     "selectPhoto": "Select photo",
     "deselectPhoto": "Deselect photo",
