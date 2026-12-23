@@ -36,7 +36,10 @@ import { RadialOverlay } from './editor/RadialOverlay'
 import { ObjectPromptOverlay } from './editor/ObjectPromptOverlay'
 import { TrashPanel } from './navigation/panels/TrashPanel'
 import type { TrashBulkRequest } from './navigation/panels/TrashPanel'
-import { listTrashEntries, notifyPhotosRestored, restoreTrashEntry, type TrashEntry } from './editor/trash'
+import { notifyPhotosRestored, restoreTrashBatch, trashErrorMessage, type TrashProgress, type TrashEntry } from './editor/trash'
+
+import { logger } from './logger'
+import { TrashOperationProgress } from './components/window/TrashOperationProgress'
 
 function ColorSchemeSync({ appearance }: { appearance: 'light' | 'dark' | 'auto' }) {
   const { setColorScheme } = useMantineColorScheme()
@@ -102,6 +105,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   const [trashOpened, { open: openTrash, close: closeTrash }] = useDisclosure(false)
   const [trashBulkRequest, setTrashBulkRequest] = useState<TrashBulkRequest | null>(null)
   const [trashRestoreBusy, setTrashRestoreBusy] = useState(false)
+  const [trashRestoreProgress, setTrashRestoreProgress] = useState<TrashProgress | null>(null)
   const [trashRestoreNotice, setTrashRestoreNotice] = useState<{ color: 'green' | 'red'; message: string } | null>(null)
   const [settingsOpened, { open: openSettings, close: closeSettings }] = useDisclosure(false)
   const [aboutOpened, { open: openAbout, close: closeAbout }] = useDisclosure(false)
@@ -236,39 +240,46 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   }
 
   const handleTrashBulkAction = (action: 'restore' | 'delete') => {
+    if (trashRestoreBusy) return
     if (action === 'delete') {
       openTrash()
       setTrashBulkRequest((current) => ({ id: (current?.id ?? 0) + 1, action }))
       return
     }
-    if (trashRestoreBusy) return
 
     setTrashRestoreBusy(true)
     setTrashRestoreNotice(null)
     void (async () => {
       try {
-        const currentEntries = await listTrashEntries()
+        const results = await restoreTrashBatch(null, setTrashRestoreProgress)
         const restoredEntries: TrashEntry[] = []
         let failedCount = 0
-        for (const entry of currentEntries) {
-          try {
-            restoredEntries.push(await restoreTrashEntry(entry.id))
-          } catch {
+        for (const result of results) {
+          if (result.status === 'succeeded') restoredEntries.push(result.entry)
+          else {
             failedCount += 1
+            // A completed restore with a failed trash cleanup still needs metadata reconciliation.
+            if (result.status === 'needsRecovery' && result.restoredEntry) {
+              restoredEntries.push(result.restoredEntry)
+            }
           }
         }
         notifyPhotosRestored(restoredEntries)
         await refreshTrashCount()
+        const firstFailure = results.find((result) => result.status !== 'succeeded')
+        if (failedCount > 0) logger.error('Some trash entries could not be restored', results.filter((result) => result.status !== 'succeeded'))
         setTrashRestoreNotice({
           color: failedCount > 0 ? 'red' : 'green',
           message: failedCount > 0
-            ? t('trash.restoreSomeError', { count: failedCount })
+            ? `${t('trash.restoreSomeError', { count: failedCount })}${firstFailure ? ` ${firstFailure.message}` : ''}`
             : t('trash.restoreAllSuccess', { count: restoredEntries.length }),
         })
-      } catch {
-        setTrashRestoreNotice({ color: 'red', message: t('trash.loadError') })
+      } catch (error) {
+        logger.error('Could not restore the trash batch', error)
+        setTrashRestoreNotice({ color: 'red', message: t('trash.restoreBatchError', { reason: trashErrorMessage(error) }) })
       } finally {
         setTrashRestoreBusy(false)
+        setTrashRestoreProgress(null)
       }
     })()
   }
@@ -325,6 +336,12 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
             />
           ) : (
             <main className="app-shell">
+              {trashRestoreBusy && (
+                <Notification title={t('trash.restoreAll')} withCloseButton={false} loading
+                  style={{ position: 'fixed', top: 16, right: 16, zIndex: 3000, maxWidth: 440 }}>
+                  {trashRestoreProgress && <TrashOperationProgress progress={trashRestoreProgress} />}
+                </Notification>
+              )}
               {trashRestoreNotice && (
                 <Notification
                   color={trashRestoreNotice.color}
@@ -464,6 +481,8 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                 <TrashPanel
                   opened={trashOpened}
                   bulkRequest={trashBulkRequest}
+                  onRestoreAll={() => handleTrashBulkAction('restore')}
+                  restoringAll={trashRestoreBusy}
                   onBulkActionHandled={clearTrashBulkRequest}
                 />
               </Modal>

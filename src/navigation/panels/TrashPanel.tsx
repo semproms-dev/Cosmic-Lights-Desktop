@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, Badge, Button, Group, Image, Paper, ScrollArea, Stack, Text } from '@mantine/core'
+import { Alert, Badge, Button, Group, Stack, Text } from '@mantine/core'
 import { IconRefresh, IconTrashX } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
+import { TrashPerformanceControls } from '../../components/window/TrashPerformanceControls'
+import { TrashOperationProgress } from '../../components/window/TrashOperationProgress'
 import { ConfirmDialog } from '../../components/window/ConfirmDialog'
 import { isRawPhotoName } from '../../components/canvas/rawFormats'
 import { photoThumbnail } from '../../editor/photoLibrary'
+import { TrashGrid } from './TrashGrid'
+import { TrashThumbnailQueue } from '../../editor/trashThumbnailQueue'
 import { useEditorStatus } from '../../editor/editorContext'
 import {
   emptyTrash,
@@ -12,7 +16,9 @@ import {
   notifyPhotoRestored,
   permanentlyDeleteTrashEntry,
   restoreTrashEntry,
+  trashErrorMessage,
   type TrashEntry,
+  type TrashProgress,
 } from '../../editor/trash'
 
 export interface TrashBulkRequest {
@@ -25,78 +31,66 @@ type PendingDelete = { kind: 'entry'; entry: TrashEntry } | { kind: 'all' } | nu
 interface TrashPanelProps {
   opened: boolean
   bulkRequest: TrashBulkRequest | null
+  onRestoreAll: () => void
+  restoringAll: boolean
   onBulkActionHandled: () => void
 }
 
-function parentPath(path: string): string {
-  const separator = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
-  return separator > 0 ? path.slice(0, separator) : path
-}
-
-export function TrashPanel({ opened, bulkRequest, onBulkActionHandled }: TrashPanelProps) {
-  const { t, i18n } = useTranslation(['common'])
+export function TrashPanel({ opened, bulkRequest, onBulkActionHandled, onRestoreAll, restoringAll }: TrashPanelProps) {
+  const { t } = useTranslation(['common'])
   const { trashCount, refreshTrashCount } = useEditorStatus()
   const [entries, setEntries] = useState<TrashEntry[]>([])
-  const [thumbnails, setThumbnails] = useState<Record<string, string | null>>({})
+  const [thumbnails] = useState(() => new TrashThumbnailQueue((entry) => photoThumbnail({
+    path: entry.storedPath, name: entry.originalName, isRaw: isRawPhotoName(entry.originalName), ratings: [],
+  }, true)))
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [restoreProgress, setRestoreProgress] = useState<TrashProgress | null>(null)
   const [emptying, setEmptying] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<PendingDelete>(null)
+  const refreshGeneration = useRef(0)
   const handledBulkRequest = useRef<TrashBulkRequest | null>(null)
 
   const refresh = useCallback(async () => {
+    const generation = ++refreshGeneration.current
     setLoading(true)
     setError(null)
+    // Revalidate URLs through the shared photo-library cache on reopen/refresh.
+    // Single-item mutations keep this queue and its current thumbnail cache.
+    thumbnails.reset()
     try {
-      setEntries(await listTrashEntries())
+      const next = await listTrashEntries()
+      if (generation === refreshGeneration.current) setEntries(next)
     } catch {
-      setError(t('trash.loadError'))
+      if (generation === refreshGeneration.current) setError(t('trash.loadError'))
     } finally {
-      setLoading(false)
+      if (generation === refreshGeneration.current) setLoading(false)
     }
-  }, [t])
+  }, [t, thumbnails])
 
   useEffect(() => {
-    if (opened) void refresh()
-  }, [opened, refresh])
-
-  useEffect(() => {
-    let cancelled = false
-    setThumbnails({})
-    void (async () => {
-      // Keep RAW preview extraction bounded so opening a large trash never
-      // launches an unbounded set of decoders at once.
-      for (let offset = 0; offset < entries.length; offset += 4) {
-        const batch = entries.slice(offset, offset + 4)
-        const results = await Promise.all(batch.map(async (entry) => {
-          const photo = {
-            path: entry.storedPath,
-            name: entry.originalName,
-            isRaw: isRawPhotoName(entry.originalName),
-            ratings: [],
-          }
-          return [entry.id, await photoThumbnail(photo)] as const
-        }))
-        if (cancelled) return
-        setThumbnails((current) => ({ ...current, ...Object.fromEntries(results) }))
-      }
-    })()
-    return () => { cancelled = true }
-  }, [entries])
+    if (opened && !restoringAll) void refresh()
+    else refreshGeneration.current++
+    return () => { refreshGeneration.current++ }
+  }, [opened, refresh, restoringAll])
 
   const restore = async (entry: TrashEntry) => {
+    if (busyId !== null || emptying || restoringAll) return
+    setRestoreProgress({ completed: 0, total: 1, failed: 0 })
     setBusyId(entry.id)
     setError(null)
     try {
       const restored = await restoreTrashEntry(entry.id)
+      setRestoreProgress({ completed: 1, total: 1, failed: 0 })
       setEntries((current) => current.filter((item) => item.id !== entry.id))
       await refreshTrashCount()
       notifyPhotoRestored(restored)
-    } catch {
-      setError(t('trash.restoreError', { name: entry.originalName }))
+    } catch (error) {
+      setError(`${t('trash.restoreError', { name: entry.originalName })} ${trashErrorMessage(error)}`)
     } finally {
       setBusyId(null)
+      setRestoreProgress(null)
     }
   }
 
@@ -108,7 +102,11 @@ export function TrashPanel({ opened, bulkRequest, onBulkActionHandled }: TrashPa
   }, [bulkRequest, onBulkActionHandled])
 
   const confirmPermanentDelete = async () => {
-    if (pendingDelete === null) return
+    if (pendingDelete === null || restoringAll) return
+    if (pendingDelete.kind === 'all' && entries.some((entry) => entry.recoveryRequired)) {
+      setError(t('trash.recoveryRequired'))
+      return
+    }
     setError(null)
     if (pendingDelete.kind === 'entry') {
       const { entry } = pendingDelete
@@ -147,22 +145,29 @@ export function TrashPanel({ opened, bulkRequest, onBulkActionHandled }: TrashPa
     : t('trash.confirmEmptyMessage', { count: entries.length })
 
   return (
-    <Stack gap="sm" p="xs" style={{ minHeight: 320, maxHeight: '70vh' }}>
-      <Group justify="space-between" wrap="nowrap">
+    <Stack gap="sm" p="xs" style={{ height: '70vh', minHeight: 320, maxHeight: '70vh' }}>
+      {restoreProgress && <TrashOperationProgress progress={restoreProgress} />}
+      <Group justify="space-between">
         <Group gap="xs">
           <Badge size="sm" variant="light">{trashCount}</Badge>
           <Text size="sm" c="dimmed">{t('trash.itemCount', { count: trashCount })}</Text>
         </Group>
-        <Group gap={4} wrap="nowrap">
-          <Button size="compact-sm" variant="subtle" leftSection={<IconRefresh size={14} />} onClick={() => void refresh()} loading={loading}>
+        <Group gap={4}>
+          <Button size="compact-sm" variant="light" leftSection={<IconRefresh size={14} />}
+            onClick={onRestoreAll} loading={restoringAll}
+            disabled={entries.length === 0 || loading || busyId !== null || emptying || pendingDelete !== null}>
+            {t('trash.restoreAll')}
+          </Button>
+          <Button size="compact-sm" variant="subtle" leftSection={<IconRefresh size={14} />} onClick={() => void refresh()} loading={loading} disabled={restoringAll || busyId !== null || emptying}>
             {t('trash.refresh')}
           </Button>
-          <Button size="compact-sm" color="red" variant="light" leftSection={<IconTrashX size={14} />} onClick={() => setPendingDelete({ kind: 'all' })} disabled={entries.length === 0 || loading}>
+          <Button size="compact-sm" color="red" variant="light" leftSection={<IconTrashX size={14} />} onClick={() => setPendingDelete({ kind: 'all' })} disabled={entries.length === 0 || loading || restoringAll || busyId !== null || emptying || entries.some((entry) => entry.recoveryRequired)}>
             {t('trash.emptyAction')}
           </Button>
         </Group>
       </Group>
 
+      <TrashPerformanceControls />
       {error && <Alert color="red" title={t('trash.errorTitle')}>{error}</Alert>}
 
       {loading ? (
@@ -170,39 +175,9 @@ export function TrashPanel({ opened, bulkRequest, onBulkActionHandled }: TrashPa
       ) : entries.length === 0 ? (
         <Text size="sm" c="dimmed">{t('trash.empty')}</Text>
       ) : (
-        <ScrollArea type="auto" offsetScrollbars style={{ flex: 1, minHeight: 220 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 'var(--mantine-spacing-sm)', paddingRight: 'var(--mantine-spacing-xs)' }}>
-            {entries.map((entry) => (
-              <Paper key={entry.id} p="sm" withBorder radius="md">
-                <Stack gap="xs">
-                  <div style={{ height: 126, display: 'grid', placeItems: 'center', background: 'var(--mantine-color-dark-6)', borderRadius: 'var(--mantine-radius-sm)', overflow: 'hidden' }}>
-                    {thumbnails[entry.id] ? (
-                      <Image src={thumbnails[entry.id]} alt={entry.originalName} h={126} w="100%" fit="contain" />
-                    ) : (
-                      <Text size="xs" c="dimmed">{t('trash.previewUnavailable')}</Text>
-                    )}
-                  </div>
-                  <Stack gap={2} style={{ minWidth: 0 }}>
-                    <Text size="sm" fw={600} lineClamp={1} title={entry.originalName}>{entry.originalName}</Text>
-                    <Text size="xs" c="dimmed" lineClamp={1} title={parentPath(entry.originalPath)}>{parentPath(entry.originalPath)}</Text>
-                    <Text size="xs" c="dimmed">
-                      {t('trash.deletedAt', { date: new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(entry.deletedAtUnixMs) })}
-                    </Text>
-                    {entry.rating !== null && <Text size="xs" c="orange">{'★'.repeat(entry.rating)}</Text>}
-                  </Stack>
-                  <Group gap="xs" grow>
-                    <Button size="compact-sm" variant="default" leftSection={<IconRefresh size={14} />} onClick={() => void restore(entry)} loading={busyId === entry.id} disabled={busyId !== null || emptying}>
-                      {t('trash.restore')}
-                    </Button>
-                    <Button size="compact-sm" color="red" variant="light" leftSection={<IconTrashX size={14} />} aria-label={`${t('trash.deletePermanently')}: ${entry.originalName}`} onClick={() => setPendingDelete({ kind: 'entry', entry })} disabled={busyId !== null || emptying}>
-                      {t('trash.deletePermanently')}
-                    </Button>
-                  </Group>
-                </Stack>
-              </Paper>
-            ))}
-          </div>
-        </ScrollArea>
+        <TrashGrid entries={entries} enabled={opened && !restoringAll && !emptying}
+          disabled={busyId !== null || emptying || restoringAll} busyId={busyId} thumbnails={thumbnails}
+          onRestore={(entry) => void restore(entry)} onDelete={(entry) => setPendingDelete({ kind: 'entry', entry })} />
       )}
 
       <ConfirmDialog

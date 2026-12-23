@@ -30,6 +30,9 @@ kamadak-exif = "0.6.1"
 memmap2 = "0.9.11"
 
 
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+libc = "0.2"
+
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
 codegen-units = 1

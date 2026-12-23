@@ -229,6 +229,7 @@
       "entryDetails": "Fes clic en una entrada per activar-ne l’estat. Les entrades posteriors queden disponibles per refer. La icona de paperera elimina una entrada del registre; només en eliminar l’entrada activa es modifica la imatge, i l’aplicació demana confirmació."
     },
     "trash": {
+    "operationProgress": "Processades {{completed}} de {{total}} · Fallides: {{failed}}",
       "title": "Paperera",
       "intro": "La paperera de Cosmic Lights conserva les fotos que treus de l’explorador juntament amb els seus ajustos d’edició. Des d’aquí les pots restaurar a la carpeta original o eliminar-les definitivament; eliminar des de la paperera no es pot desfer i esborrarà les imatges del teu sistema de fitxers. Així que ves amb compte!",
       "panelAlt": "Tauler de la paperera",
@@ -771,5 +772,28 @@
     "tagSaveError": "No s’han pogut desar les etiquetes. Comprova que hi ha espai disponible i torna-ho a provar.",
     "assignedTags": "Etiquetes assignades a aquesta imatge",
     "removeTag": "Elimina l’etiqueta {{tag}}"
+  },
+  "trash": {
+    "recoveryRequired": "Aquesta entrada té una operació interrompuda. Els fitxers es conserven. Revisa la carpeta original i la paperera de CosmicLights abans de recuperar-la.",
+    "restoreBatchError": "No s’ha pogut restaurar la paperera: {{reason}}",
+    "performance": {
+      "rename": "Canvi de nom Σ (s)",
+      "renamed": "Fitxers reanomenats",
+      "workers": "Treballadors",
+      "measurements": "Mesuraments ({{count}})",
+      "note": "Temps en segons. Canvi de nom, còpia i sincronització sumen el temps de tots els treballadors i poden superar el total. Treballadors: sol·licitats/mida del grup. Compara lots equivalents al mateix disc. Historial: darreres 64 operacions de la sessió.",
+      "empty": "Completa un trasllat o una restauració per registrar un mesurament.",
+      "operation": "Operació",
+      "items": "Fotos",
+      "total": "Total (s)",
+      "copy": "Còpia Σ (s)",
+      "sync": "Sincronització Σ (s)",
+      "mb": "MB copiats",
+      "errors": "Errors",
+      "move": "Trasllat",
+      "restore": "Restauració",
+      "export": "Exporta CSV",
+      "clear": "Esborra mesuraments"
+    }
   }
 }

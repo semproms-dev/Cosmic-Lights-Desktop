@@ -235,6 +235,7 @@
       "entryDetails": "Haz clic en una entrada para activar ese estado. Las entradas posteriores quedan disponibles para rehacer. El icono de papelera elimina una entrada del registro; solo al eliminar la entrada activa se modifica la imagen, y la aplicación pide confirmación."
     },
     "trash": {
+    "operationProgress": "Procesadas {{completed}} de {{total}} · Fallidas: {{failed}}",
       "title": "Papelera",
       "intro": "La papelera de Cosmic Lights conserva las fotos que quitas del explorador junto con sus ajustes de edición. Desde aquí puedes restaurarlas a su carpeta original o eliminarlas de forma permanente; eliminar desde la papelera no se puede deshacer y borrará las imágenes de tu sistema de archivos. ¡Así que ten cuidado!",
       "panelAlt": "Panel de la papelera",
@@ -634,6 +635,28 @@
     "closeMessage": "¿Quieres volver a la pantalla principal?"
   },
   "trash": {
+    "recoveryRequired": "Esta entrada tiene una operación interrumpida. Sus archivos se conservan. Revisa la carpeta original y la papelera de CosmicLights antes de recuperarla.",
+    "restoreBatchError": "No se pudo restaurar la papelera: {{reason}}",
+    "performance": {
+      "rename": "Renombrado Σ (s)",
+      "renamed": "Archivos renombrados",
+      "workers": "Trabajadores",
+      "measurements": "Mediciones ({{count}})",
+      "note": "Tiempos en segundos. Renombrado, copia y sincronización suman el tiempo de todos los trabajadores y pueden superar el total. Trabajadores: solicitados/tamaño del grupo. Compara lotes equivalentes en el mismo disco. Historial: últimas 64 operaciones de esta sesión.",
+      "empty": "Completa un traslado o una restauración para registrar una medición.",
+      "operation": "Operación",
+      "items": "Fotos",
+      "total": "Total (s)",
+      "copy": "Copia Σ (s)",
+      "sync": "Sincronización Σ (s)",
+      "mb": "MB copiados",
+      "errors": "Fallos",
+      "move": "Traslado",
+      "restore": "Restauración",
+      "export": "Exportar CSV",
+      "clear": "Borrar mediciones"
+    },
+    "operationProgress": "Procesadas {{completed}} de {{total}} · Fallidas: {{failed}}",
     "title": "Papelera de CosmicLights",
     "itemCount": "{{count}} elementos",
     "loading": "Cargando papelera…",

@@ -54,9 +54,11 @@ pub fn run() {
             nlm::nlm_denoise_native,
             nlm::nlm_cancel_native,
             trash::move_photo_to_trash,
+            trash::move_photos_to_trash,
             trash::list_trash_entries,
             trash::count_trash_entries,
             trash::restore_photo_from_trash,
+            trash::restore_photos_from_trash,
             trash::delete_trash_entry,
             trash::empty_trash
         ])

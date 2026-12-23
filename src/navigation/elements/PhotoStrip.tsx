@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
-import { ActionIcon, Badge, Collapse, Group, Loader, Radio, RadioGroup, Scroller, Select, Text, TextInput, Tooltip } from '@mantine/core'
+import { ActionIcon, Badge, Button, Collapse, Group, Loader, Radio, RadioGroup, Scroller, Select, Text, TextInput, Tooltip } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { FolderOpenIcon, ImagesIcon, MagnifyingGlassIcon, MinusIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react'
@@ -11,7 +11,8 @@ import { useEditorStatus } from '../../editor/editorContext'
 import { useContextMenu } from 'mantine-contextmenu'
 import { usePhotoActions } from '../../editor/photoActions'
 import { formatAperture, formatShutterSpeed } from '../../utils'
-import { IconRefresh } from '@tabler/icons-react';
+import { Icon360View, IconRefresh, IconSelect, IconSelectAll } from '@tabler/icons-react';
+import { ButtonMenu, MenuItemConfig } from '../../components/buttons/ButtonMenu'
 
 /** Accent-insensitive, case-insensitive key for matching file names. */
 const normalize = (value: string): string =>
@@ -186,6 +187,7 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
   const [searchBy, setSearchBy] = useState<SearchBy>('name')
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
   const [selectionMode, setSelectionMode] = useState(false)
+  const [allPicturesMode, setAllPicturesMode] = useState(false);
   const [selectedTrashPaths, setSelectedTrashPaths] = useState<Set<string>>(() => new Set())
   const selectionAnchorPath = useRef<string | null>(null)
   // The field reacts immediately; filtering and the scroll reset wait for a
@@ -710,6 +712,15 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
     <section id="photo-strip" className={classes.strip} style={{ order: position === 'top' ? 1 : 3 }} aria-label={t('folderNav.stripTitle')}>
       <div className={classes.header}>
         <Group gap="xs" wrap="nowrap">
+          <button
+            type="button"
+            className={classes.openButton}
+            disabled={isDenoising}
+            onClick={() => void runAction('choose-folder')}
+          >
+            <FolderOpenIcon size={15} aria-hidden="true" />
+            {t('folderNav.openFolder')}
+          </button>
           <FolderOpenIcon size={16} aria-hidden="true" />
           <Text size="sm" fw={600} className={classes.folderLabel} truncate>
             {folderName ?? t('folderNav.library')}
@@ -735,30 +746,6 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
           </Tooltip>
         </Group>
         <Group gap="xs" wrap="nowrap">
-          <button
-            type="button"
-            className={classes.openButton}
-            disabled={isDenoising}
-            onClick={() => void runAction('choose-folder')}
-          >
-            <FolderOpenIcon size={15} aria-hidden="true" />
-            {t('folderNav.openFolder')}
-          </button>
-          {photos.length > 0 && (
-            <button
-              type="button"
-              className={classes.openButton}
-              disabled={isDenoising}
-              aria-pressed={selectionMode}
-              onClick={() => {
-                if (selectionMode) setSelectedTrashPaths(new Set())
-                if (selectionMode) selectionAnchorPath.current = null
-                setSelectionMode((current) => !current)
-              }}
-            >
-              {selectionMode ? t('folderNav.cancelSelection') : t('folderNav.selectPhotos')}
-            </button>
-          )}
           {selectionMode && selectedTrashPaths.size > 0 && (
             <button
               type="button"
@@ -769,6 +756,20 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
               <TrashIcon size={15} aria-hidden="true" />
               {t('folderNav.moveSelectionToTrash', { count: selectedTrashPaths.size })}
             </button>
+          )}
+          {photos.length > 0 && (
+            <Button 
+              color='gray'
+              onClick={() => {
+                setAllPicturesMode(!allPicturesMode);
+                if(allPicturesMode) {
+                  setSelectedTrashPaths(new Set());
+                } else {
+                  selectionAnchorPath.current =  matches[0]?.photo.path ?? null;
+                  setSelectedTrashPaths(new Set(matches.map(({ photo }) => photo.path)));
+                }
+              }}
+            >{allPicturesMode ? 'Deselect all' : 'Select all'}</Button>
           )}
           <Tooltip
             label={collapsed ? t('folderNav.expandStrip') : t('folderNav.collapseStrip')}

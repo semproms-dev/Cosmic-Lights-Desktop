@@ -14,7 +14,7 @@ import { useEditorStatus } from './editorContext'
 import { isBrowsableDirectory, isNestedPath, remapNestedPath } from './explorerPaths'
 import { FOLDER_RENAMED_EVENT, type FolderRenamedDetail } from './pathEvents'
 import { photoPreviewBitmap, readPhotoFile, type PhotoFile } from './photoLibrary'
-import { PHOTO_RESTORED_EVENT, PHOTOS_RESTORED_EVENT, type TrashEntry } from './trash'
+import { PHOTO_RESTORED_EVENT, PHOTOS_RESTORED_EVENT, moveTrashBatch, type TrashProgress, type TrashEntry } from './trash'
 
 const LAST_FOLDER_KEY = 'cosmiclights.lastPhotoDirectory'
 const LAST_PHOTO_KEY = 'cosmiclights.lastPhoto'
@@ -40,7 +40,7 @@ export interface PhotoLibrary {
   /** Renames one photo (and its sidecar) without leaving the folder. */
   renamePhoto: (photoPath: string, nextName: string) => Promise<PhotoFile>
   movePhotoToTrash: (photoPath: string, rating: number | null, tags?: string[]) => Promise<void>
-  movePhotosToTrash: (photoPaths: string[], ratings: Record<string, number | null>, tags: Record<string, string[]>) => Promise<string[]>
+  movePhotosToTrash: (photoPaths: string[], ratings: Record<string, number | null>, tags: Record<string, string[]>, onProgress?: (progress: TrashProgress) => void) => Promise<string[]>
 }
 
 /**
@@ -319,7 +319,7 @@ export function usePhotoLibrary(): PhotoLibrary {
   )
 
   const movePhotosToTrash = useCallback(
-    async (photoPaths: string[], ratings: Record<string, number | null>, tags: Record<string, string[]>): Promise<string[]> => {
+    async (photoPaths: string[], ratings: Record<string, number | null>, tags: Record<string, string[]>, onProgress?: (progress: TrashProgress) => void): Promise<string[]> => {
       if (!isTauri()) {
         setErrorKey('folderNav.desktopOnly')
         throw new Error('Moving photos to the trash is only available in the desktop app')
@@ -336,19 +336,20 @@ export function usePhotoLibrary(): PhotoLibrary {
       // Flush the active sidecar before its photo or settings file are moved.
       if (activeIsTarget) await flushActivePhoto()
 
+      const results = await moveTrashBatch(folderPath, targets.map((photo) => ({
+        photoPath: photo.path,
+        rating: ratings[photo.path] ?? null,
+        tags: tags[photo.path] ?? [],
+      })), onProgress).catch((error: unknown) => {
+        setErrorKey('folderNav.trashError')
+        throw error
+      })
       const movedPaths: string[] = []
       let failedCount = 0
-      for (const photo of targets) {
-        try {
-          await invoke<void>('move_photo_to_trash', {
-            photoPath: photo.path,
-            folderPath,
-            rating: ratings[photo.path] ?? null,
-            tags: tags[photo.path] ?? [],
-          })
-          movedPaths.push(photo.path)
-        } catch (error) {
-          logger.error(`could not move ${photo.name} to the CosmicLights trash`, error)
+      for (const result of results) {
+        if (result.status === 'succeeded') movedPaths.push(result.photoPath)
+        else {
+          logger.error(`could not move ${result.photoPath} to the CosmicLights trash (${result.status})`, result.message)
           failedCount += 1
         }
       }

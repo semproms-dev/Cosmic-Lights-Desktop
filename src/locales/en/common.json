@@ -235,6 +235,7 @@
       "entryDetails": "Click an entry to activate that state. Later entries remain available to redo. The trash icon removes an entry from the record; only deleting the active entry changes the image, and the app asks you to confirm."
     },
     "trash": {
+    "operationProgress": "Processed {{completed}} of {{total}} · Failed: {{failed}}",
       "title": "Trash",
       "intro": "The Cosmic Lights trash keeps the photos you remove from the explorer together with their edit settings. From here you can restore them to their original folder or delete them permanently; deleting from the trash cannot be undone and will remove the pictures from your file system. So be careful!",
       "panelAlt": "Trash panel",
@@ -634,6 +635,28 @@
     "closeMessage": "Do you want to go back to the main screen?"
   },
   "trash": {
+    "recoveryRequired": "This entry has an interrupted operation. Its files are preserved. Inspect the original folder and the CosmicLights trash before recovery.",
+    "restoreBatchError": "Could not restore the trash: {{reason}}",
+    "performance": {
+      "rename": "Rename Σ (s)",
+      "renamed": "Renamed files",
+      "workers": "Workers",
+      "measurements": "Measurements ({{count}})",
+      "note": "Times are in seconds. Rename, copy and sync are sums across workers and may exceed total time. Workers: requested/pool size. Compare equivalent batches on the same drive. History: last 64 runs this session.",
+      "empty": "Complete a move or restore to record a measurement.",
+      "operation": "Operation",
+      "items": "Photos",
+      "total": "Total (s)",
+      "copy": "Copy Σ (s)",
+      "sync": "Sync Σ (s)",
+      "mb": "Copied MB",
+      "errors": "Failures",
+      "move": "Move",
+      "restore": "Restore",
+      "export": "Export CSV",
+      "clear": "Clear measurements"
+    },
+    "operationProgress": "Processed {{completed}} of {{total}} · Failed: {{failed}}",
     "title": "CosmicLights trash",
     "itemCount": "{{count}} items",
     "loading": "Loading trash…",

@@ -6,13 +6,15 @@ import { FolderIcon, TagIcon, TagSimpleIcon, TrashIcon } from '@phosphor-icons/r
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import { ActionIcon, Badge, Button, Group, Modal, Text, TextInput } from '@mantine/core'
 import { FaPaste, FaStar } from 'react-icons/fa'
+import { TrashPerformanceControls } from '../components/window/TrashPerformanceControls'
+import { TrashOperationProgress } from '../components/window/TrashOperationProgress'
 import { ConfirmDialog } from '../components/window/ConfirmDialog'
 import { useEditorStatus } from './editorContext'
 import { remapNestedPath } from './explorerPaths'
 import { FOLDER_RENAMED_EVENT, type FolderRenamedDetail } from './pathEvents'
 import type { PhotoFile } from './photoLibrary'
 import type { PhotoLibrary } from './usePhotoLibrary'
-import { PHOTO_RESTORED_EVENT, PHOTOS_RESTORED_EVENT, type TrashEntry } from './trash'
+import { PHOTO_RESTORED_EVENT, PHOTOS_RESTORED_EVENT, type TrashProgress, type TrashEntry } from './trash'
 
 const RATINGS_STORAGE_KEY = 'cosmiclights.photoRatings'
 const TAGS_STORAGE_KEY = 'cosmiclights.photoTags'
@@ -109,6 +111,7 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
   tagsRef.current = tags
   const [pendingTrash, setPendingTrash] = useState<TrashRequest | null>(null)
   const [sendingToTrash, setSendingToTrash] = useState(false)
+  const [trashProgress, setTrashProgress] = useState<TrashProgress | null>(null)
   const [pendingRename, setPendingRename] = useState<PhotoFile | null>(null)
   const [renameDraft, setRenameDraft] = useState('')
   const [renameError, setRenameError] = useState<string | null>(null)
@@ -281,15 +284,21 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
   useEffect(() => {
     const handleRestored = (event: Event) => {
       const entries = (event as CustomEvent<TrashEntry[]>).detail
-      for (const entry of entries) {
-        if (entry.rating !== null) ratePhoto(entry.originalPath, entry.rating)
-        setTags((current) => {
-          const next = { ...current }
+      setRatings((current) => {
+        const next = { ...current }
+        for (const entry of entries) {
+          if (entry.rating !== null) next[entry.originalPath] = entry.rating
+        }
+        return next
+      })
+      setTags((current) => {
+        const next = { ...current }
+        for (const entry of entries) {
           if (entry.tags?.length) next[entry.originalPath] = entry.tags
           else delete next[entry.originalPath]
-          return next
-        })
-      }
+        }
+        return next
+      })
     }
     window.addEventListener(PHOTOS_RESTORED_EVENT, handleRestored)
     return () => window.removeEventListener(PHOTOS_RESTORED_EVENT, handleRestored)
@@ -298,16 +307,24 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
   const confirmMoveToTrash = useCallback(async () => {
     if (pendingTrash === null || sendingToTrash) return
     setSendingToTrash(true)
+    setTrashProgress({ completed: 0, total: pendingTrash.photos.length, failed: 0 })
     try {
       const movedPaths = await libraryRef.current.movePhotosToTrash(
         pendingTrash.photos.map((photo) => photo.path),
         Object.fromEntries(pendingTrash.photos.map((photo) => [photo.path, ratingsRef.current[photo.path] ?? null])),
-          Object.fromEntries(pendingTrash.photos.map((photo) => [photo.path, tagsRef.current[photo.path] ?? []])),
+        Object.fromEntries(pendingTrash.photos.map((photo) => [photo.path, tagsRef.current[photo.path] ?? []])),
+        setTrashProgress,
       )
-      for (const path of movedPaths) {
-        ratePhoto(path, null)
-        setTags((current) => { const updated = { ...current }; delete updated[path]; return updated })
-      }
+      setRatings((current) => {
+        const next = { ...current }
+        for (const path of movedPaths) delete next[path]
+        return next
+      })
+      setTags((current) => {
+        const next = { ...current }
+        for (const path of movedPaths) delete next[path]
+        return next
+      })
       pendingTrash.onMoved?.(movedPaths)
       setPendingTrash(null)
     } catch {
@@ -315,8 +332,9 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
       setPendingTrash(null)
     } finally {
       setSendingToTrash(false)
+      setTrashProgress(null)
     }
-  }, [pendingTrash, ratePhoto, sendingToTrash])
+  }, [pendingTrash, sendingToTrash])
 
   const closeTrashConfirmation = useCallback(() => {
     if (!sendingToTrash) setPendingTrash(null)
@@ -489,12 +507,15 @@ export function PhotoActionsProvider({ library, children }: { library: PhotoLibr
         title={t(pendingTrash?.photos.length === 1 ? 'confirm.movePhotoToTrashTitle' : 'confirm.movePhotosToTrashTitle')}
         message={pendingTrash?.photos.length === 1
           ? t('confirm.movePhotoToTrashMessage', { name: pendingTrash.photos[0].name })
-          : t('confirm.movePhotoToTrashMessage', { count: pendingTrash?.photos.length ?? 0 })}
+          : t('confirm.movePhotosToTrashMessage', { count: pendingTrash?.photos.length ?? 0 })}
         confirmLabel={t('confirm.moveToTrash')}
         cancelLabel={t('confirm.cancel')}
         confirmColor="orange"
         loading={sendingToTrash}
-      />
+      >
+        <TrashPerformanceControls />
+        {sendingToTrash && trashProgress && <TrashOperationProgress progress={trashProgress} />}
+      </ConfirmDialog>
       <Modal
         opened={pendingRename !== null}
         onClose={closeRename}
