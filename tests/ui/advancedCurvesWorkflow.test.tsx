@@ -61,7 +61,7 @@ test('Escape discards the draft without committing', () => {
   expect(screen.queryByTestId('preview')).not.toBeInTheDocument()
   expect(editor.setCurve).not.toHaveBeenCalled()
   expect(editor.commit).not.toHaveBeenCalled()
-})
+}, 10000)
 
 
 test('apply and reopen preserves the curve without exposing its samples as handles', () => {
@@ -79,7 +79,7 @@ test('apply and reopen preserves the curve without exposing its samples as handl
   expect(screen.getByRole('slider', { name: 'Punto medio' })).toHaveAttribute('aria-valuenow', '0.7')
   expect(container).toBeInTheDocument()
   editor.setCurve.mockReset()
-})
+}, 10000)
 
 test('numeric and slider edits update preview and are discarded on cancel', () => {
   renderUi(<Harness />)

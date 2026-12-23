@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { moveTrashBatch, restoreTrashBatch, restoreTrashEntry, trashErrorMessage, type TrashEntry, type RestoreTrashResult, type MoveTrashProgress, type MoveTrashResult } from '../src/editor/trash'
 
 import { testMetrics } from './trashMetricsFixture'
-import { clearTrashBenchmarks, getTrashBenchmarks } from '../src/editor/trashBenchmarks'
+import { clearTrashBenchmarks, DEFAULT_TRASH_WORKERS, getTrashBenchmarks } from '../src/editor/trashBenchmarks'
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }))
 vi.mock('@tauri-apps/api/core', () => ({
@@ -34,7 +34,7 @@ describe('moveTrashBatch', () => {
     const progress = vi.fn()
     await expect(moveTrashBatch('/photos', items, progress)).resolves.toEqual(results)
     expect(mocks.invoke).toHaveBeenCalledExactlyOnceWith('move_photos_to_trash', {
-      folderPath: '/photos', items, onProgress: expect.any(Object), workers: 2,
+      folderPath: '/photos', items, onProgress: expect.any(Object), workers: DEFAULT_TRASH_WORKERS,
     })
     expect(progress).toHaveBeenLastCalledWith({ completed: 2, total: 2, failed: 1 })
     const updates = progress.mock.calls.length
@@ -73,7 +73,7 @@ describe('restoreTrashBatch', () => {
     const progress = vi.fn()
     await expect(restoreTrashBatch(null, progress)).resolves.toEqual(results)
     expect(mocks.invoke).toHaveBeenCalledExactlyOnceWith('restore_photos_from_trash', {
-      entryIds: null, onProgress: expect.any(Object), workers: 2,
+      entryIds: null, onProgress: expect.any(Object), workers: DEFAULT_TRASH_WORKERS,
     })
     expect(progress).toHaveBeenCalledWith({ completed: 2, total: 3, failed: 1 })
     expect(progress).toHaveBeenLastCalledWith({ completed: 3, total: 3, failed: 2 })
@@ -87,7 +87,7 @@ describe('restoreTrashBatch', () => {
     const progress = vi.fn()
     await expect(restoreTrashBatch([], progress)).resolves.toEqual([])
     expect(mocks.invoke).toHaveBeenCalledExactlyOnceWith('restore_photos_from_trash', {
-      entryIds: [], onProgress: expect.any(Object), workers: 2,
+      entryIds: [], onProgress: expect.any(Object), workers: DEFAULT_TRASH_WORKERS,
     })
     expect(progress).toHaveBeenLastCalledWith({ completed: 0, total: 0, failed: 0 })
   })
@@ -104,8 +104,8 @@ it('uses the fixed internal worker count and records metrics for both operations
   mocks.invoke.mockResolvedValue({ results: [], metrics: testMetrics })
   await moveTrashBatch('/photos', [])
   await restoreTrashBatch(null)
-  expect(mocks.invoke).toHaveBeenNthCalledWith(1, 'move_photos_to_trash', expect.objectContaining({ workers: 2 }))
-  expect(mocks.invoke).toHaveBeenNthCalledWith(2, 'restore_photos_from_trash', expect.objectContaining({ workers: 2 }))
+  expect(mocks.invoke).toHaveBeenNthCalledWith(1, 'move_photos_to_trash', expect.objectContaining({ workers: DEFAULT_TRASH_WORKERS }))
+  expect(mocks.invoke).toHaveBeenNthCalledWith(2, 'restore_photos_from_trash', expect.objectContaining({ workers: DEFAULT_TRASH_WORKERS }))
   expect(getTrashBenchmarks().map((run) => run.operation)).toEqual(['move', 'restore'])
 })
 
@@ -115,7 +115,7 @@ it('records individual restores using the same measured batch command', async ()
   mocks.invoke.mockResolvedValue({ results: [{ status: 'succeeded', id: '1', entry }], metrics: testMetrics })
   await expect(restoreTrashEntry('1')).resolves.toEqual(entry)
   expect(mocks.invoke).toHaveBeenCalledExactlyOnceWith('restore_photos_from_trash', {
-    entryIds: ['1'], workers: 2, onProgress: expect.any(Object),
+    entryIds: ['1'], workers: DEFAULT_TRASH_WORKERS, onProgress: expect.any(Object),
   })
   expect(getTrashBenchmarks()).toHaveLength(1)
 })
