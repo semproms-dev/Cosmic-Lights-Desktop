@@ -657,7 +657,6 @@
       "rename": "Rename Σ (s)",
       "renamed": "Renamed files",
       "workers": "Workers",
-      "measurements": "Measurements ({{count}})",
       "note": "Times are in seconds. Rename, copy and sync are sums across workers and may exceed total time. Workers: requested/pool size. Compare equivalent batches on the same drive. History: last 64 runs this session.",
       "empty": "Complete a move or restore to record a measurement.",
       "operation": "Operation",
@@ -669,8 +668,7 @@
       "errors": "Failures",
       "move": "Move",
       "restore": "Restore",
-      "export": "Export CSV",
-      "clear": "Clear measurements"
+      "export": "Export CSV"
     },
     "operationProgress": "Processed {{completed}} of {{total}} · Failed: {{failed}}",
     "title": "CosmicLights trash",

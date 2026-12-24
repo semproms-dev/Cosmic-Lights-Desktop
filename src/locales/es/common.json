@@ -657,7 +657,6 @@
       "rename": "Renombrado Σ (s)",
       "renamed": "Archivos renombrados",
       "workers": "Trabajadores",
-      "measurements": "Mediciones ({{count}})",
       "note": "Tiempos en segundos. Renombrado, copia y sincronización suman el tiempo de todos los trabajadores y pueden superar el total. Trabajadores: solicitados/tamaño del grupo. Compara lotes equivalentes en el mismo disco. Historial: últimas 64 operaciones de esta sesión.",
       "empty": "Completa un traslado o una restauración para registrar una medición.",
       "operation": "Operación",

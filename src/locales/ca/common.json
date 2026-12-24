@@ -824,7 +824,6 @@
       "rename": "Canvi de nom Σ (s)",
       "renamed": "Fitxers reanomenats",
       "workers": "Treballadors",
-      "measurements": "Mesuraments ({{count}})",
       "note": "Temps en segons. Canvi de nom, còpia i sincronització sumen el temps de tots els treballadors i poden superar el total. Treballadors: sol·licitats/mida del grup. Compara lots equivalents al mateix disc. Historial: darreres 64 operacions de la sessió.",
       "empty": "Completa un trasllat o una restauració per registrar un mesurament.",
       "operation": "Operació",

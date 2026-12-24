@@ -20,14 +20,6 @@ export function TrashPerformanceControls() {
   }
   return (
     <Stack gap="xs" mt="sm">
-      <Button
-        size="compact-xs"
-        variant="subtle"
-        onClick={() => setExpanded((value) => !value)}
-        aria-expanded={expanded}
-      >
-        {t('trash.performance.measurements', { count: runs.length })}
-      </Button>
       <Collapse expanded={expanded}>
         <Stack gap="xs">
           <Text size="xs" c="dimmed">{t('trash.performance.note')}</Text>
