@@ -3,10 +3,19 @@ import {
   IconArrowForwardUp,
   IconBrush,
   IconFolderOpen,
+  IconFolderSearch,
   IconInfoCircle,
   IconKeyboard,
+  IconSettings,
+  IconTrash,
+  IconCrop,
+  IconMask,
+  IconGift,
+  IconHistory,
+  IconFileExport,
   IconZoomReset,
 } from '@tabler/icons-react'
+import { IconBase } from 'react-icons/lib'
 
 /** Stable identifier of an action a keyboard shortcut can trigger. */
 export type ShortcutActionId =
@@ -17,9 +26,23 @@ export type ShortcutActionId =
   | 'showShortcuts'
   | 'brushSmaller'
   | 'brushLarger'
+  | 'basicPanel'
+  | 'colorPanel'
+  | 'detailsPanel'
+  | 'effectsPanel'
+  | 'curvesPanel'
+  | 'masksTool'
+  | 'cropTool'
+  | 'shortcutsTool'
+  | 'presetsTool'
+  | 'historyTool'
+  | 'exportTool'
+  | 'explorerTool'
+  | 'infoTool'
+  | 'trashTool'
 
 /** Grouping used to lay out the reference panel. */
-export type ShortcutCategory = 'File' | 'Edit'  | 'View' | 'Masks'
+export type ShortcutCategory = 'File' | 'Edit'  | 'View' | 'Masks' | 'Panel'
 
 /** Any Tabler icon component (they all share one type). */
 type ShortcutIcon = typeof IconInfoCircle
@@ -54,6 +77,20 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: 'showShortcuts', combo: '?', labelKey: 'shortcuts.showShortcuts', category: 'View', icon: IconKeyboard },
   { id: 'brushLarger', combo: 'mod++', labelKey: 'shortcuts.brushLarger', category: 'Masks', icon: IconBrush, enabled: true },
   { id: 'brushSmaller', combo: 'mod+-', labelKey: 'shortcuts.brushSmaller', category: 'Masks', icon: IconBrush, enabled: true },
+  { id: 'basicPanel', combo: 'Alt+Shift+F1', labelKey: 'shortcuts.basicPanel', category: 'Panel', icon: IconSettings, enabled: true },
+  { id: 'colorPanel', combo: 'Alt+Shift+F2', labelKey: 'shortcuts.colorPanel', category: 'Panel', icon: IconSettings, enabled: true },
+  { id: 'detailsPanel', combo: 'Alt+Shift+F3', labelKey: 'shortcuts.detailsPanel', category: 'Panel', icon: IconSettings, enabled: true },
+  { id: 'effectsPanel', combo: 'Alt+Shift+F4', labelKey: 'shortcuts.effectsPanel', category: 'Panel', icon: IconSettings, enabled: true },
+  { id: 'curvesPanel', combo: 'Alt+Shift+F5', labelKey: 'shortcuts.curvesPanel', category: 'Panel', icon: IconSettings, enabled: true },
+  { id: 'masksTool', combo: 'Alt+Shift+F6', labelKey: 'shortcuts.masksTool', category: 'Panel', icon: IconMask, enabled: true },
+  { id: 'cropTool', combo: 'Alt+Shift+F7', labelKey: 'shortcuts.cropTool', category: 'Panel', icon: IconCrop, enabled: true },
+  { id: 'shortcutsTool', combo: 'Alt+Shift+F8', labelKey: 'shortcuts.shortcutsTool', category: 'Panel', icon: IconKeyboard, enabled: true },
+  { id: 'presetsTool', combo: 'Alt+Shift+F9', labelKey: 'shortcuts.presetsTool', category: 'Panel', icon: IconGift, enabled: true },
+  { id: 'historyTool', combo: 'Alt+Shift+F10', labelKey: 'shortcuts.historyTool', category: 'Panel', icon: IconHistory, enabled: true },
+  { id: 'exportTool', combo: 'Alt+Shift+F11', labelKey: 'shortcuts.exportTool', category: 'Panel', icon: IconFileExport, enabled: true },
+  { id: 'explorerTool', combo: 'Alt+Shift+F12', labelKey: 'shortcuts.explorerTool', category: 'Panel', icon: IconFolderSearch, enabled: true },
+  { id: 'infoTool', combo: 'Alt+Shift+I', labelKey: 'shortcuts.infoTool', category: 'Panel', icon: IconInfoCircle, enabled: true },
+  { id: 'trashTool', combo: 'Alt+Shift+T', labelKey: 'shortcuts.trashTool', category: 'Panel', icon: IconTrash, enabled: true },
 ]
 
 // `mod` is Cmd on macOS and Ctrl elsewhere; resolve which for display only.

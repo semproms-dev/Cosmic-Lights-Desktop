@@ -42,7 +42,13 @@ const DENOISE_LABEL_KEY: Record<DenoiseState, string> = {
 
 /** Desktop presentation scaffold for the adjustments tool. The controls
  * themselves are store-backed; this panel only adds the denoise workflow. */
-export function AdjustmentsPanel() {
+export function AdjustmentsPanel({
+  valuePanel = ['basic'],
+  onValuePanelChange = () => undefined,
+}: {
+  valuePanel?: string[]
+  onValuePanelChange?: (value: string[]) => void
+}) {
   const { t } = useTranslation(['common'])
   const {
     image,
@@ -103,18 +109,18 @@ export function AdjustmentsPanel() {
       <div className="adjustments-histogram-sticky">
         {preferences.histogram && <Histogram />}
       </div>
-      <Accordion multiple defaultValue={['basic']} className="adjustments-accordion">
+      <Accordion multiple value={valuePanel} className="adjustments-accordion" onChange={onValuePanelChange}>
         <Accordion.Item  value='basic'>
-          <Accordion.Control><Text fw={700}>{t('groups.basic')}</Text></Accordion.Control>
+          <Accordion.Control disabled={isDenoising}><Text fw={700}>{t('groups.basic')}</Text></Accordion.Control>
           <Accordion.Panel><BasicAdjustments /></Accordion.Panel>
         </Accordion.Item>
         <Accordion.Item value="color">
-          <Accordion.Control><Text fw={700}>{t('groups.color')}</Text></Accordion.Control>
+          <Accordion.Control disabled={isDenoising}><Text fw={700}>{t('groups.color')}</Text></Accordion.Control>
           <Accordion.Panel><ColorAdjustments /></Accordion.Panel>
         </Accordion.Item>
 
         <Accordion.Item value="details">
-          <Accordion.Control><Text fw={700}>{t('groups.details')}</Text></Accordion.Control>
+          <Accordion.Control disabled={isDenoising}><Text fw={700}>{t('groups.details')}</Text></Accordion.Control>
           <Accordion.Panel>
             <Stack gap="md">
               <DetailsAdjustments />
@@ -171,12 +177,12 @@ export function AdjustmentsPanel() {
         </Accordion.Item>
 
         <Accordion.Item value="effects">
-          <Accordion.Control><Text fw={700}>{t('groups.effects')}</Text></Accordion.Control>
+          <Accordion.Control disabled={isDenoising}><Text fw={700}>{t('groups.effects')}</Text></Accordion.Control>
           <Accordion.Panel><EffectsAdjustments /></Accordion.Panel>
         </Accordion.Item>
 
         <Accordion.Item value="curves">
-          <Accordion.Control><Text fw={700}>{t('groups.curves')}</Text></Accordion.Control>
+          <Accordion.Control disabled={isDenoising}><Text fw={700}>{t('groups.curves')}</Text></Accordion.Control>
           <Accordion.Panel><CurvesAdjustments /></Accordion.Panel>
         </Accordion.Item>
       </Accordion>

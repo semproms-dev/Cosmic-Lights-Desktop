@@ -409,11 +409,26 @@
     "showShortcuts": "Show shortcuts",
     "brushSmaller": "Smaller brush",
     "brushLarger": "Larger brush",
+    "basicPanel": "Basic",
+    "colorPanel": "Color",
+    "detailsPanel": "Details",
+    "effectsPanel": "Effects",
+    "curvesPanel": "Curves",
+    "masksTool": "Masks",
+    "cropTool": "Crop",
+    "shortcutsTool": "Shortcuts",
+    "presetsTool": "Presets",
+    "historyTool": "History",
+    "exportTool": "Export",
+    "explorerTool": "Folder",
+    "infoTool": "Image info",
+    "trashTool": "Trash",
     "category": {
       "file": "File",
       "edit": "Edit",
       "view": "View",
-      "masks": "Masks"
+      "masks": "Masks",
+      "panel": "Panels"
     }
   },
   "crop": {

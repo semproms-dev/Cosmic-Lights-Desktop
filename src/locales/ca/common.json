@@ -403,11 +403,26 @@
     "showShortcuts": "Mostra les dreceres",
     "brushSmaller": "Pinzell més petit",
     "brushLarger": "Pinzell més gran",
+    "basicPanel": "Panell d'ajustos bàsics",
+    "colorPanel": "Panell d'ajustos de color",
+    "detailsPanel": "Panell de detalls",
+    "effectsPanel": "Panell d'efectes",
+    "curvesPanel": "Panell de corbes",
+    "masksTool": "Panell de màscares",
+    "cropTool": "Panell de retall",
+    "shortcutsTool": "Panell de dreceres",
+    "presetsTool": "Panell de predefinits",
+    "historyTool": "Panell de l'historial",
+    "exportTool": "Panell d'exportació",
+    "explorerTool": "Explorador de carpetes",
+    "infoTool": "Informació de la imatge",
+    "trashTool": "Paperera",
     "category": {
       "file": "Fitxer",
       "edit": "Edició",
       "view": "Visualitza",
-      "masks": "Màscares"
+      "masks": "Màscares",
+      "panel": "Panells"
     }
   },
   "crop": {

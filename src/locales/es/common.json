@@ -409,11 +409,26 @@
     "showShortcuts": "Mostrar atajos",
     "brushSmaller": "Pincel más pequeño",
     "brushLarger": "Pincel más grande",
+    "basicPanel": "Panel de ajustes básicos",
+    "colorPanel": "Panel de ajustes de color",
+    "detailsPanel": "Panel de detalles",
+    "effectsPanel": "Panel de efectos",
+    "curvesPanel": "Panel de curvas",
+    "masksTool": "Panel de máscaras",
+    "cropTool": "Panel de recorte",
+    "shortcutsTool": "Panel de atajos",
+    "presetsTool": "Panel de ajustes preestablecidos",
+    "historyTool": "Panel del historial",
+    "exportTool": "Panel de exportación",
+    "explorerTool": "Explorador de carpetas",
+    "infoTool": "Información de la imagen",
+    "trashTool": "Papelera",
     "category": {
       "file": "Archivo",
       "edit": "Editar",
       "view": "Ver",
-      "masks": "Máscaras"
+      "masks": "Máscaras",
+      "panel": "Paneles"
     }
   },
   "crop": {

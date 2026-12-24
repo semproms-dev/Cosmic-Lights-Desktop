@@ -1,6 +1,6 @@
 import { ComponentType, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
-import { useDisclosure } from '@mantine/hooks'
+import { useDisclosure, useHotkeys } from '@mantine/hooks'
 import { Loader, LoadingOverlay, Modal, Notification, useMantineColorScheme } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { ContextMenuProvider } from './components/AnimatedContextMenuProvider'
@@ -25,7 +25,6 @@ import { usePreferences } from './preferences/PreferencesProvider'
 import './App.css'
 import { EditorProvider } from './editor/EditorProvider'
 import { useEditorStatus } from './editor/editorContext'
-import { SHORTCUTS } from './editor/shortcuts'
 import { stepBrushSize } from './editor/masks'
 import { Canvas } from './components/canvas/Canvas'
 import { OpenImageButton } from './components/canvas/OpenImageButton'
@@ -37,7 +36,7 @@ import { ObjectPromptOverlay } from './editor/ObjectPromptOverlay'
 import { TrashPanel } from './navigation/panels/TrashPanel'
 import type { TrashBulkRequest } from './navigation/panels/TrashPanel'
 import { notifyPhotosRestored, restoreTrashBatch, trashErrorMessage, type TrashProgress, type TrashEntry } from './editor/trash'
-
+import { notifications } from '@mantine/notifications';
 import { logger } from './logger'
 import { TrashOperationProgress } from './components/window/TrashOperationProgress'
 
@@ -51,7 +50,12 @@ function ColorSchemeSync({ appearance }: { appearance: 'light' | 'dark' | 'auto'
   return null
 }
 
-const PANELS: Record<PanelToolKey, ComponentType> = {
+type PanelProps = {
+  valuePanel?: string[]
+  onValuePanelChange?: (value: string[]) => void
+}
+
+const PANELS: Record<PanelToolKey, ComponentType<PanelProps>> = {
   adjustments: lazy(() => import('./navigation/panels/AdjustmentsPanel').then(module => ({ default: module.AdjustmentsPanel }))),
   masks: lazy(() => import('./navigation/panels/MaskPanel').then(module => ({ default: module.MasksPanel }))),
   crop: lazy(() => import('./navigation/panels/CropPanel').then(module => ({ default: module.CropPanel }))),
@@ -95,6 +99,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   const mantineColorScheme = preferences.appearance === 'gray' ? 'dark' : preferences.appearance
   const { fullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [activeTool, setActiveTool] = useState<PanelToolKey | null>('adjustments')
+  const [adjustmentPanels, setAdjustmentPanels] = useState<string[]>(['basic'])
   // The folder tree is a dockable panel, independent of the editing tools: on
   // desktop it starts open on the left, like Lightroom Classic.
   const [explorerOpen, setExplorerOpen] = useState(() => isTauri())
@@ -122,53 +127,36 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   // open or closed; toggling the explorer must not move it.
   const navSide = preferences.lateralMenuPosition
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target
-      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
-      if (event.altKey) return
+  const toggleAdjustmentPanel = (panel: string) => {
+    setActiveTool('adjustments')
+    setAdjustmentPanels((current) => current.includes(panel)
+      ? current.filter((value) => value !== panel)
+      : [panel])
+  }
 
-      const mod = event.metaKey || event.ctrlKey
-      const key = event.key.toLowerCase()
-      const isZKey = key === 'z' || event.code === 'KeyZ'
-      let action: string | undefined
-      if (mod && !event.shiftKey && key === 'o') action = 'openImage'
-      else if (mod && event.shiftKey && key === 'r') action = 'resetAll'
-      else if (mod && event.shiftKey && isZKey) action = 'redo'
-      else if (mod && !event.shiftKey && isZKey) action = 'undo'
-      else if (mod && !event.shiftKey && (key === '+' || key === '=')) action = 'brushLarger'
-      else if (mod && !event.shiftKey && (key === '-' || key === '_')) action = 'brushSmaller'
-      else if (!mod && event.shiftKey && key === '?') action = 'showShortcuts'
-      if (!action || !SHORTCUTS.some(shortcut => shortcut.id === action && shortcut.enabled !== false)) return
-
-      event.preventDefault()
-      switch (action) {
-        case 'openImage':
-          if (!previewsLoading && !isDenoising) fileInputRef.current?.click()
-          break
-        case 'resetAll':
-          if (canUndo && !isDenoising) openResetDialog()
-          break
-        case 'undo':
-          if (canUndo && !isDenoising) undo()
-          break
-        case 'redo':
-          if (canRedo && !isDenoising) redo()
-          break
-        case 'showShortcuts':
-          setActiveTool('shortcuts')
-          break
-        case 'brushSmaller':
-          if (activeTool === 'masks') setBrush({ size: stepBrushSize(brush.size, -1) })
-          break
-        case 'brushLarger':
-          if (activeTool === 'masks') setBrush({ size: stepBrushSize(brush.size, 1) })
-          break
-      }
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [activeTool, brush.size, canRedo, canUndo, isDenoising, openResetDialog, previewsLoading, redo, setBrush, undo])
+  useHotkeys([
+    ['mod+O', () => { if (!previewsLoading && !isDenoising) fileInputRef.current?.click() }],
+    ['mod+shift+R', () => { if (canUndo && !isDenoising) openResetDialog() }],
+    ['mod+Z', () => { if (canUndo && !isDenoising) undo() }],
+    ['mod+shift+Z', () => { if (canRedo && !isDenoising) redo() }],
+    ['?', () => setActiveTool('shortcuts')],
+    ['mod+-', () => { if (activeTool === 'masks') setBrush({ size: stepBrushSize(brush.size, -1) }) }],
+    ['mod++', () => { if (activeTool === 'masks') setBrush({ size: stepBrushSize(brush.size, 1) }) }],
+    ['Alt+Shift+F1', () => toggleAdjustmentPanel('basic')],
+    ['Alt+Shift+F2', () => toggleAdjustmentPanel('color')],
+    ['Alt+Shift+F3', () => toggleAdjustmentPanel('details')],
+    ['Alt+Shift+F4', () => toggleAdjustmentPanel('effects')],
+    ['Alt+Shift+F5', () => toggleAdjustmentPanel('curves')],
+    ['Alt+Shift+F6', () => handleToolChange('masks')],
+    ['Alt+Shift+F7', () => handleToolChange('crop')],
+    ['Alt+Shift+F8', () => handleToolChange('shortcuts')],
+    ['Alt+Shift+F9', () => handleToolChange('presets')],
+    ['Alt+Shift+F10', () => handleToolChange('history')],
+    ['Alt+Shift+F11', () => handleToolChange('export')],
+    ['Alt+Shift+F12', () => handleToolChange('explorer')],
+    ['Alt+Shift+I', () => handleToolChange('info')],
+    ['Alt+Shift+T', () => handleToolChange('trash')],
+  ])
 
   const activeMask = masks.find((mask) => mask.id === activeMaskId) ?? null
   const refiningActiveMask = activeMask !== null &&
@@ -308,7 +296,18 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
     if (photoLibrary.folderPath !== null && photoLibrary.folderPath !== explorer.path) {
       void explorer.openPath(photoLibrary.folderPath)
     }
-  }, [photoLibrary.folderPath, photoLibrary.loading, explorer.path, explorer.openPath])
+  }, [photoLibrary.folderPath, photoLibrary.loading, explorer.path, explorer.openPath]);
+
+  useEffect(() => {
+    if(!trashRestoreNotice) 
+      return
+
+    const timer = setTimeout(() => {
+      setTrashRestoreNotice(null);
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [trashRestoreNotice]);
 
   const handleContinue = async () => {
     await photoLibrary.resumeLastSession()
@@ -436,7 +435,11 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                     }}
                   >
                     <Suspense fallback={<Loader size="sm" />}>
-                      <ActivePanel />
+                      <ActivePanel
+                        {...(activeTool === 'adjustments'
+                          ? { valuePanel: adjustmentPanels, onValuePanelChange: setAdjustmentPanels }
+                          : {})}
+                      />
                     </Suspense>
                   </aside>
                 )}

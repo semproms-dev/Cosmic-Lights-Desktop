@@ -140,7 +140,7 @@ function AdvancedCurvesWorkspace({ onClose, onApply, onDirtyChange }: { onClose:
     </div>
     <Group justify="space-between" mt="md">
       <Group gap="xs" role="group" aria-label={t('curves.advanced.compare')}>
-        <Button color={comparing ? 'gray' : 'black'} variant={comparing ? 'light' : 'filled'} onClick={() => setComparing(value => !value)}>
+        <Button disabled={!dirty} color={comparing ? 'gray' : 'black'} variant={comparing ? 'light' : 'filled'} onClick={() => setComparing(value => !value)}>
           {comparing ? t('curves.advanced.exitCompare') : t('curves.advanced.compareButton')}
         </Button>
       </Group>
@@ -199,7 +199,10 @@ export function CurvesAdjustments() {
       <Button
         color='gray'
         disabled={disabled || isDenoising}
-        onClick={() => setAdvancedOpened(true)}
+        onClick={() => {
+          setAdvancedOpened(true)
+        }}
+        loading={advancedOpened}
       >
         {t('curves.advanced.open')}
       </Button>
