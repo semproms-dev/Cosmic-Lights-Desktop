@@ -15,7 +15,6 @@ import {
   IconFileExport,
   IconZoomReset,
 } from '@tabler/icons-react'
-import { IconBase } from 'react-icons/lib'
 
 /** Stable identifier of an action a keyboard shortcut can trigger. */
 export type ShortcutActionId =

@@ -36,7 +36,6 @@ import { ObjectPromptOverlay } from './editor/ObjectPromptOverlay'
 import { TrashPanel } from './navigation/panels/TrashPanel'
 import type { TrashBulkRequest } from './navigation/panels/TrashPanel'
 import { notifyPhotosRestored, restoreTrashBatch, trashErrorMessage, type TrashProgress, type TrashEntry } from './editor/trash'
-import { notifications } from '@mantine/notifications';
 import { logger } from './logger'
 import { TrashOperationProgress } from './components/window/TrashOperationProgress'
 
