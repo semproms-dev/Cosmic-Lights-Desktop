@@ -45,7 +45,7 @@ const guidesFor = (overlay: CropOverlayType, rx: number, ry: number, rw: number,
     case 'diagonal': {
       const x = rx, y = ry, w = rw, h = rh;
 
-      // Puntos de división por tercios (Rejilla de fondo)
+      // Thirds division points (background grid)
       const x13 = x + w / 3;
       const x23 = x + (2 * w) / 3;
       const y13 = y + h / 3;
@@ -75,7 +75,7 @@ const guidesFor = (overlay: CropOverlayType, rx: number, ry: number, rw: number,
           <line x1={x} y1={y} x2={x + w} y2={y + h} stroke="white" strokeWidth={1.5} />
           <line x1={x} y1={y + h} x2={x + w} y2={y} stroke="white" strokeWidth={1.5} />
 
-          {/* 4. Diagonales armónicas desde esquinas a tercios opuestos */}
+          {/* 4. Harmonic diagonals from corners to opposite thirds */}
           <line x1={x} y1={y + h} x2={x13} y2={y} stroke="white" strokeWidth={1.5} />
           <line x1={x} y1={y} x2={x23} y2={y + h} stroke="white" strokeWidth={1.5} />
           <line x1={x + w} y1={y} x2={x13} y2={y + h} stroke="white" strokeWidth={1.5} />

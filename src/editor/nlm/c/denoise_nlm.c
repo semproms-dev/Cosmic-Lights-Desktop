@@ -5,17 +5,17 @@
 /**
  * Callback de progreso: recibe un porcentaje entero en [0, 100] y devuelve
  * 1 para continuar o 0 para detener el filtro. Se llama una vez por banda para
- * que la cancelación no tenga que esperar a que cambie el porcentaje.
+ * so cancellation does not have to wait for the percentage to change.
  *
  * IMPORTANTE: con OpenMP se sigue llamando SOLO desde el hilo que invoca a
  * nlm_denoise_with_progress, nunca desde un hilo del equipo OpenMP. Rust guarda
- * estado mutable en `user_data` y no es seguro acceder a él en paralelo.
+ * mutable state in `user_data`, and it is not safe to access concurrently.
  */
 typedef int (*nlm_progress_cb)(void *user_data, int percent);
 
 /**
- * Filas procesadas por banda. Más filas => menos barreras y mejor rendimiento;
- * menos filas => cancelación más rápida y progreso más fino.
+ * Rows processed per band. More rows => fewer barriers and better performance;
+ * fewer rows => faster cancellation and finer-grained progress.
  */
 #ifndef NLM_OMP_BAND_ROWS
 #define NLM_OMP_BAND_ROWS 16
@@ -76,8 +76,8 @@ float* nlm_denoise_with_progress(
     float noise2 = 2.0f * sigma * sigma; // -> Expected squared difference of two noisy versions of the same patch
 
     // -> Procesamos bandas de filas. Dentro de cada banda, OpenMP reparte filas.
-    //    El bucle de bandas es secuencial para que `progress` siga llamándose
-    //    desde un único hilo (ver el comentario del typedef).
+    //    The band loop is sequential so `progress` continues to be called
+    //    from a single thread (see the typedef comment).
     for (int band_start = 0; band_start < height; band_start += NLM_OMP_BAND_ROWS) {
         const int band_end = band_start + NLM_OMP_BAND_ROWS < height
                            ? band_start + NLM_OMP_BAND_ROWS

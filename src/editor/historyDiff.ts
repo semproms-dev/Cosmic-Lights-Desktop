@@ -1,6 +1,6 @@
 /**
  * Human-readable description of what changed between two committed history
- * slices. This is the "Opción A" of the session-history proposal: `COMMIT`
+ * slices. This is the "Option A" of the session-history proposal: `COMMIT`
  * compares the previous checkpoint with the live slice and turns the difference
  * into labels, instead of every dispatch having to announce its own intent.
  *

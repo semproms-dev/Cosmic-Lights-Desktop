@@ -42,8 +42,8 @@ type NameDialog = { mode: 'save' | 'rename'; id?: string }
  *
  * Aplicar un preset **reemplaza** el revelado global — los sliders que no nombra
  * vuelven a su valor por defecto — para que el resultado sea exactamente el de
- * la miniatura, venga uno del estado que venga. El recorte, la orientación y las
- * máscaras no se tocan: son trabajo sobre *esta* foto, no parte de la receta.
+ * the thumbnail, regardless of the current state. Crop, orientation, and
+ * masks are left untouched: they belong to *this* photo, not to the preset.
  */
 export function Presets() {
   const { t } = useTranslation()
@@ -57,22 +57,22 @@ export function Presets() {
   } = useUserPresets()
 
   // El hook de miniaturas depende de esta referencia: sin `useMemo`, cada render
-  // del panel relanzaría los doce revelados fuera de pantalla.
+  // in the panel would rerun all twelve off-screen renders.
   const catalog = useMemo(() => [...BUILTIN_PRESETS, ...userPresets], [userPresets])
   const groups = useMemo(() => groupPresets(catalog), [catalog])
   const thumbnails = usePresetThumbnails(catalog, image)
 
   const [collapsed, setCollapsed] = useState<Set<PresetKind>>(new Set())
-  // Solo se guardan las diferencias respecto a los defaults; una receta vacía
-  // no tendría aspecto propio y ensuciaría la carpeta del usuario.
+  // Only differences from the defaults are saved; an empty preset
+  // would have no distinct look and would clutter the user’s folder.
   const changes = useMemo(() => developChanges(adjustments, curves), [adjustments, curves])
   const hasChanges = Object.keys(changes.adjustments).length > 0
     || Object.keys(changes.curves).length > 0
 
-  // Resaltado puramente visual, emparejado con la foto a la que se aplicó:
-  // abrir otra imagen resetea los ajustes (`SET_IMAGE`), así que arrastrar el
-  // resaltado a la foto nueva señalaría un preset que ya no está puesto.
-  // Deshacer sí lo deja desfasado; es el precio de no meterlo en el historial.
+  // Purely visual highlight, tied to the photo it was applied to:
+  // opening another image resets the adjustments (`SET_IMAGE`), so carrying the
+  // highlight over to the new photo would point to a preset that is no longer applied.
+  // Undo can leave it out of sync; that is the trade-off for keeping it out of history.
   const [applied, setApplied] = useState<{ source: ImageState; id: string } | null>(null)
   const appliedId = applied !== null && applied.source === image ? applied.id : null
 
@@ -114,7 +114,7 @@ export function Presets() {
     if (nameTrimmed === '' || dialog === null) return
     if (dialog.mode === 'save') {
       // Se captura al confirmar, no al abrir: los sliders pueden haber cambiado
-      // mientras el diálogo estaba abierto.
+      // while the dialog was open.
       addPreset(presetFromDevelop(nameTrimmed, adjustments, curves))
       setCollapsed((current) => {
         const next = new Set(current)
@@ -158,7 +158,7 @@ export function Presets() {
           <UnstyledButton
             onClick={() => toggle(group)}
             // La carpeta es un disclosure: sin esto, un lector de pantalla
-            // anuncia un botón sin decir si lo que hay debajo está abierto.
+            // announces a button without saying whether its contents are open.
             aria-expanded={!collapsed.has(group)}
             style={{
               display: 'flex',
@@ -223,7 +223,7 @@ export function Presets() {
                         <Image src={thumbnails.get(preset.id)} w={72} h={48} fit="cover" alt="" />
                       )}
                     </Box>
-                    {/* La familia ya la dice la carpeta que contiene la fila, así
+                    {/* The containing folder already identifies the family, so
                         que el nombre se queda solo. */}
                     <Text size="sm" fw={600} truncate style={{ minWidth: 0 }}>{preset.name}</Text>
                   </UnstyledButton>

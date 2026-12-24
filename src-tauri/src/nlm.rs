@@ -12,7 +12,7 @@ use tauri::{
 const MAGIC: u32 = 0x4e4c_4d31; // "NLM1"
 const HEADER_BYTES: usize = 36;
 
-/// Banderas de cancelación vivas, indexadas por el `jobId` que envía el frontend.
+/// Live cancellation flags, indexed by the `jobId` sent by the frontend.
 static CANCEL_FLAGS: LazyLock<Mutex<HashMap<u32, Arc<AtomicBool>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
@@ -46,8 +46,8 @@ unsafe extern "C" fn report_progress(user_data: *mut c_void, percent: i32) -> i3
         return 0;
     }
     let percent = percent.clamp(0, 100);
-    // El C avisa por fila para que la cancelación sea inmediata; solo emitimos
-    // al frontend cuando cambia el entero, como máximo 101 eventos.
+    // C reports once per row for immediate cancellation; we only emit
+    // to the frontend when the integer changes, at most 101 events.
     if percent > ctx.last_percent {
         ctx.last_percent = percent;
         let _ = ctx.app.emit(
@@ -95,7 +95,7 @@ fn f32_at(bytes: &[u8], offset: usize) -> f32 {
     f32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap())
 }
 
-/// Parsea la cabecera binaria y convierte los píxeles a `f32`.
+/// Parses the binary header and converts the pixels to `f32`.
 fn parse_request(body: &[u8]) -> Result<(Params, Vec<f32>), String> {
     if body.len() < HEADER_BYTES {
         return Err(format!("expected at least {HEADER_BYTES} bytes, got {}", body.len()));
@@ -181,7 +181,7 @@ pub async fn nlm_denoise_native(
     req: Request<'_>,
     app: tauri::AppHandle,
 ) -> Result<Response, String> {
-    // Copiamos el cuerpo antes del await para no retener un préstamo de `req`.
+    // Copy the body before the await so we do not hold a borrow of `req`.
     let body = match req.body() {
         InvokeBody::Raw(bytes) => bytes.clone(),
         InvokeBody::Json(_) => return Err("expected a raw binary payload".into()),
@@ -190,7 +190,7 @@ pub async fn nlm_denoise_native(
     let job_id = params.job_id;
 
     // Registramos la bandera antes de lanzar el trabajo para que un `cancel`
-    // que llegue justo después del invoke no se pierda por una carrera.
+    // that arrives just after the invoke is not lost to a race.
     let flag = Arc::new(AtomicBool::new(false));
     CANCEL_FLAGS.lock().unwrap().insert(job_id, Arc::clone(&flag));
 
@@ -204,7 +204,7 @@ pub async fn nlm_denoise_native(
     Ok(Response::new(bytes))
 }
 
-/// Marca un trabajo para que el C corte en la próxima fila. No-op si ya acabó.
+/// Marks a job so C stops at the next row. No-op if it has already finished.
 #[tauri::command]
 pub fn nlm_cancel_native(job_id: u32) {
     if let Some(flag) = CANCEL_FLAGS.lock().unwrap().get(&job_id) {

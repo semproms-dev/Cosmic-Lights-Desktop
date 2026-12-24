@@ -212,7 +212,7 @@ export const undoable = (reducer: typeof editorReducer) => {
       case 'COMMIT': {
         const current = sliceOf(state.present)
         if (sliceEquals(current, state.checkpoint)) return state // sin cambios → no-op
-        // Opción A: el commit no sabe qué gesto lo provocó; describe el diff
+        // Option A: the commit does not know which gesture triggered it; it describes the diff
         // contra el checkpoint anterior y guarda esa entrada en la timeline.
         const entry = createHistoryEntry(current, describeHistoryDiff(state.checkpoint, current))
         return {
@@ -220,7 +220,7 @@ export const undoable = (reducer: typeof editorReducer) => {
           past: [...state.past, state.checkpoint], // apila el checkpoint viejo
           future: [],                              // toda nueva rama borra el redo
           checkpoint: current,                     // el nuevo punto confirmado
-          // El índice activo pasa a ser `past.length`; conserva la rama hasta
+          // The active index becomes `past.length`; keep the branch through
           // la entrada actual y descarta el redo anterior.
           entries: [...state.entries.slice(0, state.past.length + 1), entry],
         }

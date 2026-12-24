@@ -918,8 +918,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
     setIsDenoising(true)
     try {
       dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
-      // El botón es "Auto": prioriza la σ medida del archivo. Si no hay
-      // estimación, cae a la σ que derivan los sliders de ruido.
+      // The button is "Auto": it prioritizes the σ measured from the file. If no
+      // estimate is available, it falls back to the σ derived from the noise sliders.
       const sigma =
         current.noise?.lumaSigma ??
         nlmParams(
@@ -929,9 +929,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
             luminanceDetail: state.adjustments.luminanceDetail ?? 0,
           }),
         ).sigma
-      // La medición de croma existe desde la carga del archivo, pero hasta ahora
-      // el pase nativo la ignoraba: por eso sobrevivían los puntos de color.
-      // Si no hay medición, la σ se deriva del slider como en la ruta de luma.
+      // The chroma measurement has been available since the file was loaded, but until now
+      // the native pass ignored it, which is why color speckles remained.
+      // If there is no measurement, σ is derived from the slider as in the luma path.
       const chromaSigma =
         current.noise?.chromaSigma ??
         ((state.adjustments.colorNoise ?? 0) / 100) * CHROMA_NOISE_SIGMA_AT_100
@@ -946,7 +946,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
         denoisedImages.current.set(path, { ...current, bitmap: cachedBitmap, denoised: true })
       }
       // El bitmap original sigue intacto: solo se sustituye si no se detuvo.
-      // Codificarlo aquí, antes de cerrarlo, es lo que permite compararlo después.
+      // Encoding it here, before closing it, is what makes it possible to compare later.
       const previous = current.bitmap
       await publishComparison(previous, filtered)
       imageId.current += 1
@@ -978,7 +978,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
     }
   }
 
-  /** Detiene el pase en curso; el C corta en la próxima fila. */
+  /** Stops the current pass; C stops at the next row. */
   const cancelDenoise = () => {
     denoiseController.current?.abort()
   }

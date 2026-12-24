@@ -38,9 +38,9 @@ export type CropOverlayType = 'thirds' | 'diagonal' | 'spiral' | 'square';
 /** Resultado de un pase de denoise, usado por el badge del panel. */
 export type DenoiseResult = 'done' | 'cancelled' | 'error'
 
-/** Las dos imágenes del comparador del último denoise, como URLs de blob. */
+/** The two images from the last denoise comparison, as blob URLs. */
 export interface DenoiseComparison {
-  /** Foto tal como llegó antes del filtro nativo. */
+  /** Photo as received before the native filter. */
   beforeUrl: string
   /** Resultado del filtro nativo. */
   afterUrl: string
@@ -66,7 +66,7 @@ export interface EditorState {
   nativeDenoised: boolean
   /** True while the native denoiser runs; image sliders are locked until it finishes. */
   isDenoising: boolean
-  /** Detiene el pase en curso, también dentro del filtro nativo. */
+  /** Stops the current pass, including inside the native filter. */
   cancelDenoise: () => void
   /**
    * Decodes a photo and stores the result for the canvas to draw.
@@ -87,10 +87,10 @@ export interface EditorState {
   ) => Promise<void>
   /**
    * Applies the native NLM denoiser to the open image and replaces its pixels.
-   * Devuelve si terminó, se detuvo o falló para que la insignia concuerde.
+   * Returns whether it finished, stopped, or failed so the status badge matches.
    */
   denoiseImage: (onProgress?: (percent: number) => void) => Promise<DenoiseResult>
-  /** Pareja antes/después del último denoise, o `null` si no hay comparación. */
+  /** Before/after pair from the last denoise, or `null` if there is no comparison. */
   denoiseComparison: DenoiseComparison | null
   /** Whether the before/after comparison dialog is open. */
   denoiseComparisonOpen: boolean
@@ -319,7 +319,7 @@ export interface EditorState {
   flipH: () => void
   /** Espeja lo mostrado arriba↔abajo. */
   flipV: () => void
-  /** Restaura la orientación original. */
+  /** Restores the original orientation. */
   resetOrientation: () => void
   /**
    * Transient signal fired by {@link rotateCw}/{@link rotateCcw} so the canvas
@@ -333,15 +333,15 @@ export interface EditorState {
   aligningHorizon: boolean
   setAligningHorizon: (active: boolean) => void
   angle: number
-  /** Distorsión de lente, perspectiva, escala y desplazamiento. */
+  /** Lens distortion, perspective, scale, and shift. */
   geometry: Geometry
   /**
-   * Mueve un control de geometría. Transitoria como {@link setAdjustment}: el
-   * `commit` va en el `onChangeEnd` del slider, no aquí, o cada tick del
-   * arrastre sería un paso de deshacer.
+   * Moves a geometry control. Transient like {@link setAdjustment}: the
+   * `commit` belongs in the slider’s `onChangeEnd`, not here, or every drag
+   * tick would become an undo step.
    */
   setGeometry: (key: keyof Geometry, value: number) => void
-  /** Devuelve los siete controles de geometría a cero. */
+  /** Resets all seven geometry controls to zero. */
   resetGeometry: () => void
   cropOverlay: CropOverlayType | null
   setCropOverlay: (overlay: CropOverlayType | null) => void

@@ -1,7 +1,7 @@
 import type { MaskType } from '../masks'
 
 export interface MaskAlpha {
-  data: Uint8Array   // 1 byte/píxel (0..255) — peso de la selección
+  data: Uint8Array   // 1 byte/pixel (0..255) — selection weight
   width: number
   height: number
   /** Optional unpack flip for byte-array masks; ImageBitmap uploads use another origin path. */

@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 
-/** Parámetros para el pase nativo de non-local means. */
+/** Parameters for the native non-local means pass. */
 export interface NativeNlmParams {
   /** Luma en un solo canal, normalizada a [0, 1]. */
   pixels: Float32Array
@@ -9,7 +9,7 @@ export interface NativeNlmParams {
   height: number
   patchRadius: number
   searchRadius: number
-  /** Parámetro de decaimiento en unidades de luma: NLM_H * sigma. */
+  /** Decay parameter in luma units: NLM_H * sigma. */
   h: number
   /** Sigma de ruido medida, en unidades de luma. */
   sigma: number
@@ -33,7 +33,7 @@ export function f32ToBytes(values: Float32Array): Uint8Array {
 }
 
 /**
- * Codifica la petición como un único buffer binario con una cabecera fija:
+ * Encodes the request as a single binary buffer with a fixed header:
  *
  *   0  magic "NLM1"
  *   4  width          u32
@@ -46,8 +46,8 @@ export function f32ToBytes(values: Float32Array): Uint8Array {
  *  32  jobId          u32
  *
  * Tauri serializa el payload de `invoke` con `JSON.stringify` salvo que el
- * payload completo sea un ArrayBuffer/Uint8Array, así que los píxeles van
- * directamente y sin convertirse en un array JSON de millones de números.
+ * the full payload is an ArrayBuffer/Uint8Array, so pixels are sent
+ * directly instead of being converted into a JSON array of millions of numbers.
  */
 function encodeRequest(params: NativeNlmParams, jobId: number): Uint8Array {
   const pixels = f32ToBytes(params.pixels)
@@ -69,7 +69,7 @@ function encodeRequest(params: NativeNlmParams, jobId: number): Uint8Array {
 }
 
 /**
- * Envía la petición binaria al command de Rust. El progreso y la cancelación
+ * Sends the binary request to the Rust command. Progress and cancellation
  * usan canales separados para que el payload pueda ser 100 % binario.
  */
 export async function denoiseNlmNative(
@@ -87,12 +87,12 @@ export async function denoiseNlmNative(
     : null
 
   // Rust registra la bandera antes de lanzar el hilo; si el abort llega antes
-  // del invoke, lo reenviamos aquí también para cubrir esa ventana.
+  // of the invoke, we forward it here too to cover that timing window.
   const onAbort = () => {
     const send = () => void invoke('nlm_cancel_native', { jobId }).catch(() => {})
     send()
-    // Si el abort llega mientras Rust aún no ha registrado la bandera, el primer
-    // envío no encuentra el job. Un reintento breve cierra esa ventana.
+    // If the abort arrives before Rust has registered the flag, the first
+    // request will not find the job. A brief retry closes that timing window.
     setTimeout(send, 50)
   }
   signal?.addEventListener('abort', onAbort, { once: true })

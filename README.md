@@ -152,7 +152,7 @@ Cosmic Lights is distributed under the [GNU Affero General Public License v3.0](
 
 ## Tests
 
-Desde este directorio, con Node.js 24 y pnpm 11:
+From this directory, using Node.js 24 and pnpm 11:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -161,18 +161,17 @@ pnpm typecheck
 pnpm test:coverage
 ```
 
-`pnpm test:watch` ejecuta Vitest en modo interactivo. Las pruebas están en
-`tests/`: la lógica utiliza Node y las interfaces usan jsdom con React Testing Library.
-`pnpm test:ui` ejecuta solo las pruebas de interfaz. Los accesos a archivos de Tauri se simulan para no
-modificar fotografías reales. El informe HTML se genera en `coverage/index.html`.
-La cobertura se limita inicialmente al historial, reducer, geometría, rotación y
-sidecars, preferencias, Accesibilidad y bienvenida; todavía no representa la cobertura de toda la aplicación.
+`pnpm test:watch` runs Vitest in interactive mode. Tests are located in
+`tests/`: logic tests use Node, while UI tests use jsdom with React Testing Library.
+`pnpm test:ui` runs only the UI tests. Tauri file access is mocked to avoid
+modifying real photos. The HTML report is generated at `coverage/index.html`.
+Coverage initially focuses on history, the reducer, geometry, rotation and
+sidecars, preferences, Accessibility, and onboarding; it does not yet represent coverage of the entire application.
 
-El workflow `Tests` ejecuta tipos y cobertura en pull requests y cambios a `main`.
-Las pruebas de píxeles del mezclador ejecutan el GLSL de producción en OpenGL ES 3
-con Python 3 y las bibliotecas EGL/GLES del sistema (también sirven los controladores
-Mesa por software). Si Python o el contexto EGL sin ventana no están disponibles,
-estas pruebas se omiten con un aviso; los errores de compilación o renderizado GLSL
-sí hacen fallar la suite. No sustituyen una prueba completa de WebGL en el navegador.
-Las animaciones visuales, los modelos IA y los comandos nativos Rust todavía necesitan
-pruebas de integración adicionales.
+The `Tests` workflow runs type checks and coverage on pull requests and changes to `main`.
+The mixer pixel tests run the production GLSL on OpenGL ES 3
+using Python 3 and the system EGL/GLES libraries (software Mesa drivers also work).
+If Python or a headless EGL context is unavailable, these tests are skipped with a
+warning; GLSL compilation or rendering errors still fail the suite. They do not
+replace a full WebGL test in the browser. Visual animations, AI models, and native
+Rust commands still need additional integration tests.

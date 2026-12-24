@@ -5,8 +5,8 @@ export interface FormatCapability {
   format: string
   /** 'native' = canvas; 'wasm' = encoder lazy; 'lut' = salida .cube; 'unsupported'. */
   encoder: 'native' | 'wasm' | 'lut'
-  mime?: string          // sólo native/wasm
-  /** ¿Respeta el slider de calidad? (PNG/TIFF/cube no) */
+  mime?: string          // native/wasm only
+  /** Does it honor the quality slider? (PNG/TIFF/cube do not) */
   hasQuality: boolean
   hasMetadata: boolean
   isAvailable: boolean

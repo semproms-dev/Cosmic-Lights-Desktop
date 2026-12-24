@@ -378,8 +378,8 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
       const renderAdjustments = toRenderAdjustments(
         showOriginal ? buildInitialAdjustments() : adjustments,
       )
-      // El filtro nativo ya limpió la imagen: dejar que el shader vuelva a
-      // denoisear produciría un resultado sobre-suavizado. Los sliders del usuario
+      // The native filter has already denoised the image: letting the shader denoise it
+      // again would oversmooth it. The user’s sliders
       // no se tocan, solo se neutralizan en el pase de render.
       if (nativeDenoised && !showOriginal) {
         renderAdjustments.colorNoise = 0

@@ -4,7 +4,7 @@ use std::process::Command;
 
 /// Prefijo de Homebrew para libomp. Se puede fijar desde CI con LIBOMP_PREFIX;
 /// en local se deduce con `brew --prefix libomp`, que apunta al prefijo
-/// correcto según la arquitectura del runner, sin rutas hardcodeadas.
+/// correct for the runner architecture, without hard-coded paths.
 fn libomp_prefix() -> Option<String> {
     if let Ok(prefix) = env::var("LIBOMP_PREFIX") {
         let prefix = prefix.trim();
@@ -46,12 +46,12 @@ fn main() {
 
     if openmp {
         if target_env == "msvc" {
-            cpu.flag("/openmp"); // MSVC enlaza vcomp automáticamente
+            cpu.flag("/openmp"); // MSVC links vcomp automatically
         } else if target_os == "macos" {
             // Apple clang no trae libomp: `brew install libomp`. El hook de
             // Tauri copia y fija su ID a @rpath/libomp.dylib antes de Cargo;
             // enlazamos esa copia para que el ejecutable no dependa de la ruta
-            // de Homebrew de la máquina que lo compiló.
+            // from the build machine’s Homebrew installation.
             cpu.flag("-Xpreprocessor").flag("-fopenmp");
             if let Some(prefix) = libomp_prefix() {
                 let prefix = Path::new(&prefix);
@@ -78,7 +78,7 @@ fn main() {
         } else {
             cpu.flag_if_supported("-fopenmp");
             if target_os == "linux" || target_os == "android" {
-                // `cc` solo crea un .a: el flag de compilación NO arrastra la
+                // `cc` only creates a .a: the compile flag does NOT carry the
                 // biblioteca de runtime al enlazado final de Rust.
                 println!("cargo:rustc-link-lib=gomp");
             }

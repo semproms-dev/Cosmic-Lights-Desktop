@@ -109,7 +109,7 @@ function sanitizePresets(candidates: unknown[]): Preset[] {
 }
 
 // ── Persistencia anterior en localStorage: se lee para migrar y se usa como
-//    fallback en el navegador, pero Tauri ya no escribe ahí. ──
+//    browser fallback, but Tauri no longer writes there. ──
 
 function readLegacyPresets(): Preset[] {
   try {
@@ -139,7 +139,7 @@ function clearLegacyPresets(): void {
   try {
     localStorage.removeItem(LEGACY_STORAGE_KEY)
   } catch {
-    // Nada que hacer: el catálogo nuevo ya está en disco.
+    // Nothing to do: the new catalog is already on disk.
   }
 }
 
@@ -192,7 +192,7 @@ async function readPresetFile(dir: string, name: string): Promise<Preset | null>
 }
 
 /**
- * Carga el catálogo. Si la carpeta aún no existe pero hay presets del antiguo
+ * Loads the catalog. If the folder does not exist yet but presets from the old
  * `localStorage`, los migra una vez y borra la copia antigua.
  */
 export async function loadUserPresets(): Promise<Preset[]> {
@@ -225,8 +225,8 @@ export async function loadUserPresets(): Promise<Preset[]> {
 }
 
 /**
- * Escribe el catálogo completo y borra los ficheros que ya no tienen preset.
- * Primero escribe y después borra: si una escritura falla, no se pierde el
+ * Writes the full catalog and deletes files that no longer have a preset.
+ * Write first, then delete: if a write fails, the
  * original que se iba a sustituir.
  */
 async function writeUserPresets(presets: Preset[]): Promise<void> {
@@ -253,9 +253,9 @@ async function writeUserPresets(presets: Preset[]): Promise<void> {
   }
 }
 
-// Dos cambios rápidos (guardar y borrar, por ejemplo) no deben solaparse: el
+// Two quick changes (such as save and delete) must not overlap: the
 // segundo debe ganar siempre. La cola serializa las escrituras en el orden en
-// que React publicó los estados.
+// after React has published the states.
 let pendingSync: Promise<void> = Promise.resolve()
 
 export function syncUserPresets(presets: Preset[]): Promise<void> {
@@ -269,8 +269,8 @@ export function syncUserPresets(presets: Preset[]): Promise<void> {
 /**
  * Extrae del revelado actual solo lo que se aparta de los valores por defecto.
  *
- * Guardar todo el mapa de sliders haría que un preset creado hoy cambiara de
- * aspecto mañana si se ajusta un default; guardar solo las diferencias mantiene
+ * Saving the full slider map would make a preset created today change its
+ * appearance tomorrow if a default changes; saving only differences keeps
  * la receta portable y coincide con lo que `APPLY_PRESET` restaura.
  *
  * Las curvas se comparan con la identidad y se copian punto por punto: el store
@@ -285,7 +285,7 @@ export function developChanges(
   for (const [key, value] of Object.entries(adjustments)) {
     if (!Number.isFinite(value)) continue
     // Claves que no son sliders (p. ej. flags de render) no forman parte de la
-    // receta: `APPLY_PRESET` no las restaura y guardarlas sería ruido.
+    // preset: `APPLY_PRESET` does not restore them, so saving them would be noise.
     if (!(key in defaults) || value === defaults[key]) continue
     changedAdjustments[key] = value
   }
@@ -324,7 +324,7 @@ export function presetFromDevelop(
 }
 
 export interface UserPresetsApi {
-  /** `false` hasta que se ha leído el catálogo de disco. */
+  /** `false` until the catalog has been read from disk. */
   ready: boolean
   presets: Preset[]
   addPreset: (preset: Preset) => void
@@ -332,7 +332,7 @@ export interface UserPresetsApi {
   deletePreset: (id: string) => void
 }
 
-/** Catálogo del usuario sincronizado con su carpeta de presets. */
+/** User catalog synchronized with its presets folder. */
 export function useUserPresets(): UserPresetsApi {
   const [presets, setPresets] = useState<Preset[]>([])
   const [ready, setReady] = useState(false)
@@ -347,8 +347,8 @@ export function useUserPresets(): UserPresetsApi {
     return () => { cancelled = true }
   }, [])
 
-  // No sincronizar antes de la carga: sobrescribiría el disco con un catálogo
-  // vacío si el usuario guarda un preset en los primeros milisegundos.
+  // Do not sync before loading: it would overwrite the disk with an
+  // empty catalog if the user saves a preset in the first few milliseconds.
   useEffect(() => {
     if (!ready) return
     void syncUserPresets(presets)

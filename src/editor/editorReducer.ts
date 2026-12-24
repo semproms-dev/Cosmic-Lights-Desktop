@@ -20,7 +20,7 @@ export type CropOrientation = 'portrait' | 'landscape';
 
 /**
  * Estado completo del editor: los valores de los sliders y las curvas de tono,
- * como slices independientes dentro de un único store.
+ * as independent slices within a single store.
  */
 export interface EditorStoreState {
   /** Valores de los sliders, indexados por `SliderOption.key`. */
@@ -29,41 +29,41 @@ export interface EditorStoreState {
   curves: Curves
   /** Imagen RAW decodificada y lista para pintar, o `null` si no hay ninguna. */
   image: ImageState
-  /** Estado de la carga/decodificación de la imagen. */
+  /** Image loading/decoding state. */
   imageStatus: ImageStatus
-  /** ¿Ha sido la imagen modificada? */
+  /** Has the image been modified? */
   imageDirty: boolean
-  /** El filtro nativo ya actuó: el renderer debe saltarse su propio denoise. */
+  /** The native filter has already run: the renderer should skip its own denoising. */
   nativeDenoised: boolean
   /** Region recortada por el usuario  */
   cropRegion: CropRegion | null
   /** Aspect ratio seleccionado en el panel: 'Original' | '1:1' | ... | 'Free'. */
   cropRatio: string
   /**
-   * Orientación del recorte para el ratio actual: 'landscape' es el ratio tal
-   * cual (`a = W/H`), 'portrait' su recíproco (`1/a`). Flag aparte a propósito:
-   * el `SegmentedControl` del panel solo lista los ratios landscape, así que un
-   * swap no debe cambiar el label — solo cuál de los dos lados se recorta.
+   * Crop orientation for the current ratio: `landscape` is the ratio as
+   * is (`a = W/H`), and `portrait` is its reciprocal (`1/a`). Kept as a separate flag on purpose:
+   * the panel’s `SegmentedControl` only lists landscape ratios, so a
+   * swap should not change the label — only which side is cropped.
    */
   cropOrientation: CropOrientation
   /**
-   * ¿Está abierto el diálogo de confirmación de reset? Vive en el store porque
-   * se dispara desde varios sitios (menú del Canvas y atajo global), no solo
+   * Is the reset confirmation dialog open? It lives in the store because
+   * it can be opened from several places (the Canvas menu and a global shortcut), not just
    * desde el Canvas.
    */
   resetDialogOpen: boolean
-  /** Máscaras de ajuste local, en orden de creación (viejo → nuevo). */
+  /** Local adjustment masks, in creation order (old → new). */
   masks: Mask[]
-  /** Id de la máscara seleccionada en el panel, o `null` si ninguna. */
+  /** ID of the mask selected in the panel, or `null` if none. */
   activeMaskId: string | null
   orientation: Orientation,
   /**
-   * Distorsión de lente, perspectiva, escala y desplazamiento del panel Crop.
+   * Lens distortion, perspective, scale, and shift from the Crop panel.
    *
-   * Slice propio y no parte de `orientation` a propósito: `orientation` es
-   * discreta y sin pérdida (salvo `angleDeg`), y hay código que se apoya en eso
+   * A separate slice, intentionally not part of `orientation`: `orientation` is
+   * discrete and lossless (except for `angleDeg`), and some code relies on that
    * — `exportDimensions` ignora los espejos, `turn` razona sobre cuartos de
-   * vuelta. La geometría es continua y sí resamplea.
+   * property. Geometry is continuous and does resample.
    */
   geometry: Geometry
 }
@@ -126,9 +126,9 @@ export type EditorAction =
 
 /**
  * Construye el mapa inicial de sliders a partir de los cuatro grupos (Basic,
- * Color, Details, Effects) más las ruedas de grading. Centralizarlo aquí evita el bug de sembrar solo
- * `basic`: una clave que falte llega al shader como `NaN` y tiñe de negro el
- * fotograma entero sin dar ningún error.
+ * Color, Details, Effects) plus the grading wheels. Centralizing this avoids the bug where only
+ * `basic` is seeded: a missing key reaches the shader as `NaN` and turns the
+ * entire frame black without raising an error.
  */
 export function buildInitialAdjustments(): Record<string, number> {
   return {
@@ -137,22 +137,22 @@ export function buildInitialAdjustments(): Record<string, number> {
     ...buildDefaults(detailsAdjustement),
     ...buildDefaults(effectsAdjustement),
     // Las ruedas de grading no son `SliderOption`: cada una escribe dos claves
-    // (tono y saturación), así que trae las suyas.
+    // (hue and saturation), so it has its own keys.
     ...buildGradingDefaults(),
-    // El color mixer tampoco: ocho canales × tres claves (tono, saturación y
-    // luminancia). Omitirlo dejaría `mix*` ausentes y el shader las leería como
+    // Neither does the color mixer: eight channels × three keys (hue, saturation, and
+    // luminance). Omitting it would leave `mix*` keys undefined, which the shader would read as
     // `NaN`.
     ...buildMixerDefaults(),
-    // Las plantillas clásicas no son `SliderOption` (ni slider ni radio con
+    // Classic toning presets are not `SliderOption`s (neither sliders nor radios with
     // rango): `0` = ninguna, `1` = B&W, `2` = Sepia. Sembrarla a mano evita que
-    // una clave ausente llegue al shader como `NaN` y tiña el fotograma.
+    // a missing key reaching the shader as `NaN` and tinting the frame.
     template: 0,
   }
 }
 
 /**
- * Aplica `update` a la máscara con `id` y devuelve un array nuevo; el resto de
- * máscaras conservan su referencia. Si no existe, devuelve el mismo array.
+ * Applies `update` to the mask with `id` and returns a new array; the other
+ * masks keep their references. Returns the same array if the mask does not exist.
  */
 function updateMask(
   masks: Mask[],
@@ -163,7 +163,7 @@ function updateMask(
 }
 
 /**
- * Reductor del store del editor. Cada acción devuelve un estado nuevo sin mutar
+ * Editor store reducer. Each action returns a new state without mutating
  * el anterior; los slices que no cambian conservan su referencia.
  */
 export function editorReducer(
@@ -373,9 +373,9 @@ export function editorReducer(
       }
     case 'RESET_ADJUSTEMENTS':
       return { ...state, adjustments: buildInitialAdjustments(), imageDirty: false }
-    // Reemplazo, no acumulación: sembrar desde los valores por defecto es lo que
+    // Replace, do not accumulate: seeding from the default values is what
     // hace que el resultado coincida con la miniatura del panel de presets. El
-    // recorte, la orientación y las máscaras se conservan — son trabajo sobre
+    // crop, orientation, and masks are preserved — they are work on
     // *esta* foto, no parte de la receta.
     case 'APPLY_PRESET':
       return {
@@ -393,8 +393,8 @@ export function editorReducer(
       // dirty flag is owned by SET_CROP.
       return { ...state, cropRatio: action.ratio }
     case 'SET_CROP_ORIENTATION':
-      // Igual que SET_CROP_RATIO: el swap es una restricción, no un cambio de
-      // píxeles; el dirty lo marca SET_CROP cuando se aplica el recorte.
+      // As with SET_CROP_RATIO: the swap is a constraint, not a change to
+      // pixels; SET_CROP marks the image dirty when the crop is applied.
       return { ...state, cropOrientation: action.orientation }
     case 'OPEN_RESET_DIALOG':
       return { ...state, resetDialogOpen: true }

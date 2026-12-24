@@ -7,14 +7,14 @@ import { toRenderAdjustments } from './renderAdjustments'
 import type { MaskAlphaCache } from './segmentation/types'
 import { logger } from '../logger'
 
-/** Ancho del canvas de la miniatura, en píxeles. El alto sale del aspecto. */
+/** Thumbnail canvas width in pixels. Height is derived from the aspect ratio. */
 const THUMB_WIDTH = 128
 
-/** Lado mayor de la textura fuente, en píxeles. */
+/** Longest side of the source texture, in pixels. */
 const SOURCE_MAX = 320
 
 /**
- * Las miniaturas enseñan el revelado global, sin máscaras: una máscara es
+ * Thumbnails show the global edit, without masks: a mask is
  * trabajo del usuario sobre *esta* foto, no parte de la receta.
  */
 const NO_ALPHAS: MaskAlphaCache = new Map()
@@ -25,8 +25,8 @@ const NO_THUMBNAILS: Map<string, string> = new Map()
 /**
  * Las miniaturas publicadas junto a la imagen para la que se revelaron. El par
  * es lo que permite descartarlas al abrir otra foto **durante el render**, sin
- * un `setState` en el efecto que provocaría un segundo render con las anteriores
- * todavía en pantalla.
+ * a `setState` in the effect, which would cause a second render with the previous
+ * thumbnails still on screen.
  */
 interface ThumbnailState {
   source: ImageState
@@ -38,16 +38,16 @@ interface ThumbnailState {
  * miniaturas como data-URLs indexadas por `Preset.id`.
  *
  * Se recalculan solo al cambiar de imagen, **no** al mover un slider: la
- * miniatura enseña a dónde te lleva el preset, no dónde estás. La textura se
- * sube reducida a {@link SOURCE_MAX} y todas las pasadas comparten un único
- * contexto WebGL, así que el catálogo entero cuesta una fracción de un revelado
+ * thumbnail shows where the preset takes you, not where you are. The texture is
+ * uploaded at a reduced size of {@link SOURCE_MAX}, and all passes share a single
+ * WebGL context, so rendering the full catalog costs a fraction of a full edit
  * normal.
  *
  * El mapa se publica en cada vuelta, de forma que las filas del panel se van
  * llenando en lugar de aparecer todas de golpe al final.
  *
- * @param presets - Catálogo a previsualizar. Debe ser una referencia estable
- *   (un módulo, o un `useMemo`): es una dependencia del efecto.
+ * @param presets - Catalog to preview. Must be a stable reference
+ *   (a module or `useMemo`): it is an effect dependency.
  * @param image - Imagen abierta, o `null` si no hay ninguna.
  */
 export function usePresetThumbnails(
@@ -123,7 +123,7 @@ export function usePresetThumbnails(
     }
   }, [presets, image])
 
-  // Las miniaturas de la imagen anterior no valen para esta: se descartan aquí,
+  // Thumbnails from the previous image are no longer valid, so they are discarded here,
   // no en el efecto, para que nunca lleguen a pintarse bajo la foto nueva.
   return state.source === image ? state.thumbnails : NO_THUMBNAILS
 }

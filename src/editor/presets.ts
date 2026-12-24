@@ -7,19 +7,19 @@ import type { ChannelId, Curves } from './curves'
  * que hay dentro no.
  *
  * Cada una responde a una pregunta distinta: `style` es el acabado general,
- * `color` la dominante, `bw` la conversión a monocromo, `lights` el reparto de
- * luces y sombras (sin tocar el color) y `movies` la imitación de una película
- * concreta. Un preset entra en `movies` solo si copia un título identificable;
- * si el look es genérico, es `style`. `user` no es un look de fábrica: es la
+ * `color` for dominant color, `bw` for monochrome conversion, `lights` for the balance of
+ * highlights and shadows (without changing color), and `movies` for emulating a
+ * specific film. A preset belongs in `movies` only if it reproduces an identifiable title;
+ * if the look is generic, it belongs in `style`. `user` is not a built-in look; it is the
  * carpeta donde viven las recetas guardadas por el usuario.
  */
 export type PresetKind = 'style' | 'color' | 'bw' | 'lights' | 'movies' | 'user'
 
 /**
- * Orden en el que se pintan las carpetas. Fijo y explícito: el orden del
- * catálogo mandaría la familia del primer preset arriba del todo, y reordenar
- * una receta movería carpetas enteras sin querer. La carpeta del usuario va la
- * última para no desplazar las de fábrica.
+ * Order in which folders are rendered. Fixed and explicit: the catalog order
+ * would put the first preset’s family at the top, and reordering
+ * a preset would move entire folders unintentionally. The user folder goes
+ * last so it does not displace the built-in folders.
  */
 export const PRESET_KINDS: PresetKind[] = ['style', 'color', 'bw', 'lights', 'movies', 'user']
 
@@ -33,9 +33,9 @@ export const PRESET_KINDS: PresetKind[] = ['style', 'color', 'bw', 'lights', 'mo
 export interface Preset {
   /** Identidad estable; es la clave de la miniatura y del resaltado del panel. */
   id: string
-  /** Nombre mostrado. Los de fábrica llevan nombre propio y **no** se traducen. */
+  /** Displayed name. Built-in presets have proper names and are **not** translated. */
   name: string
-  /** Carpeta de fábrica, o `user` para una receta guardada por el usuario. */
+  /** Built-in folder, or `user` for a preset saved by the user. */
   kind: PresetKind
   /** Los sliders que redefine, indexados por `SliderOption.key`. */
   adjustments: Record<string, number>
@@ -45,7 +45,7 @@ export interface Preset {
 
 /**
  * Curva en S suave: sube el contraste sin tocar el slider de contraste, que
- * pivota sobre 0.5 y apaga las luces altas antes de llegar aquí.
+ * pivots around 0.5 and rolls off the highlights before reaching this point.
  */
 const S_CURVE = [
   { x: 0, y: 0 },
@@ -54,7 +54,7 @@ const S_CURVE = [
   { x: 255, y: 255 },
 ]
 
-/** Catálogo de fábrica. Referencia estable: el hook de miniaturas depende de ella. */
+/** Built-in catalog. Stable reference: the thumbnail hook depends on it. */
 export const BUILTIN_PRESETS: Preset[] = [
   {
     id: 'cinematic',
@@ -83,8 +83,8 @@ export const BUILTIN_PRESETS: Preset[] = [
       contrast: 12,
       shadows: 15,
     },
-    // Sombras hacia el azul y luces hacia el ámbar: el split-toning clásico,
-    // hecho con la curva del canal azul porque no hay ruedas de color todavía.
+    // Shadows toward blue and highlights toward amber: classic split toning,
+    // implemented with the blue channel curve because color wheels are not available yet.
     curves: {
       blue: [
         { x: 0, y: 18 },
@@ -97,8 +97,8 @@ export const BUILTIN_PRESETS: Preset[] = [
     id: 'black-white',
     name: 'Black & White',
     kind: 'bw',
-    // Conversión limpia: quitar el color y nada más. Es la base neutra desde la
-    // que revelar a mano, no un look — para eso está `dramatic-bw`.
+    // Clean conversion: remove color and nothing else. This is the neutral starting point for
+    // manual editing, not a look — that is what `dramatic-bw` is for.
     adjustments: { saturation: -100 },
   },
   {
@@ -140,9 +140,9 @@ export const BUILTIN_PRESETS: Preset[] = [
     id: 'obsession',
     name: 'Obsession',
     kind: 'movies',
-    // Lectura del trabajo de Taylor Clemons: subexposición llevada al límite,
+    // Interpretation of Taylor Clemons’ work: extreme underexposure,
     // sombras opresivas *con* detalle (nada de negros embarrados) y una
-    // dominante marrón sucia — cálida en el matiz, verdosa en el tinte — que es
+    // with a dirty brown cast — warm in hue, green in tint — which is
     // lo que separa esto de un simple fotograma oscuro.
     adjustments: {
       exposure: -0.6,
@@ -152,11 +152,11 @@ export const BUILTIN_PRESETS: Preset[] = [
       whites: -14,
       blacks: -18,
       temperature: 12,
-      // Hacia el verde, no hacia el magenta: el cálido solo da ámbar, y el
-      // ámbar con verde es lo que da el marrón enfermizo de la referencia.
+      // Toward green, not magenta: warmth alone gives amber, and
+      // amber mixed with green creates the sickly brown in the reference.
       tint: -8,
       vibrance: -16,
-      // Contenida, no lavada: los rojos tienen que seguir leyéndose.
+      // Restrained, not washed out: reds still need to read clearly.
       saturation: -18,
       clarity: 0.8,
       texture: 0.3,
@@ -164,9 +164,9 @@ export const BUILTIN_PRESETS: Preset[] = [
       vignette: -28,
       vignetteMidpoint: 45,
       vignetteFeather: 60,
-      // El grano más marcado de las tres: subexponer y forzar el revelado es
-      // precisamente lo que engorda y apelmaza el grano del negativo, así que
-      // aquí la textura no es un adorno — es la consecuencia de la exposición
+      // The strongest grain of the three: underexposing and pushing development is
+      // exactly what makes negative grain larger and clumpier, so
+      // here the texture is not decoration — it is a consequence of the exposure
       // que define el look.
       grain: 38,
       grainSize: 50,
@@ -174,16 +174,16 @@ export const BUILTIN_PRESETS: Preset[] = [
     },
     curves: {
       // Pie hundido y hombro rebajado: nada llega a blanco, pero el pie no se
-      // aplasta contra el cero — la disciplina de exposición del rodaje era
-      // justamente conservar información dentro de la sombra.
+      // crushes it to zero — the production’s exposure discipline was
+      // specifically intended to preserve information in the shadows.
       rgb: [
         { x: 0, y: 0 },
         { x: 48, y: 32 },
         { x: 160, y: 158 },
         { x: 255, y: 236 },
       ],
-      // Azul levantado en el pie y rebajado arriba: sombras frías bajo luces
-      // cálidas, que es lo que impide que el marrón se coma el fotograma entero.
+      // Blue lifted at the toe and lowered at the top: cool shadows beneath warm
+      // highlights, which keeps the brown from taking over the entire frame.
       blue: [
         { x: 0, y: 14 },
         { x: 128, y: 116 },
@@ -195,8 +195,8 @@ export const BUILTIN_PRESETS: Preset[] = [
     id: 'interstellar-dust',
     name: 'Interstellar — Dust Bowl',
     kind: 'movies',
-    // La mitad terrestre del díptico de Hoytema: ocre, verdes secos y el velo
-    // del polvo en suspensión, sobre negativo Kodak — de ahí el contraste
+    // The earthly half of Hoytema’s diptych: ochre, muted greens, and a veil
+    // of suspended dust, on Kodak negative — hence the contrast
     // contenido y el pie levantado, nada de negros duros.
     adjustments: {
       exposure: 0.1,
@@ -206,7 +206,7 @@ export const BUILTIN_PRESETS: Preset[] = [
       whites: -8,
       blacks: 10,
       temperature: 14,
-      // Hacia el verde: el maíz de la película es caqui, no esmeralda.
+      // Toward green: the film’s corn is khaki, not emerald.
       tint: -6,
       vibrance: -6,
       saturation: -12,
@@ -217,8 +217,8 @@ export const BUILTIN_PRESETS: Preset[] = [
       vignette: -10,
       vignetteMidpoint: 55,
       vignetteFeather: 70,
-      // Grano medio: la mitad terrestre se rodó en 35 mm anamórfico, negativo
-      // mucho más pequeño que el de la otra mitad, y encima con el polvo
+      // Medium grain: the earthly half was shot on anamorphic 35 mm, a negative
+      // much smaller than the one used for the other half, and with dust
       // encima. Irregularidad moderada, que el grano se vea sin competir con
       // el velo.
       grain: 24,
@@ -243,8 +243,8 @@ export const BUILTIN_PRESETS: Preset[] = [
     id: 'interstellar-void',
     name: 'Interstellar — Void',
     kind: 'movies',
-    // La mitad espacial: frío, casi monocromo y con negro de verdad. Es el
-    // reverso exacto del anterior — el mismo rodaje, la decisión contraria.
+    // The space half: cold, almost monochrome, with true blacks. It is the
+    // exact opposite of the previous preset — the same production, the opposite choice.
     adjustments: {
       exposure: -0.25,
       contrast: 22,
@@ -255,7 +255,7 @@ export const BUILTIN_PRESETS: Preset[] = [
       temperature: -18,
       tint: 2,
       vibrance: -10,
-      // Muy baja, pero no cero: lo poco que sobrevive es el ámbar de los
+      // Very low, but not zero: the little color that remains is the amber in the
       // paneles de instrumentos, y eso es justo lo que hace la imagen.
       saturation: -30,
       clarity: 0.5,
@@ -264,10 +264,10 @@ export const BUILTIN_PRESETS: Preset[] = [
       vignette: -20,
       vignetteMidpoint: 50,
       vignetteFeather: 65,
-      // Poco y fino, al revés que su gemelo: el espacio va en IMAX 65 mm y un
-      // negativo de ese tamaño casi no muestra grano. Que las dos mitades del
-      // díptico se distingan también por la textura, no solo por el color, es
-      // parte de la imitación.
+      // Low and fine, the opposite of its counterpart: the space scenes use IMAX 65 mm, and a
+      // negative that large shows almost no grain. Letting the two halves of the
+      // diptych differ in texture as well as color is
+      // part of the emulation.
       grain: 14,
       grainSize: 22,
       grainRoughness: 35,
@@ -304,7 +304,7 @@ export const BUILTIN_PRESETS: Preset[] = [
     name: 'High Key',
     kind: 'lights',
     // Todo hacia arriba y contraste fuera: la sombra deja de existir. El color
-    // no se toca salvo la pizca de saturación que se lleva el aclarado.
+    // is left untouched except for the slight saturation lift that comes with brightening.
     adjustments: {
       exposure: 0.6,
       contrast: -18,
@@ -313,7 +313,7 @@ export const BUILTIN_PRESETS: Preset[] = [
       whites: 12,
       blacks: 18,
       saturation: -6,
-      // Positivo aclara los bordes (signo Lightroom): el viñeteado invertido
+      // Positive brightens the edges (Lightroom convention): the inverted vignette
       // remata el fondo hasta el blanco.
       vignette: 10,
       vignetteMidpoint: 50,
@@ -371,10 +371,10 @@ export const BUILTIN_PRESETS: Preset[] = [
 /**
  * Reparte los presets en sus carpetas: las familias van en el orden fijo de
  * {@link PRESET_KINDS} y, dentro de cada una, los presets conservan el orden del
- * catálogo. Una familia sin presets no aparece — una carpeta vacía solo invita a
+ * catalog. A family with no presets is omitted — an empty folder only invites
  * abrirla para nada.
  *
- * @param presets - Catálogo a agrupar.
+ * @param presets - Catalog to group.
  */
 export function groupPresets(presets: Preset[]): Map<PresetKind, Preset[]> {
   const groups = new Map<PresetKind, Preset[]>()
@@ -389,9 +389,9 @@ export function groupPresets(presets: Preset[]): Map<PresetKind, Preset[]> {
  * Ajustes resultantes de aplicar un preset sobre `base`.
  *
  * `base` son los valores **por defecto**, no los actuales: un preset reemplaza
- * el revelado global en vez de acumularse sobre él. Si se acumulara, el mismo
- * preset daría un resultado distinto según lo que hubiera antes y la miniatura
- * del panel mentiría.
+ * the global edit instead of stacking on top of it. If edits stacked, the same
+ * preset would produce a different result depending on prior edits, and the thumbnail
+ * would be misleading.
  *
  * @param base - Valores de partida, normalmente `buildInitialAdjustments()`.
  * @param preset - La receta a aplicar.
@@ -407,8 +407,8 @@ export function presetAdjustments(
  * Curvas resultantes de un preset: identidad en todo canal que no redefina.
  *
  * Los puntos se copian porque el store los muta al arrastrarlos en el panel de
- * curvas, y el catálogo es un módulo compartido: sin la copia, editar la curva
- * una vez cambiaría el preset para el resto de la sesión.
+ * curves, and the catalog is a shared module: without the copy, editing a curve
+ * once would change the preset for the rest of the session.
  *
  * @param preset - La receta de la que sacar las curvas.
  */
