@@ -1,0 +1,25 @@
+#!/usr/bin/env sh
+set -eu
+
+branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+case "$branch" in
+  main|develop) ;;
+  *) exit 0 ;;
+esac
+
+project_root="$(git rev-parse --show-toplevel)"
+cd "$project_root"
+
+run_check() {
+  label="$1"
+  shift
+  printf '\n==> %s\n' "$label"
+  "$@"
+}
+
+run_check "Frontend build" pnpm build
+run_check "Frontend tests with coverage" pnpm test:coverage
+run_check "TypeScript typecheck" pnpm typecheck
+run_check "Rust tests (same as CI)" cargo test --manifest-path src-tauri/Cargo.toml
+
+printf '\nAll pre-commit checks passed.\n'
