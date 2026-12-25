@@ -28,6 +28,7 @@ export const UI_SIZE_OPTIONS: ReadonlyArray<{ value: UiSize; labelKey: string }>
 
 export interface Preferences {
   panelPosition: PanelPosition
+  advancedMenuPosition: PanelPosition;
   explorerPosition: PanelPosition
   lateralMenuPosition: PanelPosition
   fontSize: number
@@ -49,6 +50,7 @@ export interface Preferences {
 
 export const DEFAULT_PREFERENCES: Preferences = {
   panelPosition: 'right',
+  advancedMenuPosition: 'left',
   explorerPosition: 'left',
   lateralMenuPosition: 'right',
   fontSize: 16,

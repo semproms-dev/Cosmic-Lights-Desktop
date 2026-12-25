@@ -43,6 +43,7 @@ interface PreferencesContextValue {
   setHistogram: (value: boolean) => void
   setOverExposure: (value: boolean) => void
   setSubExposure: (value: boolean) => void
+  setAdvancedMenuPosition: (value: PanelPosition) => void
 }
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null)
@@ -124,7 +125,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setUiSize: uiSize => update({ uiSize }),
     setHistogram: histogram => update({ histogram }),
     setOverExposure: overExposure => update( {overExposure} ),
-    setSubExposure: subExposure => update ( {subExposure} )
+    setSubExposure: subExposure => update ( {subExposure} ),
+    setAdvancedMenuPosition: advancedMenuPosition => update ( {advancedMenuPosition} )
   }), [preferences, update])
 
   return <PreferencesContext value={value}>{children}</PreferencesContext>

@@ -325,6 +325,7 @@
     "adjustmentPanelPosition": "Posició del panell d'ajustos",
     "optionsMenuPosition": "Posició del menú d'opcions",
     "carouselPosition": "Posició del carrusel de fotos",
+    "advancedPanelPosition": "Posició del menú de corves",
     "lateralMenuPosition": "Posició del menú lateral",
     "menuPosition": "Posició del menú",
     "navBarPosition": "Posició de la barra superior",
@@ -543,6 +544,8 @@
   },
   "curves": {
     "resetChannel": "Restableix el canal",
+    "changePositionRight": "Mou el panel a la dreta",
+    "changePositionLeft": "Mou el panel a la esquerra",
     "rgb": "RGB",
     "red": "Vermell",
     "green": "Verd",

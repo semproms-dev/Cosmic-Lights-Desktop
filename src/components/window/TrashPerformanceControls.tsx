@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import { Button, Collapse, Group, Stack, Table, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import {
@@ -8,7 +8,6 @@ import {
 export function TrashPerformanceControls() {
   const { t, i18n } = useTranslation(['common'])
   const runs = useSyncExternalStore(subscribeTrashBenchmarks, getTrashBenchmarks)
-  const [expanded] = useState(false)
   const seconds = (ms: number) => (ms / 1000).toLocaleString(i18n.language, { maximumFractionDigits: 3 })
   const download = () => {
     const url = URL.createObjectURL(new Blob([trashBenchmarksCsv()], { type: 'text/csv;charset=utf-8' }))
@@ -20,7 +19,7 @@ export function TrashPerformanceControls() {
   }
   return (
     <Stack gap="xs" mt="sm">
-      <Collapse expanded={expanded}>
+      <Collapse expanded={false}>
         <Stack gap="xs">
           <Text size="xs" c="dimmed">{t('trash.performance.note')}</Text>
           {runs.length === 0 ? <Text size="xs">{t('trash.performance.empty')}</Text> : (

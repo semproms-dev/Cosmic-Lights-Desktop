@@ -331,6 +331,7 @@
     "adjustmentPanelPosition": "Adjustment panel position",
     "optionsMenuPosition": "Options menu position",
     "carouselPosition": "Photo carousel position",
+    "advancedPanelPosition": "Position of curves menu",
     "lateralMenuPosition": "Side menu position",
     "menuPosition": "Menu position",
     "navBarPosition": "Toolbar position",
@@ -549,6 +550,8 @@
   },
   "curves": {
     "resetChannel": "Reset channel",
+    "changePositionRight": "Move the panel to the right",
+    "changePositionLeft": "Move the panel to the left",
     "rgb": "RGB",
     "red": "Red",
     "green": "Green",

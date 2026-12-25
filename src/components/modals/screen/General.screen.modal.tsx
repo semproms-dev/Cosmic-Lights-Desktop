@@ -26,6 +26,7 @@ export function General({ compact = false }: { compact?: boolean }) {
     setLanguage,
     setOverExposure,
     setSubExposure,
+    setAdvancedMenuPosition
   } = usePreferences()
   const { t } = useTranslation(['common'])
 
@@ -77,6 +78,10 @@ export function General({ compact = false }: { compact?: boolean }) {
               <Group className={classes.group}>
                 <Text size="sm" fw={600} className={classes.text}>{t('settings.carouselPosition')}</Text>
                 <Select value={preferences.carouselPosition} onChange={value => value && setCarouselPosition(value as NavBarPosition)} data={[{ value: 'top', label: t('settings.top') }, { value: 'bottom', label: t('settings.bottom') }]} w={140} allowDeselect={false} />
+              </Group>
+              <Group className={classes.group}>
+                <Text size='sm' fw={600} className={classes.text}>{t('settings.advancedPanelPosition')}</Text>
+                <Select value={preferences.advancedMenuPosition} onChange={value => value && setAdvancedMenuPosition(value as PanelPosition)} data={PANEL_POSITION_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))} w={140} />
               </Group>
             </Fieldset>
         <Fieldset legend={t('settings.help')} className={classes.settingsFieldset} styles={{ legend: { fontSize: 'var(--mantine-font-size-lg)', fontWeight: 700 } } }>

@@ -7,13 +7,14 @@ import { AdvancedCurvesPreview } from '../../modals/AdvancedCurvesPreview'
 import { AdvancedCurvesComparison } from '../../modals/AdvancedCurvesComparison'
 import { CurveEditor } from './CurveEditor'
 import { ActionIcon, Button, Group, Modal, SegmentedControl, Stack, Text, Tooltip } from '@mantine/core'
-import { IconRefresh } from '@tabler/icons-react'
+import { IconArrowLeft, IconArrowRight, IconRefresh } from '@tabler/icons-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import classes from '../../modals/AdvancedCurvesModal.module.css';
 
 import { CHANNELS, IDENTITY_CURVE, type ChannelId } from '../../../editor/curves'
 import { useEditor } from '../../../editor/editorContext'
+import { usePreferences } from '../../../preferences/PreferencesProvider'
 
 interface AdvancedCurvesModalProps {
   opened: boolean
@@ -61,6 +62,8 @@ function AdvancedCurvesWorkspace({ onClose, onApply, onDirtyChange }: { onClose:
     green: structuredClone(tonalCurveSource(curves.green).points),
     blue: structuredClone(tonalCurveSource(curves.blue).points),
   }))
+  const {preferences} = usePreferences();
+  const [panelPosition, setPanelPosition] = useState<String>(preferences.advancedMenuPosition);
   const [levels, setLevels] = useState<Record<ChannelId, TonalLevels>>(() => ({
     rgb: { ...tonalCurveSource(curves.rgb).levels }, red: { ...tonalCurveSource(curves.red).levels },
     green: { ...tonalCurveSource(curves.green).levels }, blue: { ...tonalCurveSource(curves.blue).levels },
@@ -89,22 +92,43 @@ function AdvancedCurvesWorkspace({ onClose, onApply, onDirtyChange }: { onClose:
     onApply()
   }
   return <>
-    <div className={classes.workspace}>
+    <div className={`${classes.workspace} ${panelPosition === 'left' ? classes.previewRight : classes.previewLeft}`}>
       <section className={classes.graphPanel} aria-label={t('curves.advanced.graph')} aria-disabled={comparing}>
         <div className={classes.graph}>
-          <Group justify="space-between" id='tonal-zone-adjustments'>
-            <SegmentedControl disabled={comparing} value={channel} onChange={value => { const next = CHANNELS.find(c => c === value); if (next) setChannel(next) }}
+          <Group justify="space-between" id='tonal-zone-adjustments' style={{flexDirection: panelPosition === 'right' ? 'row-reverse' : 'row'}}>
+            <SegmentedControl disabled={comparing} value={channel} onChange={value => {
+                  const next = CHANNELS.find(c => c === value); 
+                  if (next) 
+                    setChannel(next)
+                }
+              }
               data={CHANNELS.map(c => ({ value: c, label: t(`curves.${c}`) }))} />
-            <Tooltip label={t('curves.resetChannel')}>
-              <ActionIcon aria-label={t('curves.resetChannel')} variant="subtle"
-                disabled={comparing} onClick={() => {
-                  setDraftCurves(current => ({ ...current, [channel]: IDENTITY_CURVE.map(p => ({ ...p })) }))
-                  setLevels(current => ({ ...current, [channel]: NEUTRAL_LEVELS }))
-                  setZones(current => ({ ...current, [channel]: { ...NEUTRAL_ZONES } }))
-                }}>
-              <IconRefresh size={16} />
-              </ActionIcon>
-            </Tooltip>
+              <Group style={{ flexDirection: panelPosition === 'right' ? 'row-reverse' : 'row'}}>
+                <Tooltip label={t('curves.resetChannel')}>
+                <ActionIcon aria-label={t('curves.resetChannel')} variant="subtle"
+                  disabled={comparing} onClick={() => {
+                    setDraftCurves(current => ({ ...current, [channel]: IDENTITY_CURVE.map(p => ({ ...p })) }))
+                    setLevels(current => ({ ...current, [channel]: NEUTRAL_LEVELS }))
+                    setZones(current => ({ ...current, [channel]: { ...NEUTRAL_ZONES } }))
+                  }}>
+                <IconRefresh size={16} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip
+                label={panelPosition === 'right' ? t('curves.changePositionLeft') : t('curves.changePositionRight')}
+              >
+                <ActionIcon
+                  variant='subtle'
+                  disabled={comparing}
+                  onClick={() => {
+                    setPanelPosition(panelPosition === 'left' ? 'right' : 'left')
+                  }}
+                >
+                { panelPosition === 'left' ?  <IconArrowRight /> : <IconArrowLeft />}
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+            
           </Group>
           <CurveEditor 
             appearance="advanced" 
