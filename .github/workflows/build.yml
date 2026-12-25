@@ -95,6 +95,16 @@ jobs:
             patchelf \
             xdg-utils
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+          run_install: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: pnpm
+
       - name: Build frontend assets
         if: runner.os == 'macOS'
         run: pnpm build
@@ -147,16 +157,6 @@ jobs:
             throw "vcomp140.dll was not staged"
           }
           Get-ChildItem $dest | Select-Object Name, Length
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11
-          run_install: false
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: lts/*
-          cache: pnpm
 
       - uses: dtolnay/rust-toolchain@stable
         with:
