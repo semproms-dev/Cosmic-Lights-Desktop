@@ -73,6 +73,7 @@
     "file": "Archivo",
     "open": "Abrir...",
     "openFile": "Abrir archivo",
+    "openFolder": "Abrir directorio",
     "exportJpg": "Exportar JPG...",
     "fullScreen": "Pantalla completa",
     "exitFullScreen": "Salir de pantalla completa",

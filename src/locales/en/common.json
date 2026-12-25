@@ -73,6 +73,7 @@
     "file": "File",
     "open": "Open...",
     "openFile": "Open file",
+    "openFolder": "Open folder",
     "exportJpg": "Export JPG...",
     "fullScreen": "Full screen",
     "exitFullScreen": "Exit full screen",

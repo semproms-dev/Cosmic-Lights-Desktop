@@ -1,8 +1,9 @@
-import { ActionIcon, Group, Tooltip } from '@mantine/core'
+import { ActionIcon, Group, Menu, Tooltip } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import {
   IconArrowBackUp,
   IconArrowForwardUp,
+  IconFile,
   IconFolderOpen,
   IconHelp,
   IconInfoCircle,
@@ -19,6 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '../../components/window/ConfirmDialog'
 import { useEditorStatus } from '../../editor/editorContext'
 import classes from '../styles/TopNavBar.module.css'
+import type { PhotoLibrary } from '../../editor/usePhotoLibrary'
 
 interface TopNavBarProps {
   onOpenImage: () => void
@@ -28,6 +30,7 @@ interface TopNavBarProps {
   onToggleFullScreen: () => void
   menuPosition: 'left' | 'right'
   navBarPosition: 'top' | 'bottom'
+  photoLibrary: PhotoLibrary
   styleOrder?: number
   disabled?: boolean
 }
@@ -39,6 +42,7 @@ export function TopNavBar({
   fullScreen,
   onToggleFullScreen,
   menuPosition,
+  photoLibrary,
   styleOrder = 0,
   disabled = false,
 }: TopNavBarProps) {
@@ -61,12 +65,6 @@ export function TopNavBar({
   }
 
   const items = [
-    {
-      label: t('topNav.openFile'),
-      icon: IconFolderOpen,
-      onClick: onOpenImage,
-      disabled: isDenoising,
-    },
     {
       label: fullScreen ? t('topNav.exitFullScreen') : t('topNav.fullScreen'),
       icon: fullScreen ? IconMaximizeOff : IconMaximize,
@@ -133,6 +131,28 @@ export function TopNavBar({
         style={{ order: styleOrder }}
       >
         <Group gap="xs" w="100%" justify={menuPosition === 'right' ? 'flex-end' : 'flex-start'}>
+          <Menu>
+            <Menu.Target>
+              <Tooltip key={'File'} label={t('topNav.file')} withArrow position="bottom">
+                <IconFolderOpen size="1.5rem" stroke={1.5} style={ { cursor : 'pointer' }}/>
+              </Tooltip>
+            </Menu.Target>
+
+            <Menu.Dropdown>
+              <Menu.Item onClick={onOpenImage}>
+                <Group>
+                  <IconFile />
+                  {t('topNav.openFile')}
+                </Group>
+              </Menu.Item>
+              <Menu.Item onClick={() => void photoLibrary.runAction('choose-folder')}>
+                <Group>
+                  <IconFolderOpen />
+                  {t('topNav.openFolder')}
+                </Group>
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
           {items.map(({ label, icon: Icon, onClick, disabled: itemDisabled }) => (
             <Tooltip key={label} label={label} withArrow position="bottom">
               <ActionIcon

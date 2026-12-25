@@ -358,6 +358,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                 onToggleFullScreen={toggleFullscreen}
                 menuPosition={preferences.menuPosition}
                 navBarPosition={preferences.navBarPosition}
+                photoLibrary={photoLibrary}
                 styleOrder={preferences.navBarPosition === 'bottom' ? 2 : 0}
                 disabled={previewsLoading}
               />
