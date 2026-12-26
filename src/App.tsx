@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { Combobox, createTheme, Loader, MantineProvider, Menu, Modal, Popover, useMantineColorScheme } from '@mantine/core'
+import { ModalsProvider } from '@mantine/modals'
 import { useReducedMotion } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { PreferencesProvider, usePreferences } from './preferences/PreferencesProvider'
@@ -87,6 +88,7 @@ function AppShell() {
 
   return (
     <MantineProvider theme={theme} defaultColorScheme={colorScheme}>
+      <ModalsProvider>
       <Notifications
         autoClose={8000}
         containerWidth="min(560px, calc(100vw - 2rem))"
@@ -129,6 +131,7 @@ function AppShell() {
         </Suspense>
       </Modal>
       <UserGuidePromptModal />
+      </ModalsProvider>
     </MantineProvider>
   )
 }

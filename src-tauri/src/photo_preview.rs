@@ -339,6 +339,46 @@ fn extract_preview(bytes: &[u8], source_path: &Path) -> Option<Vec<u8>> {
     Some(encoded.into_inner())
 }
 
+/// Largest embedded JPEG for camera detail inspection. Keep filmstrip policy
+/// unchanged; Canon CR3 PRVW must compete with the much smaller EXIF thumbnail.
+pub(crate) fn camera_detail_jpeg(
+    bytes: &[u8],
+    source_path: &Path,
+) -> Option<(Vec<u8>, Option<u32>)> {
+    let exif = if is_cr3_path(source_path) {
+        find_cr3_exif(bytes).or_else(|| read_container_exif(bytes))
+    } else {
+        read_container_exif(bytes)
+    };
+    let mut candidates = Vec::new();
+    if let Some(exif) = &exif {
+        for ifd in [In::PRIMARY, In::THUMBNAIL] {
+            if let Some(jpeg) = find_embedded_jpeg(exif, ifd) {
+                candidates.push((jpeg, ifd));
+            }
+        }
+    }
+    if let Some(jpeg) = find_cr3_preview_jpeg(bytes) {
+        candidates.push((jpeg, In::PRIMARY));
+    }
+    let (jpeg, ifd) = candidates
+        .into_iter()
+        .filter_map(|(jpeg, ifd)| {
+            let (width, height) =
+                image::ImageReader::with_format(Cursor::new(jpeg), ImageFormat::Jpeg)
+                    .into_dimensions()
+                    .ok()?;
+            Some((u64::from(width) * u64::from(height), jpeg, ifd))
+        })
+        .max_by_key(|(pixels, _, _)| *pixels)
+        .map(|(_, jpeg, ifd)| (jpeg, ifd))?;
+    let orientation = exif
+        .as_ref()
+        .and_then(|exif| exif.get_field(Tag::Orientation, ifd))
+        .and_then(|field| field.value.get_uint(0));
+    Some((jpeg.to_vec(), orientation))
+}
+
 fn read_container_exif(bytes: &[u8]) -> Option<Exif> {
     ExifReader::new()
         .read_from_container(&mut Cursor::new(bytes))

@@ -3,6 +3,7 @@ import { useDisclosure } from '@mantine/hooks'
 import {
   IconArrowBackUp,
   IconArrowForwardUp,
+  IconCamera,
   IconFile,
   IconFolderOpen,
   IconHelp,
@@ -47,10 +48,9 @@ export function TopNavBar({
   disabled = false,
 }: TopNavBarProps) {
   const { t } = useTranslation(['common'])
-  const { isDenoising, image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canUndo, canRedo, clearImage, openWelcome, openUserGuide } =
+  const { isDenoising, image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canUndo, canRedo, clearImage, openWelcome, openUserGuide, openImportPictures } =
     useEditorStatus();
-  const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false)
-
+  const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false);
   const confirmWindow = () => {
     openConfirm()
   }
@@ -63,6 +63,17 @@ export function TopNavBar({
     openWelcome()
     clearImage()
   }
+
+  const importWindow = () => {
+    openImportPictures();
+  }
+
+  /*interface MenuItem {
+    label: string,
+    icon: TablerIcon,
+    onClick?: () => void,
+    disabled: boolean
+  }*/
 
   const items = [
     {
@@ -121,6 +132,27 @@ export function TopNavBar({
     }
   ]
 
+  /*const menuItems = [
+    {
+      label: t('topNav.openFile'),
+      icon: IconFile,
+      disabled: isDenoising,
+      onClick: onOpenImage
+    },
+    {
+      label: t('topNav.openFolder'),
+      icon: IconFolderOpen,
+      disabled: isDenoising,
+      onClick: () => void photoLibrary.runAction('choose-folder')
+    },
+    {
+      label: t('topNav.importFromCamera'),
+      icon: IconFile,
+      disabled: isDenoising,
+      onClick: onOpenImage
+    },
+  ]*/
+
   return (
     <>
       <nav
@@ -139,6 +171,11 @@ export function TopNavBar({
             </Menu.Target>
 
             <Menu.Dropdown>
+              {/*menuItems.map(({label, icon: Icon, disabled: itemDisabled, onClick}) => {
+                <Menu.Item onClick={onClick}>
+
+                </Menu.Item>
+              })*/}
               <Menu.Item onClick={onOpenImage}>
                 <Group>
                   <IconFile />
@@ -149,6 +186,12 @@ export function TopNavBar({
                 <Group>
                   <IconFolderOpen />
                   {t('topNav.openFolder')}
+                </Group>
+              </Menu.Item>
+              <Menu.Item onClick={importWindow}>
+                <Group>
+                  <IconCamera />
+                  {t('topNav.importFromCamera')}
                 </Group>
               </Menu.Item>
             </Menu.Dropdown>

@@ -20,6 +20,9 @@ importers:
       '@mantine/hooks':
         specifier: ^9.7.5
         version: 9.7.5(react@19.3.1)
+      '@mantine/modals':
+        specifier: ^9.9.2
+        version: 9.9.2(@mantine/core@9.7.5(@mantine/hooks@9.7.5(react@19.3.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.7.5(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mantine/notifications':
         specifier: ^9.9.1
         version: 9.9.1(@mantine/core@9.7.5(@mantine/hooks@9.7.5(react@19.3.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.7.5(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -29,6 +32,9 @@ importers:
       '@phosphor-icons/react':
         specifier: ^2.1.10
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@redfernelec/tauri-plugin-hid-api':
+        specifier: ^0.2.3
+        version: 0.2.3
       '@tabler/icons-react':
         specifier: ^3.51.0
         version: 3.51.0(react@19.3.1)
@@ -383,6 +389,14 @@ packages:
     peerDependencies:
       react: ^19.2.0
 
+  '@mantine/modals@9.9.2':
+    resolution: {integrity: sha512-fGDUeajeF6kk3+otXVc8hGWDHzzdqSi6W73/xVKSAtX7Fw67gFrrj2CKY9c+xuisyF3sWLGS/yKbuBJbhOcOuA==}
+    peerDependencies:
+      '@mantine/core': 9.9.2
+      '@mantine/hooks': 9.9.2
+      react: ^19.2.0
+      react-dom: ^19.2.0
+
   '@mantine/notifications@9.9.1':
     resolution: {integrity: sha512-nEzq7fzAeqhiwQ38bfZe2jt83FKeUoshbhX/3e3ic5lzrmunmkDyGB64lPe1I5Gll2Qy7Vw1bSsz9ncPeMzCCQ==}
     peerDependencies:
@@ -445,6 +459,9 @@ packages:
 
   '@protobufjs/utf8@1.1.2':
     resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
+
+  '@redfernelec/tauri-plugin-hid-api@0.2.3':
+    resolution: {integrity: sha512-gJGK8JkyCWcE+UpphXgVWDresINpZ9O3/eQbyfmTLsEZn2CprAedhtcZrlzmlMYRGKbJiGTocITGZVwnSkaMAg==}
 
   '@rolldown/binding-android-arm-eabi@1.2.16':
     resolution: {integrity: sha512-ia3DwAs0OsMGS7+IConptSiyk9pEXkOx/AbJ2n/lAGxH3QkWQus1t8d7gnAT38FCU2sQu8lUbeR6AiZFv4JxaA==}
@@ -1681,6 +1698,13 @@ snapshots:
     dependencies:
       react: 19.3.1
 
+  '@mantine/modals@9.9.2(@mantine/core@9.7.5(@mantine/hooks@9.7.5(react@19.3.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.7.5(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@mantine/core': 9.7.5(@mantine/hooks@9.7.5(react@19.3.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@mantine/hooks': 9.7.5(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
   '@mantine/notifications@9.9.1(@mantine/core@9.7.5(@mantine/hooks@9.7.5(react@19.3.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.7.5(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@mantine/core': 9.7.5(@mantine/hooks@9.7.5(react@19.3.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1732,6 +1756,10 @@ snapshots:
   '@protobufjs/pool@1.1.0': {}
 
   '@protobufjs/utf8@1.1.2': {}
+
+  '@redfernelec/tauri-plugin-hid-api@0.2.3':
+    dependencies:
+      '@tauri-apps/api': 2.12.4
 
   '@rolldown/binding-android-arm-eabi@1.2.16':
     optional: true

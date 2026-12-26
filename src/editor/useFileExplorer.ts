@@ -32,6 +32,22 @@ export interface ExplorerRoot {
   path: string
 }
 
+/** USB device details returned by the native filesystem command. */
+export interface UsbDeviceInfo {
+  bus: number
+  address: number
+  vendorId: number
+  productId: number
+  /** Identified as a still-image camera; excludes video-only devices/webcams. */
+  isCamera: boolean
+  /** Mobile includes phones and tablets; MTP alone only proves media support. */
+  kind: 'camera' | 'video' | 'mobile' | 'media' | 'unknown'
+  manufacturer: string | null
+  product: string | null
+  model: string | null
+  modelSource: 'usb' | 'ptp' | 'mtp' | 'ios' | 'catalog' | null
+}
+
 export type ExplorerLocation = 'home' | 'images' | 'recent'
 
 /** Outcome of renaming a directory: its new path, or the failure key. */
@@ -57,6 +73,7 @@ export interface FileExplorer {
   treeChildren: Record<string, ExplorerEntry[]>
   expanded: string[]
   treeLoading: string[]
+  readDevices: () => Promise<UsbDeviceInfo[]>
   toggleNode: (path: string) => void
   loadChildren: (path: string) => Promise<void>
   openPath: (path: string) => Promise<void>
@@ -359,6 +376,21 @@ export function useFileExplorer(enabled = true): FileExplorer {
     if (path !== null) await listDirectory(path)
   }, [listDirectory, path])
 
+  const readDevices = useCallback(async (): Promise<UsbDeviceInfo[]> => {
+    if (!isTauri()) {
+      setErrorKey('folderNav.desktopOnly')
+      return []
+    }
+    try {
+      setErrorKey(null)
+      return await invoke<UsbDeviceInfo[]>('list_usb_devices')
+    } catch (error) {
+      logger.error('could not read USB devices', error)
+      setErrorKey('folderNav.loadError')
+      return []
+    }
+  }, [])
+
   const createDirectory = useCallback(async (parentPath: string, name: string): Promise<string | null> => {
     if (!isTauri() || !isBrowsableDirectory(parentPath)) return null
     const trimmed = name.trim()
@@ -502,6 +534,7 @@ export function useFileExplorer(enabled = true): FileExplorer {
       treeChildren,
       expanded,
       treeLoading,
+      readDevices,
       toggleNode,
       loadChildren,
       openPath,
@@ -514,7 +547,7 @@ export function useFileExplorer(enabled = true): FileExplorer {
       renameDirectory,
       deleteDirectory,
     }),
-    [path, entries, breadcrumbs, recent, loading, errorKey, navigation, roots, treeChildren, expanded, treeLoading, toggleNode, loadChildren, openPath, openLocation, goBack, goForward, goUp, refresh, createDirectory, renameDirectory, deleteDirectory],
+    [path, entries, breadcrumbs, recent, loading, errorKey, navigation, roots, treeChildren, expanded, treeLoading, toggleNode, loadChildren, openPath, openLocation, goBack, goForward, goUp, refresh, createDirectory, renameDirectory, deleteDirectory, readDevices],
   )
 }
 

@@ -357,6 +357,8 @@ export interface EditorState {
   userGuideOpened: boolean
   openUserGuide: () => void
   closeUserGuide: () => void
+  openImportPictures: () => void
+  closeImportPictures: () => void
 }
 
 /**
@@ -394,6 +396,7 @@ export interface EditorStatusState {
   refiningMaskId: string | null
   showWelcome: boolean
   userGuideOpened: boolean
+  importPicturesOpened: boolean
   editedPaths: ReadonlySet<string>
   activePhotoPath: string | null
   activePhotoEdited: boolean
@@ -417,6 +420,8 @@ export interface EditorStatusState {
   flushActivePhoto: EditorState['flushActivePhoto']
   rekeyPhotoPath: EditorState['rekeyPhotoPath']
   rekeyPhotoFolder: EditorState['rekeyPhotoFolder']
+  openImportPictures: EditorState['openImportPictures']
+  closeImportPictures: EditorState['closeImportPictures']
 }
 
 export const EditorContext = createContext<EditorState | null>(null)

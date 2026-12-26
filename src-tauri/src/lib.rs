@@ -1,3 +1,6 @@
+mod camera_importer;
+mod device_catalog;
+mod devices;
 mod filesystem;
 mod nlm;
 mod photo_preview;
@@ -36,6 +39,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_hid::init())
         .on_window_event(|_window, _event| {
             #[cfg(target_os = "linux")]
             close_without_teardown(_event);
@@ -43,6 +47,14 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             greet,
             grant_photo_directory,
+            devices::list_usb_devices,
+            camera_importer::import_camera_images,
+            camera_importer::import_selected_camera_images,
+            camera_importer::analyze_camera_images,
+            camera_importer::list_camera_images,
+            camera_importer::get_camera_thumbnails,
+            camera_importer::get_camera_image_detail,
+            camera_importer::delete_camera_image,
             filesystem::create_directory,
             filesystem::delete_directory,
             filesystem::rename_directory,
