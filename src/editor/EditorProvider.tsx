@@ -125,8 +125,11 @@ export function EditorProvider({ children }: EditorProviderProps) {
   const openWelcome = () => setShowWelcome(true)
   const closeWelcome = () => setShowWelcome(false)
   const [userGuideOpened, setUserGuideOpened] = useState(false)
+  const [importPicturesOpened, setOpenImportPictures] = useState(false);
   const openUserGuide = () => setUserGuideOpened(true)
   const closeUserGuide = () => setUserGuideOpened(false)
+  const openImportPictures = () => setOpenImportPictures(true);
+  const closeImportPictures = () => setOpenImportPictures(false);
 
   // Edit settings copied from a photo. Lives outside the store: it is a UI
   // clipboard, not an edit of the open image, and must survive photo switches.
@@ -1015,6 +1018,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
     flushActivePhoto,
     rekeyPhotoPath,
     rekeyPhotoFolder,
+    openImportPictures,
+    closeImportPictures
   })
   statusActions.current = {
     setBrush,
@@ -1035,6 +1040,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
     flushActivePhoto,
     rekeyPhotoPath,
     rekeyPhotoFolder,
+    openImportPictures,
+    closeImportPictures
   }
 
   const statusValue = useMemo(
@@ -1060,6 +1067,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
       activePhotoEdited,
       trashCount,
       hasCopiedAdjustments,
+      importPicturesOpened,
       loadImage: (
         source: Parameters<typeof loadImage>[0],
         isCurrent?: Parameters<typeof loadImage>[1],
@@ -1076,6 +1084,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
       closeWelcome: () => statusActions.current.closeWelcome(),
       openWelcome: () => statusActions.current.openWelcome(),
       openUserGuide: () => statusActions.current.openUserGuide(),
+      openImportPictures: () => statusActions.current.openImportPictures(),
+      closeImportPictures: () => statusActions.current.closeImportPictures(),
       closeUserGuide: () => statusActions.current.closeUserGuide(),
       refreshTrashCount: () => statusActions.current.refreshTrashCount(),
       syncEditedPaths: (paths: string[]) => statusActions.current.syncEditedPaths(paths),
@@ -1106,6 +1116,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
       activePhotoEdited,
       trashCount,
       hasCopiedAdjustments,
+      importPicturesOpened,
     ],
   )
 
@@ -1215,6 +1226,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
         userGuideOpened,
         openUserGuide,
         closeUserGuide,
+        openImportPictures,
+        closeImportPictures
       }}
     >
       <EditorStatusContext value={statusValue}>

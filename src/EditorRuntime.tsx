@@ -38,6 +38,7 @@ import type { TrashBulkRequest } from './navigation/panels/TrashPanel'
 import { notifyPhotosRestored, restoreTrashBatch, trashErrorMessage, type TrashProgress, type TrashEntry } from './editor/trash'
 import { logger } from './logger'
 import { TrashOperationProgress } from './components/window/TrashOperationProgress'
+import { ImportModalPictures } from './components/modals/ImportModalPictures'
 
 function ColorSchemeSync({ appearance }: { appearance: 'light' | 'dark' | 'auto' }) {
   const { setColorScheme } = useMantineColorScheme()
@@ -91,6 +92,9 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
     openResetDialog,
     undo,
     redo,
+    importPicturesOpened,
+    openImportPictures,
+    closeImportPictures
   } = useEditorStatus()
   const photoLibrary = usePhotoLibrary()
   const [explorerReady, setExplorerReady] = useState(startupAction === 'empty')
@@ -503,6 +507,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
             <SettingsModal compact={showWelcome} />
           </Modal>
           <UserGuideModal opened={userGuideOpened} onClose={closeUserGuide} />
+          <ImportModalPictures opened={importPicturesOpened} onClose={closeImportPictures} />
         </PhotoActionsProvider>
       </ContextMenuProvider>
   )

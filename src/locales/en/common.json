@@ -72,6 +72,7 @@
   "topNav": {
     "file": "File",
     "open": "Open...",
+    "importFromCamera": "Import pictures",
     "openFile": "Open file",
     "openFolder": "Open folder",
     "exportJpg": "Export JPG...",
@@ -85,6 +86,9 @@
     "settings": "Settings",
     "about": "About",
     "close": "Close image"
+  },
+  "importModalPictures": {
+    "title": "Import pictures"
   },
   "topNavbar": {
     "userGuide": "User guide"

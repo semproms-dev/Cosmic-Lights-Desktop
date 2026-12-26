@@ -71,6 +71,7 @@
   "topNav": {
     "file": "Fitxer",
     "open": "Obre...",
+    "importFromCamera": "Extrau imatges",
     "openFile": "Obre el fitxer",
     "openFolder": "Obre el directori",
     "exportJpg": "Exporta JPG...",
@@ -84,6 +85,9 @@
     "settings": "Configuració",
     "about": "Quant a",
     "close": "Tanca la imatge"
+  },
+  "importModalPictures": {
+    "title": "Extrau imatges"
   },
   "topNavbar": {
     "userGuide": "Guia d’usuari"

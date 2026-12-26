@@ -29,6 +29,9 @@ importers:
       '@phosphor-icons/react':
         specifier: ^2.1.10
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@redfernelec/tauri-plugin-hid-api':
+        specifier: ^0.2.3
+        version: 0.2.3
       '@tabler/icons-react':
         specifier: ^3.51.0
         version: 3.51.0(react@19.3.1)
@@ -445,6 +448,9 @@ packages:
 
   '@protobufjs/utf8@1.1.2':
     resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
+
+  '@redfernelec/tauri-plugin-hid-api@0.2.3':
+    resolution: {integrity: sha512-gJGK8JkyCWcE+UpphXgVWDresINpZ9O3/eQbyfmTLsEZn2CprAedhtcZrlzmlMYRGKbJiGTocITGZVwnSkaMAg==}
 
   '@rolldown/binding-android-arm-eabi@1.2.16':
     resolution: {integrity: sha512-ia3DwAs0OsMGS7+IConptSiyk9pEXkOx/AbJ2n/lAGxH3QkWQus1t8d7gnAT38FCU2sQu8lUbeR6AiZFv4JxaA==}
@@ -1732,6 +1738,10 @@ snapshots:
   '@protobufjs/pool@1.1.0': {}
 
   '@protobufjs/utf8@1.1.2': {}
+
+  '@redfernelec/tauri-plugin-hid-api@0.2.3':
+    dependencies:
+      '@tauri-apps/api': 2.12.4
 
   '@rolldown/binding-android-arm-eabi@1.2.16':
     optional: true
