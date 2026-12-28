@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { invoke } from '@tauri-apps/api/core'
+import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import packageJson from '../../package.json'
 import { logger } from '../logger'
@@ -476,6 +476,7 @@ export function McpBridge({ photos, presets }: McpBridgeProps) {
   presetRef.current = presets
 
   useEffect(() => {
+    if (!isTauri()) return
     let cancelled = false
     let unlisten: UnlistenFn | undefined
     let queue = Promise.resolve()
@@ -518,6 +519,8 @@ export function McpBridge({ photos, presets }: McpBridgeProps) {
       void invoke('mcp_ready', { ready: true }).catch((error) => {
         logger.error('MCP could not mark the bridge as ready', error)
       })
+    }).catch((error) => {
+      logger.error('MCP could not install the editor listener', error)
     })
 
     return () => {

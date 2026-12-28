@@ -105,7 +105,7 @@ The web version connects to its host to load the app and its assets. External we
 
 ## Development
 
-Install Node.js, pnpm, the Rust toolchain and the platform dependencies required by [Tauri 2](https://v2.tauri.app/start/prerequisites/). CI uses pnpm 11 and the current Node.js LTS release. On Linux, the build workflow lists the required GTK and WebKit packages; macOS builds use OpenMP (`brew install libomp`). See [the build workflow](.github/workflows/build.yml) for the platform-specific setup.
+Install Node.js, pnpm, Bun 1.3.5 or newer (for the bundled MCP executable), the Rust toolchain and the platform dependencies required by [Tauri 2](https://v2.tauri.app/start/prerequisites/). CI uses pnpm 11 and the current Node.js LTS release. On Linux, the build workflow lists the required GTK and WebKit packages; macOS builds use OpenMP (`brew install libomp`). See [the build workflow](.github/workflows/build.yml) for the platform-specific setup.
 
 From this directory, install dependencies and start the desktop app:
 
@@ -176,6 +176,9 @@ pnpm install --frozen-lockfile
 pnpm test
 pnpm typecheck
 pnpm test:coverage
+pnpm mcp:test
+pnpm mcp:standalone
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 `pnpm test:watch` runs Vitest in interactive mode. Tests are located in

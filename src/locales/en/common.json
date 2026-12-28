@@ -218,13 +218,6 @@
       "canvasActions": "Use Ctrl + wheel to zoom, then drag to pan around the enlarged image. The main toolbar lets you switch between the original and edited image, undo, redo, reset the edits and view the image full screen."
     },
     "settings": {
-    "mcpDescription": "Connect an MCP client to the running editor.",
-    "mcpUnavailable": "MCP unavailable",
-    "mcpInstructions": "Copy this configuration into your MCP client.",
-    "mcpConfig": "MCP configuration",
-    "mcpLoading": "Loading…",
-    "mcpCopied": "Copied",
-    "mcpCopy": "Copy configuration",
       "title": "Settings",
       "description": "The General tab of the Settings panel lets you adapt Cosmic Lights to the way you work. Choose where the editing panels, the file explorer, the menu and the navigation bar sit, pick the light, dark or automatic appearance and a colour theme, adjust the interface font size and toggle the helper labels.",
       "panelAlt": "Settings panel",
@@ -405,6 +398,13 @@
     "mixLum": "Luminance"
   },
   "settings": {
+    "mcpDescription": "Connect an MCP client to the running editor.",
+    "mcpUnavailable": "MCP unavailable",
+    "mcpInstructions": "Copy this configuration into your MCP client.",
+    "mcpConfig": "MCP configuration",
+    "mcpLoading": "Loading…",
+    "mcpCopied": "Copied",
+    "mcpCopy": "Copy configuration",
     "general": "General",
     "language": "Language",
     "help": "Helpers",

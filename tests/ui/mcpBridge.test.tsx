@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   editor: {} as Record<string, unknown>,
   unlisten: vi.fn(),
 }))
-vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }))
+vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke, isTauri: () => true }))
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(async (_event, handler) => {
   mocks.listener = handler
   return mocks.unlisten
