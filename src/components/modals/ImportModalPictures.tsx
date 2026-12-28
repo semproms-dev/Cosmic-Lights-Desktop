@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Checkbox, Group, Modal, Paper, Progress, Stack, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Checkbox, Group, Modal, Paper, Progress, Stack, Text, TextInput, Tooltip } from '@mantine/core'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type UsbDeviceInfo, useFileExplorer } from '../../editor/useFileExplorer'
@@ -362,6 +362,12 @@ export function ImportModalPictures({
         )}
         {manualDevice && (
           <Stack gap="sm">
+            <TextInput
+              label={t('importModalPictures.searchImages')}
+              value={imageFilter}
+              disabled={importingDevice !== null}
+              onChange={(event) => { setImageFilter(event.currentTarget.value); setImageIndex(0) }}
+            />
             <Checkbox
               label={t('importModalPictures.selectAllResults')}
               checked={filteredImages.length > 0 && selectedVisible === filteredImages.length}
@@ -379,6 +385,9 @@ export function ImportModalPictures({
                 })
               }}
             />
+            <Text size="sm" c="dimmed" aria-live="polite">
+              {t('importModalPictures.selectedCount', { selected: selectedImages.size, total: cameraImages.length })}
+            </Text>
             <CameraImageCarousel
               images={filteredImages}
               index={currentImageIndex}
