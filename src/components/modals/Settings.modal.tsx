@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { General } from './screen/General.screen.modal'
 import { Language } from './screen/Language.screen.modal'
+import { Mcp } from './screen/Mcp.screen.modal'
 import { Accessibility } from './screen/Accessibility.screen.modal'
 import classes from './Settings.modal.module.css'
 
@@ -16,6 +17,7 @@ export function SettingsModal({ compact = false }: { compact?: boolean }) {
         <Tabs.Tab value="general" className={classes.tab}>
           {compact ? t('settings.appearance') : t('settings.general')}
         </Tabs.Tab>
+        {!compact && <Tabs.Tab value="mcp" className={classes.tab}>MCP</Tabs.Tab>}
         {compact && <Tabs.Tab value="language" className={classes.tab}>{t('settings.language')}</Tabs.Tab>}
         {!compact && <Tabs.Tab value="accessibility" className={classes.tab}>{t('settings.accessibility')}</Tabs.Tab>}
       </Tabs.List>
@@ -23,6 +25,11 @@ export function SettingsModal({ compact = false }: { compact?: boolean }) {
         <General compact={compact} />
       </Tabs.Panel>
 
+      {!compact && (
+        <Tabs.Panel value="mcp" className={classes.panel} data-visible={activeTab === 'mcp'} aria-hidden={activeTab !== 'mcp'} inert={activeTab !== 'mcp'}>
+          <Mcp />
+        </Tabs.Panel>
+      )}
       {compact && (
         <Tabs.Panel value="language" className={classes.panel} data-visible={activeTab === 'language'} aria-hidden={activeTab !== 'language'} inert={activeTab !== 'language'}>
           <Language />

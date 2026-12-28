@@ -83,6 +83,7 @@ pub fn run() {
             trash::restore_photos_from_trash,
             trash::delete_trash_entry,
             trash::empty_trash,
+            mcp_bridge::mcp_server_path,
             mcp_bridge::mcp_ready,
             mcp_bridge::mcp_respond,
             mcp_bridge::mcp_write_file

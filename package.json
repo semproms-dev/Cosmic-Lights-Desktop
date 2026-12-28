@@ -15,7 +15,9 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "test:ui": "vitest run --project ui",
     "mcp:build": "pnpm --filter @cosmiclights/mcp-server build",
-    "mcp:start": "node packages/mcp-server/dist/index.js"
+    "mcp:start": "node packages/mcp-server/dist/index.js",
+    "mcp:standalone": "node packages/mcp-server/build-standalone.mjs",
+    "mcp:test": "pnpm mcp:build && node --test packages/mcp-server/test/*.test.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.2.0",

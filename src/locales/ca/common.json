@@ -217,6 +217,13 @@
       "canvasActions": "Fes servir Ctrl + roda per apropar o allunyar i arrossega per desplaçar-te per la imatge ampliada. La barra principal permet alternar entre l’original i l’edició, desfer, refer, restablir els ajustos i obrir la imatge a pantalla completa."
     },
     "settings": {
+    "mcpDescription": "Connecta un client MCP a l’editor obert.",
+    "mcpUnavailable": "MCP no disponible",
+    "mcpInstructions": "Copia aquesta configuració al teu client MCP.",
+    "mcpConfig": "Configuració MCP",
+    "mcpLoading": "Carregant…",
+    "mcpCopied": "Copiat",
+    "mcpCopy": "Copiar configuració",
       "title": "Configuració",
       "description": "La pestanya General del tauler de configuració et permet adaptar Cosmic Lights a la teva manera de treballar. Tria on se situen els taulers d’edició, l’explorador de fitxers, el menú i la barra de navegació; selecciona l’aparença clara, fosca o automàtica i un tema de color; ajusta la mida de la font de la interfície i activa o desactiva les etiquetes d’ajuda.",
       "panelAlt": "Tauler de configuració",

@@ -45,3 +45,6 @@ coverage/
 /.claude/skills/
 /.qwen/skills/
 /skills-lock.json
+
+# Compiled MCP sidecar (rebuilt for each target).
+src-tauri/binaries/

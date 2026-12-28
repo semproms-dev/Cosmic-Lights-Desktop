@@ -218,6 +218,13 @@
       "canvasActions": "Usa Ctrl + rueda para acercar o alejar y arrastra para desplazarte por la imagen ampliada. La barra principal permite alternar entre el original y la edición, deshacer, rehacer, reiniciar los ajustes y abrir la imagen a pantalla completa."
     },
     "settings": {
+    "mcpDescription": "Conecta un cliente MCP al editor abierto.",
+    "mcpUnavailable": "MCP no disponible",
+    "mcpInstructions": "Copia esta configuración en tu cliente MCP.",
+    "mcpConfig": "Configuración MCP",
+    "mcpLoading": "Cargando…",
+    "mcpCopied": "Copiado",
+    "mcpCopy": "Copiar configuración",
       "title": "Configuración",
       "description": "La pestaña General del panel de configuración te permite adaptar Cosmic Lights a tu forma de trabajar. Elige dónde se sitúan los paneles de edición, el explorador de archivos, el menú y la barra de navegación; selecciona la apariencia clara, oscura o automática y un tema de color; ajusta el tamaño de fuente de la interfaz y activa o desactiva las etiquetas de ayuda.",
       "panelAlt": "Panel de configuración",

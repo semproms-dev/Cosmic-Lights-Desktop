@@ -134,7 +134,12 @@ export function registerTools(server: McpServer): void {
       description: 'Replace the control points of one tone-curve channel. Points use 0-255 coordinates; the identity curve is (0,0) to (255,255).',
       inputSchema: z.object({
         channel: z.enum(['rgb', 'red', 'green', 'blue']),
-        points: z.array(z.object({ x: z.number(), y: z.number() })),
+        points: z.array(z.object({
+          x: z.number().min(0).max(255), y: z.number().min(0).max(255),
+        })).min(2).max(256).refine((points) =>
+          points[0].x === 0 && points[points.length - 1].x === 255
+          && points.every((point, index) => index === 0 || point.x > points[index - 1].x),
+        { message: 'Curve x coordinates must increase strictly from 0 to 255' }),
         commit: z.boolean().optional(),
       }),
       annotations: WRITES,

@@ -10,7 +10,9 @@ proceso del servidor y todos hablan con la misma instancia de la app.
 
 ## Requisitos
 
-- Node.js 20 o superior.
+- Para ejecutar la versión JavaScript: Node.js 20 o superior.
+- Para compilar la aplicación con el ejecutable MCP incluido: Bun 1.3.5 o superior.
+  Los instaladores generados no necesitan Node ni Bun en el equipo del usuario.
 - Cosmic Lights abierto con la versión que incluye el puente MCP y ya dentro
   del editor (pulsa **Continuar**, **Abrir carpeta** o **Empezar vacío**; en la
   pantalla de bienvenida el puente todavía no está listo).
@@ -32,6 +34,29 @@ manualmente (no imprime nada: el protocolo usa stdout):
 ```bash
 pnpm mcp:start
 ```
+
+## Ejecutable incluido en la aplicación
+
+`pnpm tauri dev` y `pnpm tauri build` compilan primero el sidecar MCP con Bun.
+También se puede generar por separado con `pnpm mcp:standalone`; antes de usar
+Cargo directamente hay que ejecutar este comando una vez. El ejecutable se
+empaqueta mediante `bundle.externalBin` y **Ajustes → MCP** permite copiar la
+configuración con su ruta absoluta. Si falta, la pantalla muestra el error.
+Los builds cruzados usan `TAURI_ENV_TARGET_TRIPLE` (o
+`COSMICLIGHTS_RUST_TARGET` para compilaciones manuales).
+
+## Comprobaciones
+
+```bash
+pnpm mcp:test
+pnpm test:ui -- tests/ui/mcpBridge.test.tsx tests/ui/mcpFolder.test.tsx
+cargo test --offline --manifest-path src-tauri/Cargo.toml --lib mcp_bridge
+```
+
+La prueba de protocolo lanza el servidor stdio real y un puente HTTP local de
+prueba. Para repetirla contra el sidecar compilado, define
+`MCP_TEST_EXECUTABLE` con su ruta absoluta antes de ejecutar
+`node --test packages/mcp-server/test/server.test.mjs`.
 
 ## Configuración del cliente
 
@@ -88,7 +113,7 @@ puerto y el token del archivo que escribe la app.
   pedir confirmación.
 - `cosmiclights_export` y `cosmiclights_create_directory` solo pueden escribir
   dentro de carpetas que ya hayas abierto en la app.
-- No hay transporte HTTP ni OAuth: el único canal es stdio.
+- El transporte MCP público es stdio; internamente usa un puente HTTP con token en loopback.
 
 ## Herramientas
 
@@ -118,3 +143,12 @@ cliente.
 - `COSMICLIGHTS_MCP_ENDPOINT_FILE`: ruta alternativa al `mcp-bridge.json`.
 - `COSMICLIGHTS_MCP_URL`: URL alternativa del puente.
 - `COSMICLIGHTS_MCP_TOKEN`: token alternativo.
+
+## Comportamiento del puente
+
+El puente atiende hasta ocho peticiones HTTP en paralelo. Las operaciones del
+editor se ejecutan en cola para evitar que un cambio de foto interfiera con una
+exportación o un denoise; la cancelación del denoise pasa por fuera de esa cola.
+Un cliente desconectado no detiene el servicio. Las curvas requieren entre dos
+y 256 puntos, extremos x=0 y x=255 y coordenadas finitas y ordenadas; abrir una
+carpeta devuelve el inventario nuevo o un error explícito.

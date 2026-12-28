@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 
-const target = process.env.COSMICLIGHTS_RUST_TARGET ?? rustTarget()
+const target = process.env.COSMICLIGHTS_RUST_TARGET ?? process.env.TAURI_ENV_TARGET_TRIPLE ?? rustTarget()
 const bunTarget = process.env.COSMICLIGHTS_BUN_TARGET ?? bunTargetFor(target)
 const extension = target.includes('windows') ? '.exe' : ''
 const outfile = resolve(`src-tauri/binaries/cosmiclights-mcp-${target}${extension}`)
