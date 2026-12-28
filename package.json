@@ -16,6 +16,7 @@
     "test:ui": "vitest run --project ui",
     "mcp:build": "pnpm --filter @cosmiclights/mcp-server build",
     "mcp:start": "node packages/mcp-server/dist/index.js",
+    "mcp:standalone:dev": "node packages/mcp-server/build-standalone.mjs",
     "mcp:standalone": "node packages/mcp-server/build-standalone.mjs",
     "mcp:test": "pnpm mcp:build && node --test packages/mcp-server/test/*.test.mjs"
   },

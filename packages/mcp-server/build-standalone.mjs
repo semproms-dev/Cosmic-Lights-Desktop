@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
+import { accessSync, constants } from 'node:fs'
 
 const target = process.env.COSMICLIGHTS_RUST_TARGET ?? process.env.TAURI_ENV_TARGET_TRIPLE ?? rustTarget()
 const bunTarget = process.env.COSMICLIGHTS_BUN_TARGET ?? bunTargetFor(target)
@@ -8,7 +9,8 @@ const extension = target.includes('windows') ? '.exe' : ''
 const outfile = resolve(`src-tauri/binaries/cosmiclights-mcp-${target}${extension}`)
 
 await mkdir(resolve('src-tauri/binaries'), { recursive: true })
-const result = spawnSync('bun', [
+const bun = process.env.BUN ?? 'bun'
+const result = spawnSync(bun, [
   'build',
   'packages/mcp-server/src/index.ts',
   '--compile',
@@ -16,6 +18,21 @@ const result = spawnSync('bun', [
   `--outfile=${outfile}`,
 ], { stdio: 'inherit' })
 
+if (result.error?.code === 'ENOENT') {
+  // `tauri dev` should remain usable on machines that only have Node/pnpm.
+  // A previously built sidecar is sufficient for development; release builds
+  // still fail below when there is no sidecar to package.
+  try {
+    accessSync(outfile, constants.X_OK)
+    console.warn(`Bun was not found; reusing existing MCP sidecar: ${outfile}`)
+    process.exit(0)
+  } catch {
+    throw new Error(
+      `Bun is required to build the MCP sidecar, but was not found in PATH. `
+      + `Install Bun 1.3.5+ or set BUN=/path/to/bun. Expected output: ${outfile}`,
+    )
+  }
+}
 if (result.error) throw result.error
 if (result.status !== 0) process.exit(result.status ?? 1)
 
