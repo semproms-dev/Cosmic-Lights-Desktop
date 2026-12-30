@@ -20,7 +20,7 @@ test('tonal markers start neutral and cannot cross each other', () => {
   expect(onChange).toHaveBeenLastCalledWith({ shadows: 0.499, midtones: 0.5, highlights: 0.501 })
 })
 
-test('numeric values, sliders and markers stay synchronized with bounded values', () => {
+test('numeric values, sliders and markers stay synchronized with bounded values', async () => {
   const onChange = vi.fn()
   renderUi(<TonalRange onChange={onChange} />)
   const marker = screen.getByRole('slider', { name: 'Punto negro' })
@@ -29,10 +29,10 @@ test('numeric values, sliders and markers stay synchronized with bounded values'
   fireEvent.change(number, { target: { value: '0.2' } })
   expect(marker).toHaveAttribute('aria-valuenow', '0.2')
   expect(slider).toHaveAttribute('aria-valuenow', '0.2')
-  setSlider(slider, 0.3)
+  await setSlider(slider, 0.3)
   expect(marker).toHaveAttribute('aria-valuenow', '0.3')
   expect(number).toHaveValue('0.300')
-  setSlider(marker, 0.1)
+  await setSlider(marker, 0.1)
   expect(number).toHaveValue('0.100')
   expect(slider).toHaveAttribute('aria-valuenow', '0.1')
   fireEvent.change(number, { target: { value: '1' } })

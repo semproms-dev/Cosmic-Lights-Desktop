@@ -25,10 +25,10 @@ function Harness() {
 }
 const preview = (): Curves => JSON.parse(screen.getByTestId('preview').textContent ?? '{}')
 
-test('live draft, before/after, cancel and reopen leave editor curves untouched', () => {
+test('live draft, before/after, cancel and reopen leave editor curves untouched', async () => {
   renderUi(<Harness />)
   const initial = preview()
-  setSlider(screen.getByRole('slider', { name: 'Punto medio' }), 0.7)
+  await setSlider(screen.getByRole('slider', { name: 'Punto medio' }), 0.7)
   const edited = preview()
   expect(edited).not.toEqual(initial)
   expect(editor.setCurve).not.toHaveBeenCalled()
@@ -43,9 +43,9 @@ test('live draft, before/after, cancel and reopen leave editor curves untouched'
   expect(preview()).toEqual(initial)
 }, 10000)
 
-test('apply saves the previewed channels and commits exactly once', () => {
+test('apply saves the previewed channels and commits exactly once', async () => {
   renderUi(<Harness />)
-  setSlider(screen.getByRole('slider', { name: 'Punto negro' }), 0.1)
+  await setSlider(screen.getByRole('slider', { name: 'Punto negro' }), 0.1)
   const expected = preview()
   fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios' }))
   expect(editor.setCurve).toHaveBeenCalledTimes(4)
@@ -54,9 +54,9 @@ test('apply saves the previewed channels and commits exactly once', () => {
 })
 
 
-test('Escape discards the draft without committing', () => {
+test('Escape discards the draft without committing', async () => {
   renderUi(<Harness />)
-  setSlider(screen.getByRole('slider', { name: 'Punto medio' }), 0.7)
+  await setSlider(screen.getByRole('slider', { name: 'Punto medio' }), 0.7)
   fireEvent.keyDown(document.body, { key: 'Escape', code: 'Escape' })
   fireEvent.click(screen.getByRole('button', { name: 'Seguir editando' }))
   expect(screen.getByTestId('preview')).toBeInTheDocument()
@@ -87,7 +87,7 @@ test('apply and reopen preserves the curve without exposing its samples as handl
   editor.setCurve.mockReset()
 }, 10000)
 
-test('numeric and slider edits update preview and are discarded on cancel', () => {
+test('numeric and slider edits update preview and are discarded on cancel', async () => {
   renderUi(<Harness />)
   const initial = preview()
   fireEvent.change(screen.getByRole('textbox', { name: 'Punto medio: valor' }), { target: { value: '0.6' } })
@@ -95,7 +95,7 @@ test('numeric and slider edits update preview and are discarded on cancel', () =
   expect(numericPreview).not.toEqual(initial)
   expect(screen.getByRole('slider', { name: 'Punto medio' })).toHaveAttribute('aria-valuenow', '0.6')
   expect(screen.getByRole('slider', { name: 'Punto medio: deslizador' })).toHaveAttribute('aria-valuenow', '0.6')
-  setSlider(screen.getByRole('slider', { name: 'Punto blanco: deslizador' }), 0.8)
+  await setSlider(screen.getByRole('slider', { name: 'Punto blanco: deslizador' }), 0.8)
   expect(preview()).not.toEqual(numericPreview)
   expect(screen.getByRole('textbox', { name: 'Punto blanco: valor' })).toHaveValue('0.800')
   expect(editor.setCurve).not.toHaveBeenCalled()
@@ -105,11 +105,11 @@ test('numeric and slider edits update preview and are discarded on cancel', () =
   expect(preview()).toEqual(initial)
 })
 
-test('zone sliders and numbers preview live, preserve per-channel values and reopen without double application', () => {
+test('zone sliders and numbers preview live, preserve per-channel values and reopen without double application', async () => {
   editor.setCurve.mockImplementation((channel, points) => { editor.curves = { ...editor.curves, [channel]: points } })
   renderUi(<Harness />)
   const initial = preview()
-  setSlider(screen.getByRole('slider', { name: 'Luces: deslizador' }), 40)
+  await setSlider(screen.getByRole('slider', { name: 'Luces: deslizador' }), 40)
   expect(preview()).not.toEqual(initial)
   expect(screen.getByRole('textbox', { name: 'Luces: valor' })).toHaveValue('40')
   fireEvent.change(screen.getByRole('textbox', { name: 'Sombras: valor' }), { target: { value: '-30' } })
