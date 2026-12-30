@@ -39,6 +39,9 @@ jobs:
             libayatana-appindicator3-dev \
             librsvg2-dev \
             libssl-dev \
+            libudev-dev \
+            libusb-1.0-0-dev \
+            pkg-config \
             patchelf \
             xdg-utils
       - run: pnpm install --frozen-lockfile
@@ -101,6 +104,9 @@ jobs:
             libayatana-appindicator3-dev \
             librsvg2-dev \
             libssl-dev \
+            libudev-dev \
+            libusb-1.0-0-dev \
+            pkg-config \
             patchelf \
             xdg-utils
 
