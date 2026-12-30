@@ -14,7 +14,11 @@ vi.mock('../../src/editor/editorContext', () => ({ useEditor: () => editor }))
 vi.mock('../../src/components/modals/AdvancedCurvesPreview', () => ({
   AdvancedCurvesPreview: ({ previewCurves }: { previewCurves: Curves }) => <output data-testid="preview">{JSON.stringify(previewCurves)}</output>,
 }))
-beforeEach(() => { editor.curves = buildDefaultCurves() })
+beforeEach(() => {
+  editor.curves = buildDefaultCurves()
+  editor.setCurve.mockReset()
+  editor.commit.mockReset()
+})
 function Harness() {
   const [opened, setOpened] = useState(true)
   return <><button onClick={() => setOpened(true)}>Reopen</button><AdvancedCurvesModal opened={opened} onClose={() => setOpened(false)} /></>
@@ -67,9 +71,11 @@ test('Escape discards the draft without committing', () => {
 test('apply and reopen preserves the curve without exposing its samples as handles', () => {
   editor.setCurve.mockImplementation((channel, points) => { editor.curves = { ...editor.curves, [channel]: points } })
   const { container } = renderUi(<Harness />)
-  setSlider(screen.getByRole('slider', { name: 'Punto medio' }), 0.7)
-  setSlider(screen.getByRole('slider', { name: 'Punto negro' }), 0.1)
-  setSlider(screen.getByRole('slider', { name: 'Punto blanco' }), 0.9)
+  // This workflow checks persistence, not keyboard stepping. Set the levels
+  // directly instead of rendering the workspace for 400 arrow-key events.
+  fireEvent.change(screen.getByRole('textbox', { name: 'Punto medio: valor' }), { target: { value: '0.7' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Punto negro: valor' }), { target: { value: '0.1' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Punto blanco: valor' }), { target: { value: '0.9' } })
   const edited = preview()
   fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios' }))
   fireEvent.click(screen.getByRole('button', { name: 'Reopen' }))
