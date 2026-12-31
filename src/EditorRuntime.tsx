@@ -78,6 +78,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
     isDenoising,
     canUndo,
     canRedo,
+    canResetImage,
     masks,
     activeMaskId,
     maskOverlayHidden,
@@ -141,7 +142,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
 
   useHotkeys([
     ['mod+O', () => { if (!previewsLoading && !isDenoising) fileInputRef.current?.click() }],
-    ['mod+shift+R', () => { if (canUndo && !isDenoising) openResetDialog() }],
+    ['mod+shift+R', () => { if (canResetImage && !isDenoising) openResetDialog() }],
     ['mod+Z', () => { if (canUndo && !isDenoising) undo() }],
     ['mod+shift+Z', () => { if (canRedo && !isDenoising) redo() }],
     ['?', () => setActiveTool('shortcuts')],

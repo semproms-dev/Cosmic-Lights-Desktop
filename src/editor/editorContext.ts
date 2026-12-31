@@ -19,6 +19,8 @@ import type { MaskAlphaCache, MaskStatus } from './segmentation/types'
 import type { Orientation, TurnDirection } from './rotation'
 import type { Geometry } from './geometry'
 import type { HistoryEntry } from './historyDiff'
+import type { HistoryMergePlan, MergeResolutions } from './historyMerge'
+import type { HistoryBranch } from './editorHistory'
 // import type { EditSnapshot } from './sidecar'
 
 /**
@@ -168,6 +170,8 @@ export interface EditorState {
   openResetDialog: () => void
   /** Closes the reset-confirmation dialog. */
   closeResetDialog: () => void
+  resetImage: () => void
+  canResetImage: boolean
   /** Reverts to the previous committed checkpoint. No-op when `canUndo` is false. */
   undo: () => void
   /** Reapplies the next checkpoint after an undo. No-op when `canRedo` is false. */
@@ -192,10 +196,22 @@ export interface EditorState {
    */
   commitToken: object
   /**
-   * Session timeline for the open photo, oldest first. It includes the initial
+   * Persisted active-branch timeline for the open photo, oldest first. It includes the initial
    * state and stays aligned with undo/redo: an undone entry is still listed so
    * it can be redone or jumped to.
    */
+  historyBranches: HistoryBranch[]
+  activeHistoryBranchId: string
+  switchHistoryBranch: (id: string) => void
+  /** Fork an existing step without adding an edit; selects the new branch. */
+  createHistoryBranch: (sourceBranchId: string, entryId: string) => void
+  canCreateHistoryBranch: boolean
+  renameHistoryBranch: (id: string, name: string) => void
+  deleteHistoryBranch: (id: string) => void
+  jumpToHistoryNode: (branchId: string, entryId: string) => void
+  canMergeHistory: boolean
+  previewHistoryMerge: (sourceBranchId: string) => HistoryMergePlan | null
+  mergeHistoryBranch: (plan: HistoryMergePlan, resolutions: MergeResolutions) => void
   historyEntries: HistoryEntry[]
   /** Id of the entry matching the current checkpoint. */
   activeHistoryId: string
@@ -389,6 +405,7 @@ export interface EditorStatusState {
   /** Whether there is a checkpoint to undo/redo; moves on commit, not per tick. */
   canUndo: boolean
   canRedo: boolean
+  canResetImage: boolean
   isDenoising: boolean
   masks: Mask[]
   activeMaskId: string | null

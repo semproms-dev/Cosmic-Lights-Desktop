@@ -1,35 +1,81 @@
-.entry {
-  transition: opacity 120ms ease, background-color 120ms ease;
+.treeScroll {
+  overflow-x: auto;
 }
 
-.entry:hover {
+.tree {
+  position: relative;
+}
+
+.connections {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+  border-radius: var(--mantine-radius-sm);
+  transition: background-color 120ms ease;
+}
+
+.entry:hover,
+.entry[data-active] {
   background-color: var(--mantine-color-default-hover);
 }
 
-.future {
-  opacity: 0.55;
+.future .jumpButton {
+  color: var(--mantine-color-dimmed);
 }
 
-/* The whole label (summary + nested changes) is the jump target. */
 .jumpButton {
   flex: 1;
   min-width: 0;
+  height: 100%;
   text-align: left;
-  cursor: pointer;
   border-radius: var(--mantine-radius-sm);
 }
 
-.jumpButton[aria-current='true'] {
-  cursor: default;
+.label {
+  display: block;
 }
 
-.jumpButton:focus-visible {
+.details {
+  min-height: 18px;
+  margin-top: 2px;
+}
+
+.jumpButton:focus-visible,
+.branchButton:focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
-/* The delete affordance only appears on the row the pointer/focus is on, so a
-   long timeline stays readable. Touch devices have no hover, so keep it shown. */
+.branchButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid;
+  border-radius: var(--mantine-radius-sm);
+  padding: 4px 8px;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.branchButton[aria-pressed='true'] {
+  background: var(--mantine-color-default-hover);
+  font-weight: 600;
+}
+
+.branchDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
 .deleteButton {
   opacity: 0;
   transition: opacity 120ms ease;
@@ -41,7 +87,38 @@
 }
 
 @media (hover: none) {
-  .deleteButton {
-    opacity: 1;
-  }
+  .deleteButton { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry, .deleteButton { transition: none; }
+}
+
+.branchControls {
+  width: max-content;
+  max-width: 100%;
+}
+
+.branchControls .branchButton {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+}
+
+.branchControls > :last-child {
+  flex-shrink: 0;
+}
+
+.branchName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.details {
+  overflow: hidden;
+}
+
+.createButton {
+  flex-shrink: 0;
 }

@@ -1,10 +1,13 @@
 import { CHANNELS, buildDefaultCurves, type Curves } from "./curves";
 import { buildInitialAdjustments, type EditorAction, editorReducer, type EditorStoreState } from "./editorReducer";
+import { createId } from './createId';
 import type { CropRegion } from "./image";
 import type { BrushStroke, GradientLine, Mask } from "./masks";
 import type { Orientation } from "./rotation";
 import { IDENTITY_GEOMETRY, geometryEquals } from "./geometry";
-import type { EditSnapshot } from "./sidecar";
+import { usableSnapshot, type EditSnapshot } from "./sidecar";
+import { planHistoryMerge, mergeValuesEqual, type MergeResolutions } from './historyMerge';
+import type { RestoredHistory } from "./historyPersistence";
 import {
   createHistoryEntry,
   createInitialHistoryEntry,
@@ -16,13 +19,29 @@ import {
 
 
 
-interface HistoryState {
+export const MAX_BRANCH_NAME_LENGTH = 80
+
+export interface HistoryBranch {
+  id: string
+  /** Absent in older files; the UI falls back to the translated ordinal. */
+  name?: string
+  /** Stable ordinal; translated by the UI. */
+  number: number
+  entries: HistoryEntry[]
+  /** Remember the cursor independently of the branch tip. */
+  cursorId: string
+}
+
+export interface HistoryState {
+  branches: HistoryBranch[]
+  activeBranchId: string
+  nextBranchNumber: number
   past: HistorySlice[]      // checkpoints confirmados, viejo → nuevo
   present: EditorStoreState // el estado completo y vivo (lo que se pinta)
   future: HistorySlice[]    // pila de rehacer
   checkpoint: HistorySlice  // el slice tal como estaba en el último COMMIT
   /**
-   * Timeline of the session, oldest → newest, including the initial image.
+   * Active branch timeline, oldest → newest, including the initial image.
    * It stays aligned with `past`/`future`: the current entry is always
    * `entries[past.length]`, so undo/redo only move that index.
    */
@@ -31,6 +50,12 @@ interface HistoryState {
 
 type HistoryAction =
   | EditorAction
+  | { type: 'RESTORE_HISTORY'; history: RestoredHistory | null; preservePresent?: boolean }
+  | { type: 'SWITCH_HISTORY_BRANCH'; id: string; entryId?: string }
+  | { type: 'MERGE_HISTORY_BRANCH'; sourceBranchId: string; targetEntryId: string; sourceEntryId: string; resolutions: MergeResolutions }
+  | { type: 'CREATE_HISTORY_BRANCH'; sourceBranchId: string; entryId: string }
+  | { type: 'RENAME_HISTORY_BRANCH'; id: string; name: string }
+  | { type: 'DELETE_HISTORY_BRANCH'; id: string }
   | { type: 'UNDO' }
   | { type: 'REDO' }
   | { type: 'COMMIT' }
@@ -160,12 +185,16 @@ const sliceEquals = (a: HistorySlice, b: HistorySlice): boolean =>
 
 export const initHistory = (present: EditorStoreState): HistoryState => {
   const checkpoint = sliceOf(present)
+  const initial = createInitialHistoryEntry(checkpoint)
   return {
+    branches: [{ id: initial.id, number: 1, entries: [initial], cursorId: initial.id }],
+    activeBranchId: initial.id,
+    nextBranchNumber: 2,
     past: [],
     present,
     future: [],
     checkpoint,
-    entries: [createInitialHistoryEntry(checkpoint)],
+    entries: [initial],
   }
 }
 export const canUndo = (s: HistoryState) => s.past.length > 0
@@ -186,11 +215,12 @@ const relabelEntry = (
   next: HistorySlice,
 ): HistoryEntry => {
   const changes = describeHistoryDiff(previous, next)
-  return { ...entry, ...summarizeHistoryChanges(changes), changes }
+  return { ...entry, ...(entry.merge || entry.labelKey === 'history.imageReset' ? {} : summarizeHistoryChanges(changes)), changes }
 }
 
 const mergeSlice = (s: EditorStoreState, slice: HistorySlice): EditorStoreState => ({
   ...s,
+  imageDirty: !sliceEquals(slice, defaultCheckpoint()),
   adjustments: slice.adjustements,
   curves: slice.curves,
   cropRegion: slice.cropRegion,
@@ -206,24 +236,164 @@ const mergeSlice = (s: EditorStoreState, slice: HistorySlice): EditorStoreState 
     : null,
 })
 
+export const hasPendingHistoryEdits = (state: HistoryState): boolean =>
+  !mergeValuesEqual(sliceOf(state.present), state.checkpoint)
+
+function appendCheckpoint(state: HistoryState, entry: HistoryEntry): HistoryState {
+  const fork = state.future.length > 0
+  return {
+    ...state,
+    activeBranchId: fork ? entry.id : state.activeBranchId,
+    branches: fork ? [...state.branches, {
+      id: entry.id,
+      number: state.nextBranchNumber,
+      entries: [],
+      cursorId: entry.id,
+    }] : state.branches,
+    nextBranchNumber: fork ? state.nextBranchNumber + 1 : state.nextBranchNumber,
+    past: [...state.past, state.checkpoint],
+    future: [],
+    checkpoint: entry.snapshot,
+    entries: [...state.entries.slice(0, state.past.length + 1), entry],
+  }
+}
+
 export const undoable = (reducer: typeof editorReducer) => {
-  return (state: HistoryState, action: HistoryAction): HistoryState => {
+  const reduce = (state: HistoryState, action: HistoryAction): HistoryState => {
     switch(action.type) {
+      case 'CREATE_HISTORY_BRANCH': {
+        // A branch points at an existing checkpoint. Creating it adds no edit
+        // and must not consume the source's cursor or truncate its future.
+        if (hasPendingHistoryEdits(state)) return state
+        const source = state.branches.find((branch) => branch.id === action.sourceBranchId)
+        const index = source?.entries.findIndex((entry) => entry.id === action.entryId) ?? -1
+        if (!source || index < 0) return state
+        const entries = source.entries.slice(0, index + 1)
+        const checkpoint = entries[index].snapshot
+        const branch: HistoryBranch = {
+          id: createId(), number: state.nextBranchNumber, entries, cursorId: action.entryId,
+        }
+        return {
+          ...state,
+          branches: [...state.branches, branch],
+          activeBranchId: branch.id,
+          nextBranchNumber: state.nextBranchNumber + 1,
+          entries,
+          past: entries.slice(0, -1).map((entry) => entry.snapshot),
+          future: [],
+          checkpoint,
+          present: mergeSlice(state.present, checkpoint),
+        }
+      }
+
+      case 'RENAME_HISTORY_BRANCH': {
+        const name = action.name.trim()
+        const branch = state.branches.find((item) => item.id === action.id)
+        if (!branch || !name || name.length > MAX_BRANCH_NAME_LENGTH || branch.name === name) return state
+        return { ...state, branches: state.branches.map((item) => item.id === action.id ? { ...item, name } : item) }
+      }
+
+      case 'DELETE_HISTORY_BRANCH': {
+        const index = state.branches.findIndex((branch) => branch.id === action.id)
+        if (index < 0 || state.branches.length <= 1) return state
+        const branches = state.branches.filter((branch) => branch.id !== action.id)
+        if (action.id !== state.activeBranchId) return { ...state, branches }
+        const replacement = branches[Math.max(0, index - 1)]
+        return reduce({ ...state, branches }, { type: 'SWITCH_HISTORY_BRANCH', id: replacement.id })
+      }
+
+      case 'RESET_IMAGE': {
+        if (!state.present.image) return state
+        // Capture an unfinished edit before resetting so undo recovers it too.
+        const committed = reduce(state, { type: 'COMMIT' })
+        const present = reducer(committed.present, action)
+        const snapshot = sliceOf(present)
+        if (sliceEquals(snapshot, committed.checkpoint)) return { ...committed, present }
+        const entry: HistoryEntry = {
+          ...createHistoryEntry(snapshot, describeHistoryDiff(committed.checkpoint, snapshot)),
+          kind: 'reset', labelKey: 'history.imageReset', labelParams: undefined,
+        }
+        return appendCheckpoint({ ...committed, present }, entry)
+      }
+
+      case 'RESTORE_HISTORY': {
+        if (!action.history) return initHistory(state.present)
+        const { branches: saved, activeBranchId } = action.history
+        const image = state.present.image
+        // Validate pixel-based edits against the decoded full frame for every
+        // node, not only the current variant. Keep shared prefix objects shared.
+        const sanitized = new Map<HistoryEntry, HistoryEntry>()
+        const branches = saved.map((branch) => ({
+          ...branch,
+          entries: branch.entries.map((entry) => {
+            let restored = sanitized.get(entry)
+            if (!restored) {
+              const snapshot = entry.snapshot
+              const usable = image ? usableSnapshot({ ...snapshot, adjustments: snapshot.adjustements }, image.width, image.height) : null
+              restored = { ...entry, snapshot: {
+                ...snapshot,
+                adjustements: { ...buildInitialAdjustments(), ...snapshot.adjustements },
+                ...(usable ? { cropRegion: usable.cropRegion } : {}),
+              } }
+              sanitized.set(entry, restored)
+            }
+            return restored
+          }),
+        }))
+        const branch = branches.find((item) => item.id === activeBranchId)!
+        const index = branch.entries.findIndex((entry) => entry.id === branch.cursorId)
+        const checkpoint = branch.entries[index].snapshot
+        return {
+          ...state, branches, activeBranchId, entries: branch.entries,
+          nextBranchNumber: action.history.nextBranchNumber ?? Math.max(...branches.map((item) => item.number)) + 1,
+          past: branch.entries.slice(0, index).map((entry) => entry.snapshot),
+          future: branch.entries.slice(index + 1).map((entry) => entry.snapshot),
+          checkpoint,
+          present: action.preservePresent ? state.present : mergeSlice(state.present, checkpoint),
+        }
+      }
+
+      case 'SWITCH_HISTORY_BRANCH': {
+        if (action.id === state.activeBranchId && !action.entryId) return state
+        const branch = state.branches.find((item) => item.id === action.id)
+        if (!branch) return state
+        const index = branch.entries.findIndex((entry) => entry.id === (action.entryId ?? branch.cursorId))
+        if (index < 0) return state
+        const checkpoints = branch.entries.map((entry) => entry.snapshot)
+        const checkpoint = checkpoints[index]
+        return {
+          ...state,
+          activeBranchId: branch.id,
+          entries: branch.entries,
+          past: checkpoints.slice(0, index),
+          future: checkpoints.slice(index + 1),
+          checkpoint,
+          present: mergeSlice(state.present, checkpoint),
+        }
+      }
+
+      case 'MERGE_HISTORY_BRANCH': {
+        if (hasPendingHistoryEdits(state)) return state
+        const plan = planHistoryMerge(state, action.sourceBranchId, action.resolutions)
+        if (!plan || plan.alreadyMerged || plan.targetEntryId !== action.targetEntryId
+          || plan.sourceEntryId !== action.sourceEntryId
+          || plan.conflicts.some(({ id }) => action.resolutions[id] !== 'source' && action.resolutions[id] !== 'target')) return state
+        const entry: HistoryEntry = {
+          ...createHistoryEntry(plan.snapshot, describeHistoryDiff(state.checkpoint, plan.snapshot)),
+          kind: 'merge', labelKey: plan.sourceName ? 'history.mergedNamed' : 'history.merged',
+          labelParams: { number: plan.sourceNumber, name: plan.sourceName ?? '' },
+          merge: { sourceBranchId: plan.sourceBranchId, sourceEntryId: plan.sourceEntryId, baseEntryId: plan.baseEntryId },
+        }
+        return appendCheckpoint({ ...state, present: mergeSlice(state.present, plan.snapshot) }, entry)
+      }
+
       case 'COMMIT': {
         const current = sliceOf(state.present)
         if (sliceEquals(current, state.checkpoint)) return state // sin cambios → no-op
         // Option A: the commit does not know which gesture triggered it; it describes the diff
         // contra el checkpoint anterior y guarda esa entrada en la timeline.
         const entry = createHistoryEntry(current, describeHistoryDiff(state.checkpoint, current))
-        return {
-          ...state,
-          past: [...state.past, state.checkpoint], // apila el checkpoint viejo
-          future: [],                              // toda nueva rama borra el redo
-          checkpoint: current,                     // el nuevo punto confirmado
-          // The active index becomes `past.length`; keep the branch through
-          // la entrada actual y descarta el redo anterior.
-          entries: [...state.entries.slice(0, state.past.length + 1), entry],
-        }
+        return appendCheckpoint(state, entry)
       }
       
       case 'UNDO': {
@@ -321,6 +491,21 @@ export const undoable = (reducer: typeof editorReducer) => {
       default: {
         return { ...state, present: reducer(state.present, action)}
       }
+    }
+  }
+  // Keep the active branch in sync after cursor moves and path-local deletes.
+  // Inactive paths are immutable, including when they share an entry id.
+  return (state: HistoryState, action: HistoryAction): HistoryState => {
+    const next = reduce(state, action)
+    if (next === state) return state
+    const cursorId = activeHistoryEntry(next).id
+    const branch = next.branches.find((item) => item.id === next.activeBranchId)!
+    if (branch.entries === next.entries && branch.cursorId === cursorId) return next
+    return {
+      ...next,
+      branches: next.branches.map((item) => item.id === next.activeBranchId
+        ? { ...item, entries: next.entries, cursorId }
+        : item),
     }
   }
 }

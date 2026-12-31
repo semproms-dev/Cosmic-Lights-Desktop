@@ -17,9 +17,12 @@ import { IDENTITY_GEOMETRY, type Geometry } from './geometry'
 import { logger } from '../logger'
 import { markFolderPerfOnce } from './folderPerf'
 import { remapNestedPath } from './explorerPaths'
-import { activeHistoryEntry, canRedo, canUndo, editSnapshotOf, hasNonDefaultEdits, initHistory, snapshotHasNonDefaultEdits, undoable } from './editorHistory'
+import { activeHistoryEntry, canRedo, canUndo, editSnapshotOf, hasNonDefaultEdits, initHistory, snapshotHasNonDefaultEdits, hasPendingHistoryEdits, undoable, type HistoryState } from './editorHistory'
+import { ImageResetDialog } from './ImageResetDialog'
+import { planHistoryMerge } from './historyMerge'
+import { archiveHistory } from './historyPersistence'
 import type { Preset } from './presets'
-import { deleteSidecar, readSidecar, usableSnapshot, writeSidecar, type EditSnapshot } from './sidecar'
+import { readSidecar, readSidecarDocument, usableSnapshot, writeSidecar, type EditSnapshot } from './sidecar'
 import { createMask, duplicateMask as cloneMask, DEFAULT_BRUSH, isPromptEmpty, MASK_TYPE_LABEL, MAX_MASKS, type BrushSettings, type BrushStroke, type DuplicateMaskOptions, type GradientLine, type MaskType, type ObjectPrompt, type RadialShape } from './masks'
 import { fitWithin } from './segmentation/alpha'
 import { createObjectCrop, placeObjectCropAlpha } from './segmentation/objectCrop'
@@ -220,7 +223,6 @@ export function EditorProvider({ children }: EditorProviderProps) {
     const edited = await Promise.all(photoPaths.map(async (path) => {
       const snapshot = await readSidecar(path)
       const isEdited = snapshot !== null && snapshotHasNonDefaultEdits(snapshot)
-      if (snapshot !== null && !isEdited) await deleteSidecar(path)
       return isEdited ? path : null
     }))
     const editedPaths = edited.filter((path): path is string => path !== null)
@@ -445,6 +447,18 @@ export function EditorProvider({ children }: EditorProviderProps) {
     dispatch({ type: 'OPEN_RESET_DIALOG' })
   }
 
+  const resetImage = () => {
+    if (!state.image || state.image.preview || state.imageStatus !== 'idle' || isDenoising) return
+    dispatch({ type: 'RESET_IMAGE' })
+    setShowOriginal(false)
+    setCropPreview(false)
+    setCropOverlay(null)
+    setAligningHorizon(false)
+    setRefiningMaskId(null)
+    setMaskOverlayHidden(false)
+    setRotationSpin(null)
+  }
+
   const closeResetDialog = () => {
     dispatch({ type: 'CLOSE_RESET_DIALOG' })
   }
@@ -646,22 +660,28 @@ export function EditorProvider({ children }: EditorProviderProps) {
     dispatch({ type: 'COMMIT' })
   }
 
-  const persistSnapshot = async (path: string | null, editorState: EditorStoreState): Promise<void> => {
-    if (path === null || editorState.image?.preview) return
-    if (!hasNonDefaultEdits(editorState)) {
-      // A reset is a real edit: remove the file so the strip stops marking the
-      // photo, and so the edited sort immediately moves it back down.
-      lastSavedSnapshot.current = null
-      await deleteSidecar(path)
+  const persistSnapshot = async (path: string | null, currentHistory: HistoryState): Promise<void> => {
+    if (path === null || !currentHistory.present.image || currentHistory.present.image.preview) return
+    // A flush during a gesture also captures the live values as a checkpoint.
+    // The reducer stays untouched until the gesture's normal COMMIT arrives.
+    const committed = historyReducer(currentHistory, { type: 'COMMIT' })
+    const edited = hasNonDefaultEdits(committed.present)
+    const hasHistory = committed.branches.length > 1 || committed.entries.length > 1
+      || committed.branches.some((branch) => branch.name !== undefined) || committed.nextBranchNumber > 2
+    if (!edited && !hasHistory) {
+      // Nothing new to save. Leave any unrecognized/legacy document intact.
+      if (activeSidecarPath.current === path) lastSavedSnapshot.current = null
       setPathEdited(path, false)
       return
     }
-    const snapshot = snapshotOfState(editorState)
-    const serialized = JSON.stringify(snapshot)
+    const snapshot = snapshotOfState(committed.present)
+    const archive = archiveHistory(committed)
+    const serialized = JSON.stringify({ snapshot, history: archive })
     if (serialized === lastSavedSnapshot.current) return
-    lastSavedSnapshot.current = serialized
-    await writeSidecar(path, snapshot)
-    setPathEdited(path, true)
+    if (await writeSidecar(path, snapshot, archive)) {
+      if (activeSidecarPath.current === path) lastSavedSnapshot.current = serialized
+      setPathEdited(path, edited)
+    }
   }
 
   const flushPersist = () => {
@@ -669,7 +689,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
       window.clearTimeout(saveTimer.current)
       saveTimer.current = null
     }
-    return persistSnapshot(activeSidecarPath.current, state)
+    return persistSnapshot(activeSidecarPath.current, history)
   }
 
   const flushActivePhoto = async (): Promise<void> => {
@@ -680,8 +700,9 @@ export function EditorProvider({ children }: EditorProviderProps) {
     if (saveTimer.current !== null) {
       window.clearTimeout(saveTimer.current)
     }
+    const path = activeSidecarPath.current
     saveTimer.current = window.setTimeout(() => {
-      void persistSnapshot(activeSidecarPath.current, state)
+      void persistSnapshot(path, history)
     }, 400)
     return () => {
       if (saveTimer.current !== null) {
@@ -689,7 +710,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
         saveTimer.current = null
       }
     }
-  }, [state])
+  }, [history])
 
   const clearImage = () => {
     void flushPersist()
@@ -728,7 +749,8 @@ export function EditorProvider({ children }: EditorProviderProps) {
     }
     const sidecarPath = options?.sidecarPath ?? null
     const sidecarStartedAt = performance.now()
-    const savedSnapshot = sidecarPath !== null ? await readSidecar(sidecarPath) : null
+    const savedDocument = sidecarPath !== null ? await readSidecarDocument(sidecarPath) : null
+    const savedSnapshot = savedDocument?.snapshot ?? null
     if (sidecarPath !== null) {
       markFolderPerfOnce('selected-sidecar-read', {
         phaseMs: Math.round((performance.now() - sidecarStartedAt) * 10) / 10,
@@ -736,18 +758,12 @@ export function EditorProvider({ children }: EditorProviderProps) {
       })
     }
     if (stale()) return
-    activeSidecarPath.current = sidecarPath
+    // Suspend autosave until full pixels and their history have been restored.
+    activeSidecarPath.current = null
     setActivePhotoPath(sidecarPath)
     const savedIsEdited = savedSnapshot !== null && snapshotHasNonDefaultEdits(savedSnapshot)
     if (sidecarPath !== null) setPathEdited(sidecarPath, savedIsEdited)
-    if (savedSnapshot !== null && !savedIsEdited && sidecarPath !== null) {
-      // A sidecar written by an older build can hold default values; drop it so
-      // the edited marker agrees with what the user sees.
-      await deleteSidecar(sidecarPath)
-    }
-    lastSavedSnapshot.current = savedIsEdited && savedSnapshot !== null
-      ? JSON.stringify(savedSnapshot)
-      : null
+    lastSavedSnapshot.current = null
     try {
       dispatch({ type: 'SET_IMAGE_STATUS', status: 'loading' })
 
@@ -764,9 +780,11 @@ export function EditorProvider({ children }: EditorProviderProps) {
         dispatch({ type: 'SET_IMAGE', image })
         if (savedSnapshot !== null) {
           const usable = usableSnapshot(savedSnapshot, image.width, image.height)
-          lastSavedSnapshot.current = JSON.stringify(usable)
           dispatch({ type: 'RESTORE_EDIT_SNAPSHOT', snapshot: usable })
         }
+        dispatch({ type: 'RESTORE_HISTORY', history: savedDocument?.history ?? null, preservePresent: true })
+        dispatch({ type: 'COMMIT' })
+        activeSidecarPath.current = sidecarPath
         dispatch({ type: 'REPLACE_IMAGE', image, nativeDenoised: true })
         return
       }
@@ -879,11 +897,13 @@ export function EditorProvider({ children }: EditorProviderProps) {
       }
       if (savedSnapshot !== null) {
         const usable = usableSnapshot(savedSnapshot, image.width, image.height)
-        lastSavedSnapshot.current = JSON.stringify(usable)
         dispatch(previewShown
           ? { type: 'RESTORE_SNAPSHOT_SPATIAL', snapshot: usable }
           : { type: 'RESTORE_EDIT_SNAPSHOT', snapshot: usable })
       }
+      dispatch({ type: 'RESTORE_HISTORY', history: savedDocument?.history ?? null, preservePresent: true })
+      dispatch({ type: 'COMMIT' })
+      activeSidecarPath.current = sidecarPath
     } catch (error) {
       if (stale()) return
       logger.error('loadImage failed', error)
@@ -992,6 +1012,10 @@ export function EditorProvider({ children }: EditorProviderProps) {
 
   const closeDenoiseComparison = () => setDenoiseComparisonOpen(false)
 
+  const canCreateHistoryBranch = state.image !== null && !state.image.preview && state.imageStatus === 'idle'
+    && !isDenoising && !hasPendingHistoryEdits(history)
+  const canResetImage = state.image !== null && !state.image.preview && state.imageStatus === 'idle'
+    && !isDenoising && hasNonDefaultEdits(state)
   const historyCanUndo = canUndo(history)
   const historyCanRedo = canRedo(history)
 
@@ -1054,6 +1078,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
       imageDirty: state.imageDirty,
       showOriginal,
       canUndo: historyCanUndo,
+      canResetImage,
       canRedo: historyCanRedo,
       isDenoising,
       masks: state.masks,
@@ -1103,6 +1128,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
       state.imageDirty,
       showOriginal,
       historyCanUndo,
+      canResetImage,
       historyCanRedo,
       isDenoising,
       state.masks,
@@ -1164,12 +1190,30 @@ export function EditorProvider({ children }: EditorProviderProps) {
         resetDialogOpen: state.resetDialogOpen,
         openResetDialog,
         closeResetDialog,
+        resetImage,
+        canResetImage,
         undo,
         redo,
         commit,
         // The checkpoint object itself: the reducer builds a new one only when a
         // COMMIT actually changed something, which is exactly the signal.
         commitToken: history.checkpoint,
+        historyBranches: history.branches,
+        activeHistoryBranchId: history.activeBranchId,
+        switchHistoryBranch: (id) => dispatch({ type: 'SWITCH_HISTORY_BRANCH', id }),
+        canCreateHistoryBranch,
+        createHistoryBranch: (sourceBranchId, entryId) => {
+          if (canCreateHistoryBranch) dispatch({ type: 'CREATE_HISTORY_BRANCH', sourceBranchId, entryId })
+        },
+        renameHistoryBranch: (id, name) => dispatch({ type: 'RENAME_HISTORY_BRANCH', id, name }),
+        deleteHistoryBranch: (id) => dispatch({ type: 'DELETE_HISTORY_BRANCH', id }),
+        jumpToHistoryNode: (id, entryId) => dispatch({ type: 'SWITCH_HISTORY_BRANCH', id, entryId }),
+        canMergeHistory: canCreateHistoryBranch,
+        previewHistoryMerge: (sourceBranchId) => planHistoryMerge(history, sourceBranchId),
+        mergeHistoryBranch: (plan, resolutions) => dispatch({
+          type: 'MERGE_HISTORY_BRANCH', sourceBranchId: plan.sourceBranchId,
+          targetEntryId: plan.targetEntryId, sourceEntryId: plan.sourceEntryId, resolutions,
+        }),
         historyEntries: history.entries,
         activeHistoryId: activeHistoryEntry(history).id,
         deleteHistoryEntry,
@@ -1231,7 +1275,7 @@ export function EditorProvider({ children }: EditorProviderProps) {
       }}
     >
       <EditorStatusContext value={statusValue}>
-        <ViewProvider>{children}</ViewProvider>
+        <ViewProvider><ImageResetDialog />{children}</ViewProvider>
       </EditorStatusContext>
     </EditorContext>
   )
