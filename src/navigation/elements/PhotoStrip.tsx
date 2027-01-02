@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
-import { ActionIcon, Badge, Button, Collapse, Group, Loader, Radio, RadioGroup, Scroller, Select, Text, TextInput, Tooltip } from '@mantine/core'
+import { ActionIcon, Badge, Button, Collapse, Group, Loader, Scroller, Select, Text, TextInput, Tooltip } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { FolderOpenIcon, ImagesIcon, MagnifyingGlassIcon, MinusIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react'
@@ -11,7 +11,8 @@ import { useEditorStatus } from '../../editor/editorContext'
 import { useContextMenu } from 'mantine-contextmenu'
 import { usePhotoActions } from '../../editor/photoActions'
 import { formatAperture, formatShutterSpeed } from '../../utils'
-import { IconRefresh } from '@tabler/icons-react';
+import { IconArrowLeft, IconArrowRight, IconRefresh } from '@tabler/icons-react';
+import { useHorizontalScrollEdges } from './useHorizontalScrollEdges'
 
 /** Accent-insensitive, case-insensitive key for matching file names. */
 const normalize = (value: string): string =>
@@ -223,6 +224,22 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
   const selectedMetadata = selectedExif !== null && selectedExif.photo === selectedFile
     ? selectedExif.metadata
     : null
+
+  const scrollToEdge = (edge: 'start' | 'end') => {
+    const container = getContainer();
+    if(!container) return;
+
+    container.scrollTo({
+      left: edge === 'start' ? 0 : Math.max(0, container.scrollWidth - container.clientWidth),
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth',
+    })
+  };
+
+  const goToTop = () => scrollToEdge('start');
+  const goToBottom = () => scrollToEdge('end');
+
   const selectedExposureDetails = [
     selectedMetadata?.iso ? `ISO ${selectedMetadata.iso}` : null,
     selectedMetadata?.aperture ? formatAperture(selectedMetadata.aperture) : null,
@@ -419,8 +436,9 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
   }, [matchesOrderKey])
 
   /** Scroller forwards its `ref` to the root; the actual scroller is inside. */
-  const getContainer = (): HTMLElement | null =>
-    rootRef.current?.querySelector<HTMLElement>(`.${classes.scrollerContainer}`) ?? null
+  const getContainer = useCallback((): HTMLElement | null =>
+    rootRef.current?.querySelector<HTMLElement>(`.${classes.scrollerContainer}`) ?? null, [])
+  const { atStart, atEnd } = useHorizontalScrollEdges(getContainer, matchesOrderKey, !collapsed)
 
   // Once the debounced search lands, start at the beginning of the new result
   // set instead of wherever the unfiltered strip happened to be scrolled.
@@ -732,6 +750,19 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
                 : `${matches.length} / ${photos.length}`}
             </Badge>
           )}
+          <Group gap={'xs'} wrap='nowrap' ml={'auto'}>
+            <Tooltip label={t('folderNav.goToTop')}>
+              <ActionIcon onClick={goToTop} color='gray' aria-label={t('folderNav.goToTop')} disabled={!matches.length || collapsed || atStart}>
+                <IconArrowLeft />
+              </ActionIcon>
+            </Tooltip>
+
+            <Tooltip label={t('folderNav.goToBottom')}>
+              <ActionIcon onClick={goToBottom} color='gray' aria-label={t('folderNav.goToBottom')} disabled={!matches.length || collapsed || atEnd}>
+                <IconArrowRight />
+              </ActionIcon>
+            </Tooltip>
+          </Group>
           <Tooltip label={t('folderNav.refreshFolder')}>
             <ActionIcon
               variant='subtle'
@@ -889,19 +920,22 @@ export function PhotoStrip({ library, onLoadingChange, position = 'bottom' }: Ph
                 allowDeselect
                 onChange={(value) => setSortBy(value as SortKey | null)}
               />
-              <RadioGroup
-                name="photo-sort-direction"
-                value={sortDirection}
-                onChange={(value) => setSortDirection(value as SortDirection)}
-                aria-label={t('folderNav.sortDirection')}
+              <Select
+                className={classes.sortControl}
                 size="xs"
+                aria-label={t('folderNav.sortDirection')}
+                placeholder={t('folderNav.sortDirection')}
+                data={[
+                  { value: 'asc', label: t('folderNav.sortAscending') },
+                  { value: 'desc', label: t('folderNav.sortDescending') },
+                ]}
+                value={sortDirection}
                 disabled={sortBy === null || isDenoising}
-              >
-                <Group gap="xs" wrap="nowrap">
-                  <Radio variant='light' value="asc" label={t('folderNav.sortAscending')} />
-                  <Radio variant='light' value="desc" label={t('folderNav.sortDescending')} />
-                </Group>
-              </RadioGroup>
+                allowDeselect={false}
+                onChange={(value) => {
+                  if (value === 'asc' || value === 'desc') setSortDirection(value)
+                }}
+              />
             </Group>
           )}
 

@@ -1,4 +1,4 @@
-import { Tabs } from '@mantine/core'
+import { Button, Tabs, Text } from '@mantine/core'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { General } from './screen/General.screen.modal'
@@ -6,10 +6,13 @@ import { Language } from './screen/Language.screen.modal'
 import { Mcp } from './screen/Mcp.screen.modal'
 import { Accessibility } from './screen/Accessibility.screen.modal'
 import classes from './Settings.modal.module.css'
+import { usePreferences } from '../../preferences/PreferencesProvider'
+import { modals } from '@mantine/modals'
 
 export function SettingsModal({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation(['common'])
   const [activeTab, setActiveTab] = useState<string | null>('general')
+  const { resetPreferences } = usePreferences();
 
   return (
     <Tabs value={activeTab} onChange={setActiveTab} keepMounted keepMountedMode="display-none" orientation="vertical" variant="pills" className={compact ? classes.compactTabs : classes.tabs}>
@@ -24,12 +27,6 @@ export function SettingsModal({ compact = false }: { compact?: boolean }) {
       <Tabs.Panel value="general" className={classes.panel} data-visible={activeTab === 'general'} aria-hidden={activeTab !== 'general'} inert={activeTab !== 'general'}>
         <General compact={compact} />
       </Tabs.Panel>
-
-      {!compact && (
-        <Tabs.Panel value="mcp" className={classes.panel} data-visible={activeTab === 'mcp'} aria-hidden={activeTab !== 'mcp'} inert={activeTab !== 'mcp'}>
-          <Mcp />
-        </Tabs.Panel>
-      )}
       {compact && (
         <Tabs.Panel value="language" className={classes.panel} data-visible={activeTab === 'language'} aria-hidden={activeTab !== 'language'} inert={activeTab !== 'language'}>
           <Language />
@@ -40,6 +37,20 @@ export function SettingsModal({ compact = false }: { compact?: boolean }) {
           <Accessibility />
         </Tabs.Panel>
       )}
+      {!compact && (
+        <Tabs.Panel value="mcp" className={classes.panel} data-visible={activeTab === 'mcp'} aria-hidden={activeTab !== 'mcp'} inert={activeTab !== 'mcp'}>
+          <Mcp />
+        </Tabs.Panel>
+      )}
+      <Button color='gray' onClick={() => modals.openConfirmModal({
+        title: t('settings.resetTitle'),
+        children: <Text size="sm">{t('settings.resetMessage')}</Text>,
+        labels: { confirm: t('confirm.confirm'), cancel: t('confirm.cancel') },
+        onConfirm: () => {
+          resetPreferences();
+        }
+      })}>{t('settings.resetButton')}</Button>
     </Tabs>
+
   )
 }

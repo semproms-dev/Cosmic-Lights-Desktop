@@ -4,7 +4,10 @@ import type { CropRegion } from "./image";
 import type { BrushStroke, GradientLine, Mask } from "./masks";
 import type { Orientation } from "./rotation";
 import { IDENTITY_GEOMETRY, geometryEquals } from "./geometry";
-import type { EditSnapshot } from "./sidecar";
+import { usableSnapshot, type EditSnapshot } from "./sidecar";
+import { createId } from './createId';
+import { planHistoryMerge, historyValuesEqual, type MergeResolutions } from './historyMerge';
+import type { RestoredHistory } from './historyPersistence';
 import {
   createHistoryEntry,
   createInitialHistoryEntry,
@@ -16,13 +19,26 @@ import {
 
 
 
-interface HistoryState {
+export const MAX_HISTORY_BRANCHES = 5
+export const MAX_BRANCH_NAME_LENGTH = 80
+export interface HistoryBranch {
+  id: string
+  name?: string
+  number: number
+  entries: HistoryEntry[]
+  cursorId: string
+}
+export interface HistoryState {
+  branchLimitAttempts: number
+  branches: HistoryBranch[]
+  activeBranchId: string
+  nextBranchNumber: number
   past: HistorySlice[]      // checkpoints confirmados, viejo → nuevo
   present: EditorStoreState // el estado completo y vivo (lo que se pinta)
   future: HistorySlice[]    // pila de rehacer
   checkpoint: HistorySlice  // el slice tal como estaba en el último COMMIT
   /**
-   * Timeline of the session, oldest → newest, including the initial image.
+   * Active branch timeline, oldest → newest, including the initial image.
    * It stays aligned with `past`/`future`: the current entry is always
    * `entries[past.length]`, so undo/redo only move that index.
    */
@@ -31,9 +47,16 @@ interface HistoryState {
 
 type HistoryAction =
   | EditorAction
+  | { type: 'RESTORE_HISTORY'; history: RestoredHistory | null; preservePresent?: boolean }
+  | { type: 'SWITCH_HISTORY_BRANCH'; id: string; entryId?: string }
+  | { type: 'CREATE_HISTORY_BRANCH'; sourceBranchId: string; entryId: string }
+  | { type: 'RENAME_HISTORY_BRANCH'; id: string; name: string }
+  | { type: 'DELETE_HISTORY_BRANCH'; id: string }
+  | { type: 'MERGE_HISTORY_BRANCH'; sourceBranchId: string; targetEntryId: string; sourceEntryId: string; resolutions: MergeResolutions }
   | { type: 'UNDO' }
   | { type: 'REDO' }
   | { type: 'COMMIT' }
+  | { type: 'RESET_HISTORY' }
   | { type: 'DELETE_HISTORY_ENTRY'; id: string }
   | { type: 'JUMP_TO_HISTORY'; id: string }
 
@@ -160,12 +183,17 @@ const sliceEquals = (a: HistorySlice, b: HistorySlice): boolean =>
 
 export const initHistory = (present: EditorStoreState): HistoryState => {
   const checkpoint = sliceOf(present)
+  const initial = createInitialHistoryEntry(checkpoint)
   return {
+    branchLimitAttempts: 0,
+    branches: [{ id: initial.id, number: 1, entries: [initial], cursorId: initial.id }],
+    activeBranchId: initial.id,
+    nextBranchNumber: 2,
     past: [],
     present,
     future: [],
     checkpoint,
-    entries: [createInitialHistoryEntry(checkpoint)],
+    entries: [initial],
   }
 }
 export const canUndo = (s: HistoryState) => s.past.length > 0
@@ -186,11 +214,27 @@ const relabelEntry = (
   next: HistorySlice,
 ): HistoryEntry => {
   const changes = describeHistoryDiff(previous, next)
-  return { ...entry, ...summarizeHistoryChanges(changes), changes }
+  return { ...entry, ...(entry.merge || entry.labelKey === 'history.imageReset' ? {} : summarizeHistoryChanges(changes)), changes }
+}
+
+/** Replay only the fields changed by a surviving step onto its new baseline. */
+const replayHistoryChanges = (before: HistorySlice, after: HistorySlice, baseline: HistorySlice): HistorySlice => {
+  const adjustements = { ...baseline.adjustements }, curves = { ...baseline.curves }
+  for (const key of Object.keys(after.adjustements)) {
+    if (before.adjustements[key] !== after.adjustements[key]) adjustements[key] = after.adjustements[key]
+  }
+  for (const channel of CHANNELS) {
+    if (!historyValuesEqual(before.curves[channel], after.curves[channel])) curves[channel] = after.curves[channel]
+  }
+  const pick = <K extends keyof HistorySlice>(key: K): HistorySlice[K] =>
+    historyValuesEqual(before[key], after[key]) ? baseline[key] : after[key]
+  return { adjustements, curves, cropRatio: pick('cropRatio'), cropOrientation: pick('cropOrientation'),
+    cropRegion: pick('cropRegion'), orientation: pick('orientation'), geometry: pick('geometry'), masks: pick('masks') }
 }
 
 const mergeSlice = (s: EditorStoreState, slice: HistorySlice): EditorStoreState => ({
   ...s,
+  imageDirty: !sliceEquals(slice, defaultCheckpoint()),
   adjustments: slice.adjustements,
   curves: slice.curves,
   cropRegion: slice.cropRegion,
@@ -206,24 +250,113 @@ const mergeSlice = (s: EditorStoreState, slice: HistorySlice): EditorStoreState 
     : null,
 })
 
+export const hasPendingHistoryEdits = (state: HistoryState): boolean =>
+  !historyValuesEqual(sliceOf(state.present), state.checkpoint)
+
+const rejectHistoryBranch = (state: HistoryState): HistoryState => ({
+  ...state, branchLimitAttempts: state.branchLimitAttempts + 1,
+})
+
+function appendCheckpoint(state: HistoryState, entry: HistoryEntry): HistoryState {
+  const fork = state.future.length > 0
+  if (fork && state.branches.length >= MAX_HISTORY_BRANCHES) return rejectHistoryBranch(state)
+  return {
+    ...state,
+    activeBranchId: fork ? entry.id : state.activeBranchId,
+    branches: fork ? [...state.branches, { id: entry.id, number: state.nextBranchNumber,
+      entries: [], cursorId: entry.id }] : state.branches,
+    nextBranchNumber: fork ? state.nextBranchNumber + 1 : state.nextBranchNumber,
+    past: [...state.past, state.checkpoint], future: [], checkpoint: entry.snapshot,
+    entries: [...state.entries.slice(0, state.past.length + 1), entry],
+  }
+}
+
 export const undoable = (reducer: typeof editorReducer) => {
-  return (state: HistoryState, action: HistoryAction): HistoryState => {
+  const reduce = (state: HistoryState, action: HistoryAction): HistoryState => {
     switch(action.type) {
+      case 'RESET_HISTORY':
+        return state.present.image ? initHistory(state.present) : state
+      case 'CREATE_HISTORY_BRANCH': {
+        if (state.branches.length >= MAX_HISTORY_BRANCHES) return rejectHistoryBranch(state)
+        if (hasPendingHistoryEdits(state)) return state
+        const source = state.branches.find((branch) => branch.id === action.sourceBranchId)
+        const index = source?.entries.findIndex((entry) => entry.id === action.entryId) ?? -1
+        if (!source || index < 0) return state
+        const entries = source.entries.slice(0, index + 1), checkpoint = entries[index].snapshot
+        const branch: HistoryBranch = { id: createId(), number: state.nextBranchNumber, entries, cursorId: action.entryId }
+        return { ...state, branches: [...state.branches, branch], activeBranchId: branch.id,
+          nextBranchNumber: state.nextBranchNumber + 1, entries, checkpoint, future: [],
+          past: entries.slice(0, -1).map((entry) => entry.snapshot), present: mergeSlice(state.present, checkpoint) }
+      }
+      case 'RENAME_HISTORY_BRANCH': {
+        const name = action.name.trim(), branch = state.branches.find((item) => item.id === action.id)
+        if (!branch || !name || name.length > MAX_BRANCH_NAME_LENGTH || branch.name === name) return state
+        return { ...state, branches: state.branches.map((item) => item.id === action.id ? { ...item, name } : item) }
+      }
+      case 'DELETE_HISTORY_BRANCH': {
+        const index = state.branches.findIndex((branch) => branch.id === action.id)
+        if (index < 0 || state.branches.length <= 1) return state
+        const branches = state.branches.filter((branch) => branch.id !== action.id)
+        if (action.id !== state.activeBranchId) return { ...state, branches }
+        return reduce({ ...state, branches }, { type: 'SWITCH_HISTORY_BRANCH', id: branches[Math.max(0, index - 1)].id })
+      }
+      case 'SWITCH_HISTORY_BRANCH': {
+        const branch = state.branches.find((item) => item.id === action.id)
+        if (!branch) return state
+        // Selecting a variant resumes its tip; an explicit node selection only
+        // inspects that checkpoint and keeps later entries available as redo.
+        const index = action.entryId === undefined ? branch.entries.length - 1
+          : branch.entries.findIndex((entry) => entry.id === action.entryId)
+        if (index < 0 || (action.id === state.activeBranchId && index === state.past.length)) return state
+        const checkpoints = branch.entries.map((entry) => entry.snapshot), checkpoint = checkpoints[index]
+        return { ...state, activeBranchId: branch.id, entries: branch.entries, checkpoint,
+          past: checkpoints.slice(0, index), future: checkpoints.slice(index + 1), present: mergeSlice(state.present, checkpoint) }
+      }
+      case 'RESTORE_HISTORY': {
+        if (!action.history) return initHistory(state.present)
+        const image = state.present.image, cache = new Map<HistoryEntry, HistoryEntry>()
+        const branches = action.history.branches.map((branch) => ({ ...branch, entries: branch.entries.map((entry) => {
+          let restored = cache.get(entry)
+          if (!restored) {
+            const snapshot = entry.snapshot
+            const crop = image ? usableSnapshot({ ...snapshot, adjustments: snapshot.adjustements }, image.width, image.height).cropRegion : snapshot.cropRegion
+            restored = { ...entry, snapshot: { ...snapshot, cropRegion: crop,
+              adjustements: { ...buildInitialAdjustments(), ...snapshot.adjustements } } }
+            cache.set(entry, restored)
+          }
+          return restored
+        }) }))
+        const activeBranchId = action.history.activeBranchId, branch = branches.find((item) => item.id === activeBranchId)!
+        const index = branch.entries.findIndex((entry) => entry.id === branch.cursorId), checkpoint = branch.entries[index].snapshot
+        return { ...state, branches, activeBranchId, entries: branch.entries, checkpoint,
+          nextBranchNumber: action.history.nextBranchNumber ?? Math.max(...branches.map((item) => item.number)) + 1,
+          past: branch.entries.slice(0, index).map((entry) => entry.snapshot),
+          future: branch.entries.slice(index + 1).map((entry) => entry.snapshot),
+          present: action.preservePresent ? state.present : mergeSlice(state.present, checkpoint) }
+      }
+      case 'MERGE_HISTORY_BRANCH': {
+        if (hasPendingHistoryEdits(state)) return state
+        if (state.future.length > 0 && state.branches.length >= MAX_HISTORY_BRANCHES) return rejectHistoryBranch(state)
+        const plan = planHistoryMerge(state, action.sourceBranchId, action.resolutions)
+        if (!plan || plan.alreadyMerged || plan.targetEntryId !== action.targetEntryId || plan.sourceEntryId !== action.sourceEntryId
+          || plan.conflicts.some(({ id }) => action.resolutions[id] !== 'source' && action.resolutions[id] !== 'target')) return state
+        const entry: HistoryEntry = { ...createHistoryEntry(plan.snapshot, describeHistoryDiff(state.checkpoint, plan.snapshot)),
+          kind: 'merge', labelKey: plan.sourceName ? 'history.mergedNamed' : 'history.merged',
+          labelParams: { number: plan.sourceNumber, name: plan.sourceName ?? '' },
+          merge: { sourceBranchId: plan.sourceBranchId, sourceEntryId: plan.sourceEntryId, baseEntryId: plan.baseEntryId } }
+        return appendCheckpoint({ ...state, present: mergeSlice(state.present, plan.snapshot) }, entry)
+      }
+      case 'RESET_IMAGE': {
+        if (!state.present.image) return state
+        return initHistory(reducer(state.present, action))
+      }
       case 'COMMIT': {
         const current = sliceOf(state.present)
         if (sliceEquals(current, state.checkpoint)) return state // sin cambios → no-op
         // Option A: the commit does not know which gesture triggered it; it describes the diff
         // contra el checkpoint anterior y guarda esa entrada en la timeline.
         const entry = createHistoryEntry(current, describeHistoryDiff(state.checkpoint, current))
-        return {
-          ...state,
-          past: [...state.past, state.checkpoint], // apila el checkpoint viejo
-          future: [],                              // toda nueva rama borra el redo
-          checkpoint: current,                     // el nuevo punto confirmado
-          // The active index becomes `past.length`; keep the branch through
-          // la entrada actual y descarta el redo anterior.
-          entries: [...state.entries.slice(0, state.past.length + 1), entry],
-        }
+        return appendCheckpoint(state, entry)
       }
       
       case 'UNDO': {
@@ -274,17 +407,22 @@ export const undoable = (reducer: typeof editorReducer) => {
           }
         }
 
-        // Past and future steps are removed without touching the photo. The
-        // next entry absorbs the gap, so its diff is recomputed from the
-        // checkpoint that is now before it.
-        const remaining = checkpoints.filter((_, i) => i !== index)
-        const active = index < activeIndex ? activeIndex - 1 : activeIndex
-        const entries = state.entries.filter((_, i) => i !== index)
-        if (index < entries.length) {
-          entries[index] = relabelEntry(entries[index], remaining[index - 1], remaining[index])
+        // Rebase surviving steps: removing an edit must remove its effect from
+        // every later snapshot, rather than silently absorbing it into the next step.
+        const entries = state.entries.slice(0, index)
+        for (let i = index + 1; i < state.entries.length; i++) {
+          const previous = entries[entries.length - 1].snapshot
+          const snapshot = replayHistoryChanges(checkpoints[i - 1], checkpoints[i], previous)
+          entries.push(relabelEntry({ ...state.entries[i], snapshot }, previous, snapshot))
         }
+        const remaining = entries.map((entry) => entry.snapshot)
+        const active = index < activeIndex ? activeIndex - 1 : activeIndex
+        const present = index < activeIndex
+          ? mergeSlice(state.present, replayHistoryChanges(state.checkpoint, sliceOf(state.present), remaining[active]))
+          : state.present
         return {
           ...state,
+          present,
           past: remaining.slice(0, active),
           future: remaining.slice(active + 1),
           checkpoint: remaining[active],
@@ -319,8 +457,20 @@ export const undoable = (reducer: typeof editorReducer) => {
       }
 
       default: {
-        return { ...state, present: reducer(state.present, action)}
+        const present = reducer(state.present, action)
+        if (state.future.length > 0 && state.branches.length >= MAX_HISTORY_BRANCHES
+          && !sliceEquals(sliceOf(present), sliceOf(state.present))) return rejectHistoryBranch(state)
+        return { ...state, present }
       }
     }
+  }
+  return (state: HistoryState, action: HistoryAction): HistoryState => {
+    const next = reduce(state, action)
+    if (next === state) return state
+    const cursorId = activeHistoryEntry(next).id
+    const branch = next.branches.find((item) => item.id === next.activeBranchId)!
+    if (branch.entries === next.entries && branch.cursorId === cursorId) return next
+    return { ...next, branches: next.branches.map((item) => item.id === next.activeBranchId
+      ? { ...item, entries: next.entries, cursorId } : item) }
   }
 }

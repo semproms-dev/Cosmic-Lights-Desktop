@@ -25,6 +25,7 @@ import { ENABLED_LANGUAGES } from '../utils'
 
 interface PreferencesContextValue {
   preferences: Preferences
+  resetPreferences: () => void
   setPanelPosition: (value: PanelPosition) => void
   setExplorerPosition: (value: PanelPosition) => void
   setLateralMenuPosition: (value: PanelPosition) => void
@@ -44,6 +45,7 @@ interface PreferencesContextValue {
   setOverExposure: (value: boolean) => void
   setSubExposure: (value: boolean) => void
   setAdvancedMenuPosition: (value: PanelPosition) => void
+  setShowWarningMessage: (value: boolean) => void
 }
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null)
@@ -78,6 +80,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setPreferences(current => ({ ...current, ...patch }))
   }, [])
 
+  const resetPreferences = useCallback(() => {
+    setPreferences({ ...DEFAULT_PREFERENCES })
+  }, [])
+
   useEffect(() => {
     try {
       localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(preferences))
@@ -108,6 +114,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<PreferencesContextValue>(() => ({
     preferences,
+    resetPreferences,
     setPanelPosition: panelPosition => update({ panelPosition }),
     setExplorerPosition: explorerPosition => update({ explorerPosition }),
     setLateralMenuPosition: lateralMenuPosition => update({ lateralMenuPosition }),
@@ -126,8 +133,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setHistogram: histogram => update({ histogram }),
     setOverExposure: overExposure => update( {overExposure} ),
     setSubExposure: subExposure => update ( {subExposure} ),
-    setAdvancedMenuPosition: advancedMenuPosition => update ( {advancedMenuPosition} )
-  }), [preferences, update])
+    setAdvancedMenuPosition: advancedMenuPosition => update ( {advancedMenuPosition} ),
+    setShowWarningMessage: showWarningMessage => update ( {showWarningMessage} )
+  }), [preferences, resetPreferences, update])
 
   return <PreferencesContext value={value}>{children}</PreferencesContext>
 }

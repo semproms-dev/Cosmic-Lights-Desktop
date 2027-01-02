@@ -46,17 +46,18 @@ export interface Preferences {
   histogram: boolean
   overExposure: boolean
   subExposure: boolean
+  showWarningMessage: boolean
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  panelPosition: 'right',
+  panelPosition: 'left',
   advancedMenuPosition: 'left',
-  explorerPosition: 'left',
-  lateralMenuPosition: 'right',
+  explorerPosition: 'right',
+  lateralMenuPosition: 'left',
   fontSize: 16,
   language: 'es',
   helper: true,
-  menuPosition: 'right',
+  menuPosition: 'left',
   navBarPosition: 'top',
   carouselPosition: 'bottom',
   reduceMotion: false,
@@ -67,7 +68,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   uiSize: 'normal',
   histogram: true,
   overExposure: false,
-  subExposure: false
+  subExposure: false,
+  showWarningMessage: true
 }
 
 export const MIN_FONT_SIZE = 15

@@ -7,7 +7,7 @@ import { ContextMenuProvider } from './components/AnimatedContextMenuProvider'
 import '@mantine/core/styles.css'
 import '@mantine/carousel/styles.css'
 import 'mantine-contextmenu/styles.css'
-import { LateralNavBar, type PanelToolKey, type ToolKey } from './navigation/elements/LateralNavBar'
+import { LateralNavBar, type DockToolKey, type PanelToolKey, type ToolKey } from './navigation/elements/LateralNavBar'
 import { TopNavBar } from './navigation/elements/TopNavBar'
 import { useFullscreen } from './navigation/elements/useFullscreen'
 import { PhotoStrip } from './navigation/elements/PhotoStrip'
@@ -26,6 +26,7 @@ import { SettingsModal } from './components/modals/Settings.modal'
 import { usePreferences } from './preferences/PreferencesProvider'
 import './App.css'
 import { EditorProvider } from './editor/EditorProvider'
+import { HistoryPastNotice } from './editor/HistoryPastNotice'
 import { useEditorStatus } from './editor/editorContext'
 import { stepBrushSize } from './editor/masks'
 import { Canvas } from './components/canvas/Canvas'
@@ -63,9 +64,10 @@ const PANELS: Record<PanelToolKey, ComponentType<PanelProps>> = {
   crop: lazy(() => import('./navigation/panels/CropPanel').then(module => ({ default: module.CropPanel }))),
   shortcuts: lazy(() => import('./navigation/panels/ShortcutsPanel').then(module => ({ default: module.ShortcutsPanel }))),
   presets: lazy(() => import('./navigation/panels/Presets').then(module => ({ default: module.Presets }))),
-  history: lazy(() => import('./navigation/panels/HistoryPanel').then(module => ({ default: module.HistoryPanel }))),
   export: lazy(() => import('./navigation/panels/ExportPanel').then(module => ({ default: module.ExportPanel }))),
 }
+
+const HistoryPanel = lazy(() => import('./navigation/panels/HistoryPanel').then(module => ({ default: module.HistoryPanel })))
 
 export type StartupAction = 'continue' | 'directory' | 'empty'
 
@@ -78,6 +80,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
     isDenoising,
     canUndo,
     canRedo,
+    canResetImage,
     masks,
     activeMaskId,
     maskOverlayHidden,
@@ -105,10 +108,10 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   const { fullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [activeTool, setActiveTool] = useState<PanelToolKey | null>('adjustments')
   const [adjustmentPanels, setAdjustmentPanels] = useState<string[]>(['basic'])
-  // The folder tree is a dockable panel, independent of the editing tools: on
-  // desktop it starts open on the left, like Lightroom Classic.
-  const [explorerOpen, setExplorerOpen] = useState(() => isTauri())
-  const [explorerClosing, setExplorerClosing] = useState(false)
+  // One shared dock prevents Explorer and History from competing for space,
+  // while keeping the active editing tool open and its state intact.
+  const [dockedPanel, setDockedPanel] = useState<DockToolKey | null>(() => isTauri() ? 'explorer' : null)
+  const [dockClosing, setDockClosing] = useState(false)
   const [panelClosing, setPanelClosing] = useState(false)
   const [previewsLoading, setPreviewsLoading] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false);
@@ -123,13 +126,12 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
   const testImageLoaded = useRef(false)
   const startupActionHandled = useRef<StartupAction | null>(null)
   const ActivePanel = activeTool === null ? null : PANELS[activeTool];
-  const explorerOnLeft = preferences.explorerPosition === 'left'
+  const dockOnLeft = preferences.explorerPosition === 'left'
   const panelOnLeft = preferences.panelPosition === 'left';
-  const explorerVisible = explorerOpen || explorerClosing
-  const stageOrder = explorerVisible && explorerOnLeft ? 1 : (preferences.panelPosition === 'left' ? 1 : 0)
-  const toolsOrder = preferences.panelPosition === 'left' ? 0 : (explorerVisible ? 2 : 1)
-  // The nav bar stays on the explorer's configured side whether the panel is
-  // open or closed; toggling the explorer must not move it.
+  const dockVisible = dockedPanel !== null
+  const stageOrder = dockVisible && dockOnLeft ? 1 : (preferences.panelPosition === 'left' ? 1 : 0)
+  const toolsOrder = preferences.panelPosition === 'left' ? 0 : (dockVisible ? 2 : 1)
+  // Toggling either dock panel must not move the navigation bar.
   const navSide = preferences.lateralMenuPosition
 
   const toggleAdjustmentPanel = (panel: string) => {
@@ -141,7 +143,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
 
   useHotkeys([
     ['mod+O', () => { if (!previewsLoading && !isDenoising) fileInputRef.current?.click() }],
-    ['mod+shift+R', () => { if (canUndo && !isDenoising) openResetDialog() }],
+    ['mod+shift+R', () => { if (canResetImage && !isDenoising) openResetDialog() }],
     ['mod+Z', () => { if (canUndo && !isDenoising) undo() }],
     ['mod+shift+Z', () => { if (canRedo && !isDenoising) redo() }],
     ['?', () => setActiveTool('shortcuts')],
@@ -213,14 +215,15 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
       setInfoOpen((open) => !open)
       return
     }
-    if (key === 'explorer') {
-      if (!explorerOpen && explorer.path === null) void explorer.openLocation('home')
-      if (explorerOpen) {
-        setExplorerClosing(true)
-        setExplorerOpen(false)
+    if (key === 'explorer' || key === 'history') {
+      if (key === 'explorer' && dockedPanel !== 'explorer' && explorer.path === null) void explorer.openLocation('home')
+      if (dockedPanel === key && !dockClosing) {
+        setDockClosing(true)
       } else {
-        setExplorerClosing(false)
-        setExplorerOpen(true)
+        // Switching replaces the content of a single dock immediately, even
+        // if its previous panel was in the middle of its closing animation.
+        setDockedPanel(key)
+        setDockClosing(false)
       }
       return
     }
@@ -386,6 +389,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                     onOpenFolder={handleOpenFolder}
                     disabled={previewsLoading}
                   />
+                  <HistoryPastNotice />
                   <div className="stage-viewport">
                     {/* A low-quality frame is already on screen: refine in place
                         instead of covering the editor with a blocking loader. */}
@@ -411,22 +415,31 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                     {objectMaskId !== null && <ObjectPromptOverlay maskId={objectMaskId} />}
                   </div>
                 </div>
-                {(explorerOpen || explorerClosing) && (
+                {dockedPanel !== null && (
                   <aside
-                    className={`${explorerOnLeft ? 'adjustments-panel-shell-left' : 'adjustments-panel-shell-right'}${explorerClosing ? ' adjustments-panel-shell-closing' : ''}`}
-                    aria-label={t('folderNav.explorer')}
-                    style={{ order: explorerOnLeft ? 0 : 2 }}
+                    className={`${dockOnLeft ? 'adjustments-panel-shell-left' : 'adjustments-panel-shell-right'}${dockClosing ? ' adjustments-panel-shell-closing' : ''}`}
+                    aria-label={dockedPanel === 'explorer' ? t('folderNav.explorer') : t('nav.history')}
+                    style={{ order: dockOnLeft ? 0 : 2 }}
                     onAnimationEnd={(event) => {
-                      if (explorerClosing && event.target === event.currentTarget) setExplorerClosing(false)
+                      if (dockClosing && event.target === event.currentTarget) {
+                        setDockClosing(false)
+                        setDockedPanel(null)
+                      }
                     }}
                   >
-                    <FileExplorer
-                      explorer={explorer}
-                      onSelectFolder={handleSelectTreeFolder}
-                      onOpenFolder={handleOpenFolder}
-                      onClose={() => { setExplorerClosing(true); setExplorerOpen(false) }}
-                      disabled={previewsLoading}
-                    />
+                    {dockedPanel === 'explorer' ? (
+                      <FileExplorer
+                        explorer={explorer}
+                        onSelectFolder={handleSelectTreeFolder}
+                        onOpenFolder={handleOpenFolder}
+                        onClose={() => setDockClosing(true)}
+                        disabled={previewsLoading}
+                      />
+                    ) : (
+                      <Suspense fallback={<Loader size="sm" />}>
+                        <HistoryPanel onClose={() => setDockClosing(true)} />
+                      </Suspense>
+                    )}
                   </aside>
                 )}
                 {ActivePanel !== null && (
@@ -452,7 +465,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                 )}
                 <LateralNavBar
                   active={activeTool}
-                  explorerOpen={explorerOpen}
+                  dockedPanel={dockClosing ? null : dockedPanel}
                   onChange={handleToolChange}
                   onTrashBulkAction={handleTrashBulkAction}
                   position={navSide}

@@ -35,7 +35,7 @@ test('colour and noise sliders travel through the same undo path', () => {
   expect(reduce(undone, { type: 'REDO' }).present.adjustments.colorNoise).toBe(35)
 })
 
-test('empty commits do nothing and a new edit discards redo', () => {
+test('empty commits do nothing and a new branch has its own redo path', () => {
   let current = initHistory(state())
   expect(reduce(current, { type: 'COMMIT' })).toBe(current)
   current = reduce(current, { type: 'ROTATE_CW' })

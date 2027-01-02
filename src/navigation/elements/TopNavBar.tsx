@@ -48,7 +48,7 @@ export function TopNavBar({
   disabled = false,
 }: TopNavBarProps) {
   const { t } = useTranslation(['common'])
-  const { isDenoising, image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canUndo, canRedo, clearImage, openWelcome, openUserGuide, openImportPictures } =
+  const { isDenoising, image, imageDirty, showOriginal, setShowOriginal, openResetDialog, undo, redo, canResetImage, canUndo, canRedo, clearImage, openWelcome, openUserGuide, openImportPictures } =
     useEditorStatus();
   const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false);
   const confirmWindow = () => {
@@ -92,7 +92,7 @@ export function TopNavBar({
       label: t('topNav.undoAll'),
       icon: IconRestore,
       onClick: openResetDialog,
-      disabled: !canUndo || isDenoising,
+      disabled: !canResetImage,
     },
     {
       label: t('topNav.undo'),

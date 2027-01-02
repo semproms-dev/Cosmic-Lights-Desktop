@@ -33,19 +33,20 @@ const tools = [
 ] as const
 
 export type ToolKey = (typeof tools)[number]['key']
-export type PanelToolKey = Exclude<ToolKey, 'explorer' | 'info' | 'trash'>
+export type DockToolKey = Extract<ToolKey, 'explorer' | 'history'>
+export type PanelToolKey = Exclude<ToolKey, DockToolKey | 'info' | 'trash'>
 
 interface LateralNavBarProps {
   active: PanelToolKey | null
-  /** The explorer is a dockable panel, not a replacement for a tool panel. */
-  explorerOpen: boolean
+  /** Explorer and History share a dock, independent of the editing tools. */
+  dockedPanel: DockToolKey | null
   onChange: (key: ToolKey) => void
   position: 'left' | 'right'
   disabled?: boolean
   onTrashBulkAction: (action: 'restore' | 'delete') => void
 }
 
-export function LateralNavBar({ active, explorerOpen, onChange, position, disabled = false, onTrashBulkAction }: LateralNavBarProps) {
+export function LateralNavBar({ active, dockedPanel, onChange, position, disabled = false, onTrashBulkAction }: LateralNavBarProps) {
   const { t } = useTranslation(['common'])
   const { isDenoising, trashCount } = useEditorStatus();
   const { preferences } = usePreferences();
@@ -76,7 +77,7 @@ export function LateralNavBar({ active, explorerOpen, onChange, position, disabl
       <Stack gap="xs" align="center">
         {tools.map(({ key, icon: Icon }) => {
           const label = t(`nav.${key}`)
-          const isActive = key === 'explorer' ? explorerOpen : key === active
+          const isActive = key === 'explorer' || key === 'history' ? dockedPanel === key : key === active
           return (
           <Tooltip key={key} label={label} position="left" withArrow>
             <Indicator

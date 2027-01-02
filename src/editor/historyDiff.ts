@@ -42,6 +42,7 @@ export interface HistorySlice {
 
 /** Broad category of a change, used to group/filter the future History panel. */
 export type HistoryKind =
+  | 'merge'
   | 'image'
   | 'adjustment'
   | 'curve'
@@ -76,6 +77,7 @@ export interface HistoryChange {
 export interface HistoryEntry extends HistoryChange {
   id: string
   timestamp: number
+  merge?: { sourceBranchId: string; sourceEntryId: string; baseEntryId: string }
   /** Everything that changed in the commit that produced this checkpoint. */
   changes: HistoryChange[]
   snapshot: HistorySlice
@@ -188,7 +190,7 @@ const formatAdjustment = (key: string, value: number | undefined): string => {
   return formatNumber(value ?? 0, info?.decimals ?? 0)
 }
 
-const adjustmentChange = (key: string, value: number | undefined): HistoryChange => {
+export const adjustmentChange = (key: string, value: number | undefined): HistoryChange => {
   const info = adjustmentNames.get(key)
   return {
     kind: 'adjustment',

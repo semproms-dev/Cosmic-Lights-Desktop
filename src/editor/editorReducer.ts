@@ -90,6 +90,7 @@ export type EditorAction =
   | { type: 'SET_IMAGE_STATUS'; status: ImageStatus }
   | { type: 'RENAME_IMAGE'; fileName: string }
   | { type: 'CLEAR_IMAGE' }
+  | { type: 'RESET_IMAGE' }
   | { type: 'RESET_ADJUSTEMENTS'}
   | { type: 'SET_CROP', cropRegion: CropRegion | null}
   | { type: 'CLEAR_CROP'}
@@ -371,6 +372,10 @@ export function editorReducer(
         geometry: IDENTITY_GEOMETRY,
         nativeDenoised: false,
       }
+    case 'RESET_IMAGE':
+      return { ...state, adjustments: buildInitialAdjustments(), curves: buildDefaultCurves(), cropRegion: null,
+        cropRatio: 'Original', cropOrientation: DEFAULT_CROP_ORIENTATION, orientation: { ...IDENTITY_ORIENTATION },
+        geometry: { ...IDENTITY_GEOMETRY }, masks: [], activeMaskId: null, resetDialogOpen: false, imageDirty: false }
     case 'RESET_ADJUSTEMENTS':
       return { ...state, adjustments: buildInitialAdjustments(), imageDirty: false }
     // Replace, do not accumulate: seeding from the default values is what

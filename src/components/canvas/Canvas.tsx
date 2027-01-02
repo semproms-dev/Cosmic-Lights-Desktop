@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { useEditor, useView } from '../../editor/editorContext'
 import { buildDefaultCurves } from '../../editor/curves'
 import { compileCurveTexture } from '../../editor/curvesMath'
@@ -11,7 +10,6 @@ import { toRenderAdjustments } from '../../editor/renderAdjustments'
 import { logger } from '../../logger'
 import { useComputedColorScheme } from '@mantine/core'
 import { useContextMenu } from 'mantine-contextmenu'
-import { ConfirmDialog } from '../window/ConfirmDialog'
 import { usePhotoActions } from '../../editor/photoActions'
 import { clampZoom } from '../../utils'
 import { displayScale, IDENTITY_VIEW, pointerToImagePoint, zoomViewAtPoint } from '../../editor/crop'
@@ -122,22 +120,14 @@ const DENOISE_SETTLE_MS = 400
  * frame. The image keeps its aspect ratio (letterboxed) inside the container.
  */
 export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = null, radialMaskId = null, overlayMaskId = null, objectMaskId = null }: CanvasProps) {
-  const { t } = useTranslation(['common'])
   const { 
     image, 
     adjustments, 
     curves, 
     masks, 
     maskAlphas, 
-    resetAdjustements, 
-    resetCurves, 
     loadImage, 
     cropRegion,
-    clearCrop,
-    setCropRatio,
-    setCropOrientation,
-    resetDialogOpen, 
-    closeResetDialog, 
     addBrushStroke,
     brush,
     setMaskGradient,
@@ -146,12 +136,9 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     commit,
     orientation,
     rotationSpin,
-    resetOrientation,
     showOriginal,
     commitToken,
     geometry,
-    resetGeometry,
-    removeMask,
     nativeDenoised,
   } = useEditor()
   const { view, setView, highlightClipping, shadowClipping } = useView()
@@ -1018,27 +1005,6 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
     e.currentTarget.releasePointerCapture(e.pointerId)
   }
 
-  // Back to how the photo opened: sliders, curves, crop, orientation, geometry
-  // and the fitted view. The ratio goes with the crop — leave it behind and the next
-  // crop the user drags is still locked to a 16:9 they thought they had undone.
-  const resetSettings = () => {
-    resetAdjustements();
-    resetCurves();
-    clearCrop();
-    setCropRatio('Original');
-    setCropOrientation('landscape');
-    closeResetDialog();
-    setView(IDENTITY_VIEW);
-    resetOrientation();
-    resetGeometry();
-    masks.forEach(({ id }) => removeMask(id));
-    // Last, and it has to be last: COMMIT snapshots whatever the dispatches
-    // above left behind. Without it the history's checkpoint stays on the
-    // pre-reset photo, so the reset is not undoable and the next commit files
-    // the stale checkpoint as if it were the state the user came from.
-    commit();
-  }
-
   return <>
   {/* Outer box clips the quarter-turn overshoot so the spin never spills over
       the surrounding panels; the inner wrapper is what actually rotates. */}
@@ -1102,16 +1068,7 @@ export function Canvas({ cropping = false, brushMaskId = null, gradientMaskId = 
         }}
       />
     )}
-    <ConfirmDialog
-      opened={resetDialogOpen}
-      onClose={closeResetDialog}
-      onConfirm={() => resetSettings()}
-      title={t('confirm.resetTitle')}
-      message={t('confirm.resetMessage')}
-      confirmLabel={t('confirm.reset')}
-      cancelLabel={t('confirm.cancel')}
-      confirmColor="red"
-    />
+
   </>
 }
 

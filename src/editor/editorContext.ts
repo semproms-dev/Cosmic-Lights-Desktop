@@ -19,6 +19,8 @@ import type { MaskAlphaCache, MaskStatus } from './segmentation/types'
 import type { Orientation, TurnDirection } from './rotation'
 import type { Geometry } from './geometry'
 import type { HistoryEntry } from './historyDiff'
+import type { HistoryBranch } from './editorHistory'
+import type { HistoryMergePlan, MergeResolutions } from './historyMerge'
 // import type { EditSnapshot } from './sidecar'
 
 /**
@@ -168,10 +170,16 @@ export interface EditorState {
   openResetDialog: () => void
   /** Closes the reset-confirmation dialog. */
   closeResetDialog: () => void
+  resetImage: () => void
+  resetHistory: () => void
+  canResetHistory: boolean
+  canResetImage: boolean
   /** Reverts to the previous committed checkpoint. No-op when `canUndo` is false. */
   undo: () => void
   /** Reapplies the next checkpoint after an undo. No-op when `canRedo` is false. */
   redo: () => void
+  /** Leave historical inspection and restore the active variant tip. */
+  returnToHistoryTip: () => void
   /**
    * Checkpoints the current state as one undo step. Called on gesture end
    * (slider release, curve pointer-up, crop apply). A commit with no change
@@ -196,6 +204,19 @@ export interface EditorState {
    * state and stays aligned with undo/redo: an undone entry is still listed so
    * it can be redone or jumped to.
    */
+  historyBranches: HistoryBranch[]
+  activeHistoryBranchId: string
+  /** Select the variant at its latest committed step. */
+  switchHistoryBranch: (id: string) => void
+  /** Inspect a specific step without changing the branch tip. */
+  jumpToHistoryNode: (branchId: string, entryId: string) => void
+  createHistoryBranch: (sourceBranchId: string, entryId: string) => void
+  canCreateHistoryBranch: boolean
+  renameHistoryBranch: (id: string, name: string) => void
+  deleteHistoryBranch: (id: string) => void
+  canMergeHistory: boolean
+  previewHistoryMerge: (sourceBranchId: string) => HistoryMergePlan | null
+  mergeHistoryBranch: (plan: HistoryMergePlan, resolutions: MergeResolutions) => void
   historyEntries: HistoryEntry[]
   /** Id of the entry matching the current checkpoint. */
   activeHistoryId: string
@@ -389,6 +410,7 @@ export interface EditorStatusState {
   /** Whether there is a checkpoint to undo/redo; moves on commit, not per tick. */
   canUndo: boolean
   canRedo: boolean
+  canResetImage: boolean
   isDenoising: boolean
   masks: Mask[]
   activeMaskId: string | null
@@ -411,6 +433,7 @@ export interface EditorStatusState {
   setShowOriginal: EditorState['setShowOriginal']
   undo: EditorState['undo']
   redo: EditorState['redo']
+  returnToHistoryTip: EditorState['returnToHistoryTip']
   closeWelcome: EditorState['closeWelcome']
   openWelcome: EditorState['openWelcome']
   openUserGuide: EditorState['openUserGuide']
