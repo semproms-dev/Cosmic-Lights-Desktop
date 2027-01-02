@@ -1,4 +1,5 @@
 import { ComponentType, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { DeferredContent } from './components/DeferredContent'
 import { isTauri } from '@tauri-apps/api/core'
 import { useDisclosure, useHotkeys } from '@mantine/hooks'
 import { Loader, LoadingOverlay, Modal, Notification, useMantineColorScheme } from '@mantine/core'
@@ -13,16 +14,12 @@ import { useFullscreen } from './navigation/elements/useFullscreen'
 import { PhotoStrip } from './navigation/elements/PhotoStrip'
 import { FileExplorer } from './navigation/elements/FileExplorer'
 import { PathBar } from './navigation/elements/PathBar'
-import { InfoPanel } from './navigation/panels/InfoPanel'
 import { useFileExplorer } from './editor/useFileExplorer'
 import { usePhotoLibrary } from './editor/usePhotoLibrary'
 import { useUserPresets } from './editor/userPresets'
 import { McpBridge } from './mcp/McpBridge'
 import { PhotoActionsProvider } from './editor/photoActions'
-import { AboutModal } from './components/modals/About.modal'
-import { UserGuideModal } from './components/modals/UserGuide.modal'
 import { WelcomeScreen } from './components/welcome/WelcomeScreen'
-import { SettingsModal } from './components/modals/Settings.modal'
 import { usePreferences } from './preferences/PreferencesProvider'
 import './App.css'
 import { EditorProvider } from './editor/EditorProvider'
@@ -36,12 +33,10 @@ import { CropOverlay } from './editor/CropOverlay'
 import { GradientOverlay } from './editor/GradientOverlay'
 import { RadialOverlay } from './editor/RadialOverlay'
 import { ObjectPromptOverlay } from './editor/ObjectPromptOverlay'
-import { TrashPanel } from './navigation/panels/TrashPanel'
 import type { TrashBulkRequest } from './navigation/panels/TrashPanel'
 import { notifyPhotosRestored, restoreTrashBatch, trashErrorMessage, type TrashProgress, type TrashEntry } from './editor/trash'
 import { logger } from './logger'
 import { TrashOperationProgress } from './components/window/TrashOperationProgress'
-import { ImportModalPictures } from './components/modals/ImportModalPictures'
 
 function ColorSchemeSync({ appearance }: { appearance: 'light' | 'dark' | 'auto' }) {
   const { setColorScheme } = useMantineColorScheme()
@@ -68,6 +63,12 @@ const PANELS: Record<PanelToolKey, ComponentType<PanelProps>> = {
 }
 
 const HistoryPanel = lazy(() => import('./navigation/panels/HistoryPanel').then(module => ({ default: module.HistoryPanel })))
+const InfoPanel = lazy(() => import('./navigation/panels/InfoPanel').then(module => ({ default: module.InfoPanel })))
+const AboutModal = lazy(() => import('./components/modals/About.modal').then(module => ({ default: module.AboutModal })))
+const UserGuideModal = lazy(() => import('./components/modals/UserGuide.modal').then(module => ({ default: module.UserGuideModal })))
+const SettingsModal = lazy(() => import('./components/modals/Settings.modal').then(module => ({ default: module.SettingsModal })))
+const TrashPanel = lazy(() => import('./navigation/panels/TrashPanel').then(module => ({ default: module.TrashPanel })))
+const ImportModalPictures = lazy(() => import('./components/modals/ImportModalPictures').then(module => ({ default: module.ImportModalPictures })))
 
 export type StartupAction = 'continue' | 'directory' | 'empty'
 
@@ -480,7 +481,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                 centered
                 size="lg"
               >
-                <AboutModal />
+                <DeferredContent opened={aboutOpened}><AboutModal /></DeferredContent>
               </Modal>
               <Modal
                 opened={infoOpen}
@@ -489,7 +490,7 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                 centered
                 size={'lg'}
               >
-                <InfoPanel />
+                <DeferredContent opened={infoOpen}><InfoPanel /></DeferredContent>
               </Modal>
               <Modal
                 opened={trashOpened}
@@ -501,13 +502,13 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
                 classNames={{ body: 'trash-modal-body' }}
                 keepMounted
               >
-                <TrashPanel
+                <DeferredContent opened={trashOpened}><TrashPanel
                   opened={trashOpened}
                   bulkRequest={trashBulkRequest}
                   onRestoreAll={() => handleTrashBulkAction('restore')}
                   restoringAll={trashRestoreBusy}
                   onBulkActionHandled={clearTrashBulkRequest}
-                />
+                /></DeferredContent>
               </Modal>
             </main>
           )}
@@ -520,14 +521,14 @@ function EditorWindow({ startupAction }: { startupAction: StartupAction }) {
             radius="md"
             classNames={{ body: 'settings-modal-body' }}
           >
-            <SettingsModal compact={showWelcome} />
+            <DeferredContent opened={settingsOpened}><SettingsModal compact={showWelcome} /></DeferredContent>
           </Modal>
-          <UserGuideModal opened={userGuideOpened} onClose={closeUserGuide} />
-          <ImportModalPictures
+          <DeferredContent opened={userGuideOpened}><UserGuideModal opened={userGuideOpened} onClose={closeUserGuide} /></DeferredContent>
+          <DeferredContent opened={importPicturesOpened}><ImportModalPictures
             opened={importPicturesOpened}
             onClose={closeImportPictures}
             onImported={(folderPath) => photoLibrary.openPath(folderPath)}
-          />
+          /></DeferredContent>
         </PhotoActionsProvider>
       </ContextMenuProvider>
   )
